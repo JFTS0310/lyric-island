@@ -7,7 +7,8 @@
 <meta name="claude:search" content="歌詞靈動島測試版：螢幕上方一顆像 iPhone 動態島的膠囊，模擬播放歌曲並逐句顯示歌詞，可以切換樣式、字體、玻璃或實色背景與節奏效果。沒播歌時展開可以選示範專輯；兩側小圓是行程和常用網站捷徑，行程可以貼上 Claude 整理好的清單匯入，時間到會在島上提醒。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;500;600;700;900&family=LXGW+WenKai+TC:wght@400;700&family=LXGW+WenKai+Mono+TC&family=Huninn&family=Iansui&family=Cactus+Classical+Serif&family=Chiron+GoRound+TC:wght@400;700&family=Chiron+Sung+HK:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;500;600;700;900&family=LXGW+WenKai+TC:wght@400;700&family=LXGW+WenKai+Mono+TC&family=Huninn&family=Iansui&family=Cactus+Classical+Serif&family=Chiron+GoRound+TC:wght@400;700&family=Chiron+Sung+HK:wght@400;500;700&family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@400;500;700;900&family=Shippori+Mincho:wght@400;500;700;800&family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@400;500;700;900&family=Nunito:wght@400;500;700;900&family=Noto+Serif:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
   /* 註冊成顏色型別，文字和玻璃底色換色時才會平滑過渡 */
   @property --hi   { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
@@ -73,7 +74,7 @@
     background: var(--tint);
     border-radius: min(var(--radius), 30px);
     color: var(--hi);
-    font-family: var(--font), "Microsoft JhengHei", sans-serif;
+    font-family: var(--fontZh, var(--font)), "Microsoft JhengHei", sans-serif;
     font-weight: var(--weight);
     overflow: hidden;
     cursor: pointer;
@@ -267,6 +268,9 @@
   .x-meta span { color: var(--fg); }
   /* 歌名、歌手、時間這些資訊固定用乾淨的無襯線字（英數字用 Inter），只有歌詞換字體 */
   .island .x-meta, .island .x-bar, .island .side { font-family: "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-weight: 500; }
+  /* 日文的句子換成日文字體，漢字才會是日文的寫法；歌名、歌手這些資訊用日文黑體 */
+  .island .line:lang(ja), .island .rl:lang(ja), .island .next-line:lang(ja) { font-family: var(--fontJa), "Yu Gothic UI", sans-serif; }
+  .island .x-meta :lang(ja), .island .side :lang(ja), .al :lang(ja) { font-family: "Inter", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
   .x-lyric { margin-top: 12px; }
   .x-lyric .lyric { height: calc(var(--size) * 1.35 * 1.5); }
   .x-lyric .line { font-size: calc(var(--size) * 1.35); }
@@ -472,11 +476,11 @@
   .ix-events { --n: 2; }
   .ix-sec[hidden] { display: none; }
   .ix-lab { margin: 0 0 8px; font-size: 12px; color: var(--fg); }
-  .al-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .al-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
   .al { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border: 0; border-radius: 12px; background: transparent; color: var(--hi); font: inherit; font-size: 12px; cursor: pointer; }
   .al:hover { background: color-mix(in srgb, var(--hi) 10%, transparent); }
   .al:focus-visible { outline: 2px solid var(--hi); }
-  .al i { width: 56px; height: 56px; border-radius: 10px; background: conic-gradient(from 210deg at 35% 40%, var(--a1), var(--a2), var(--a3), var(--a4), var(--a1));
+  .al i { width: 48px; height: 48px; border-radius: 10px; background: conic-gradient(from 210deg at 35% 40%, var(--a1), var(--a2), var(--a3), var(--a4), var(--a1));
     box-shadow: 0 4px 12px rgba(0,0,0,.25); transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
   .al:hover i { transform: translateY(-2px) scale(1.04); }
   .al b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -570,6 +574,11 @@
   .lk-row button { border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--muted); cursor: pointer; font-size: 16px; }
   .lk-row button:hover { color: #c0392b; border-color: #c0392b; }
   .lead a { color: var(--focus); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .top h1 { margin: 0; }
+  .langsw { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: #dde0e7; }
+  .langsw button { font: inherit; font-size: 13px; padding: 5px 12px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); cursor: pointer; }
+  .langsw button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.14); }
   .sp-status { margin: 0 0 10px; font-size: 13px; line-height: 1.6; }
   .sp-status.ok::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #1db954; }
   .sp-row { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
@@ -581,6 +590,7 @@
   .sp-help code { font-size: 12px; padding: 1px 5px; border-radius: 4px; background: #f0f1f4; overflow-wrap: anywhere; }
   .sp-copy { font: inherit; font-size: 12px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; cursor: pointer; }
   .sp-help a { color: var(--focus); }
+  .sp-redir { margin: 8px 0 0; }
   .al i.art { background: var(--art) center / cover no-repeat, #333; }
   @media (max-width: 600px) {
     .group textarea, .lk-row input, .cal-add input { font-size: 16px; }
@@ -603,13 +613,13 @@
         <div class="lyric" data-slot></div>
         <div class="next-line" data-next></div>
       </div>
-      <div class="side"><b data-title>頂端的光</b><span id="remain">-0:00</span></div>
+      <div class="side"><b data-title data-dyn>頂端的光</b><span id="remain">-0:00</span></div>
       <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </div>
     <div class="layer expanded music">
       <div class="x-head">
         <div class="cover"></div>
-        <div class="x-meta"><b data-title>頂端的光</b><span id="xArtist">示範歌手 · 城市夜行</span></div>
+        <div class="x-meta"><b data-title data-dyn>頂端的光</b><span id="xArtist" data-dyn>示範歌手 · 城市夜行</span></div>
         <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       </div>
       <div class="x-lyric">
@@ -627,18 +637,18 @@
     <!-- 沒播歌時：收合顯示下一個行程或「沒有在播放」，展開可以選專輯 -->
     <div class="layer compact idlel">
       <svg class="ic-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
-      <span class="ic-text" id="icText">沒有在播放</span>
+      <span class="ic-text" id="icText" data-dyn>沒有在播放</span>
       <span class="ic-time" id="icTime"></span>
     </div>
     <div class="layer expanded idlel" id="idleX">
       <div class="ix-head"><b>沒有在播放</b><span id="ixClock"></span></div>
-      <div class="ix-sec ix-albums" id="ixAlbums"><p class="ix-lab" id="alLab">選一張專輯</p><div class="al-row" id="alRow"></div></div>
-      <div class="ix-sec ix-events" id="ixEvents"><p class="ix-lab">今天</p><div id="ixList"></div></div>
+      <div class="ix-sec ix-albums" id="ixAlbums"><p class="ix-lab" id="alLab">選一張專輯</p><div class="al-row" id="alRow" data-dyn></div></div>
+      <div class="ix-sec ix-events" id="ixEvents"><p class="ix-lab">今天</p><div id="ixList" data-dyn></div></div>
       <div class="ix-sec ix-empty" id="ixEmpty"><button class="ix-resume" id="ixResume" type="button">繼續播放</button></div>
     </div>
     <!-- 行程提醒：時間到時蓋過收合的島幾秒 -->
     <div class="layer compact notel">
-      <span class="nt-dot"></span><span class="nt-time" id="ntTime"></span><span class="nt-text" id="ntText"></span>
+      <span class="nt-dot"></span><span class="nt-time" id="ntTime"></span><span class="nt-text" id="ntText" data-dyn></span>
     </div>
   </div>
   <button class="sat sat-l" id="satCal" type="button" aria-label="行程" aria-expanded="false" aria-controls="pnCal">
@@ -648,32 +658,35 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.6"/><rect x="14" y="4" width="6" height="6" rx="1.6"/><rect x="4" y="14" width="6" height="6" rx="1.6"/><rect x="14" y="14" width="6" height="6" rx="1.6"/></svg>
   </button>
   <p class="desk-hint">滑鼠移到島上會展開，按住可以拖到別的位置；按 ■ 停止可以看沒播歌的樣子</p>
-  <div class="wallbar" id="wallbar" role="group" aria-label="測試桌布"></div>
+  <div class="wallbar" id="wallbar" data-dyn role="group" aria-label="測試桌布"></div>
 </section>
 
 <div class="panel" id="pnLinks" role="dialog" aria-label="捷徑選單">
   <div class="pn-head"><b>捷徑</b><button class="pn-btn" type="button" data-goto="linkSettings">編輯</button></div>
-  <div class="lk-grid" id="lkGrid"></div>
+  <div class="lk-grid" id="lkGrid" data-dyn></div>
 </div>
 <div class="panel" id="pnCal" role="dialog" aria-label="行程">
   <div class="pn-head"><b>行程</b><span id="calToday"></span><button class="pn-btn" type="button" data-goto="calSettings">設定</button></div>
   <form class="cal-add" id="calQuick"><input id="calInput" autocomplete="off" aria-label="新增行程" placeholder="例如：明天 14:00 電子學考試"><button>加入</button></form>
-  <p class="cal-parse" id="calParse" aria-live="polite"></p>
-  <div id="calList"></div>
+  <p class="cal-parse" id="calParse" data-dyn aria-live="polite"></p>
+  <div id="calList" data-dyn></div>
 </div>
 
 <main>
-  <h1>歌詞靈動島 測試版</h1>
-  <p class="lead">先選一個樣式，再用下面的選項微調。文字顏色會依照島後面的桌布自動換成看得清楚的顏色，上方可以換桌布測試。沒播歌時展開島可以選專輯；島的左右兩顆小圓是行程和捷徑，用不到可以在「新功能」關掉。歌詞是自己寫的示範歌詞，播放是模擬的。有問題或建議請到 <a href="https://github.com/JFTS0310/lyric-island/issues">GitHub Issues</a> 回報。</p>
+  <div class="top">
+    <h1>歌詞靈動島 測試版</h1>
+    <div class="langsw" role="group" aria-label="介面語言 / Language"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div>
+  </div>
+  <p class="lead" data-en="Pick a style, then fine-tune it below. The text color adapts to the wallpaper behind the island so it stays readable; switch wallpapers at the top to test. When nothing is playing, expand the island to pick an album. The two bubbles next to the island are your schedule and shortcuts; turn them off under “New features” if you don't need them. Connect Spotify to see the song you're actually playing; otherwise the demo songs (with original lyrics) play in a simulation. Questions or ideas? Post them on &lt;a href=&quot;https://github.com/JFTS0310/lyric-island/issues&quot;&gt;GitHub Issues&lt;/a&gt;.">先選一個樣式，再用下面的選項微調。文字顏色會依照島後面的桌布自動換成看得清楚的顏色，上方可以換桌布測試。沒播歌時展開島可以選專輯；島旁邊的兩顆小圓是行程和捷徑，用不到可以在「新功能」關掉。連動 Spotify 就會顯示你正在播的歌，沒連的話播的是模擬的示範歌曲（歌詞是自己寫的）。有問題或建議請到 <a href="https://github.com/JFTS0310/lyric-island/issues">GitHub Issues</a> 回報。</p>
 
   <h2>一般樣式</h2>
-  <div class="presets" id="presets"></div>
+  <div class="presets" id="presets" data-dyn></div>
   <h2>特別模式</h2>
-  <div class="presets" id="presetsSpecial"></div>
+  <div class="presets" id="presetsSpecial" data-dyn></div>
   <h2>捲動歌詞</h2>
-  <div class="presets" id="presetsRoll"></div>
+  <div class="presets" id="presetsRoll" data-dyn></div>
   <h2>黑底＋節奏</h2>
-  <div class="presets" id="presetsBeat"></div>
+  <div class="presets" id="presetsBeat" data-dyn></div>
 
   <h2>微調</h2>
   <div class="tune">
@@ -692,6 +705,7 @@
           <option value="Iansui">芫荽</option>
           <option value="Microsoft JhengHei">微軟正黑體</option>
         </select><span></span></div>
+      <p class="readout" id="fontInfo" data-dyn></p>
       <div class="row"><label for="weight">粗細</label>
         <select id="weight">
           <option value="400">一般</option><option value="500">中等</option>
@@ -719,7 +733,7 @@
           <option value="fixed">固定寬度</option>
         </select><span></span></div>
       <div class="row" data-for="fixed"><label for="width">固定寬度</label><input type="range" id="width" min="200" max="640" step="10"><output for="width"></output></div>
-      <p class="readout" id="tierInfo"></p>
+      <p class="readout" id="tierInfo" data-dyn></p>
       <div class="row"><label for="springBounce">展開彈性</label><input type="range" id="springBounce" min="0" max="70"><output for="springBounce"></output></div>
       <div class="row"><label for="springDur">展開時間</label><input type="range" id="springDur" min="300" max="900" step="20"><output for="springDur"></output></div>
       <button class="sound-btn" id="tryOpen" type="button">試一次展開</button>
@@ -735,7 +749,7 @@
           <option value="analog">同色系（自動）</option>
           <option value="custom">自己選</option>
         </select><span></span></div>
-      <p class="readout" id="readout"></p>
+      <p class="readout" id="readout" data-dyn></p>
       <div class="row" data-for="custom"><label for="hi">文字顏色</label><input type="color" id="hi"><span></span></div>
       <div class="row" data-for="custom"><label for="fg">未唱／次要</label><input type="color" id="fg"><span></span></div>
       <div class="row"><label for="material">背景材質</label>
@@ -788,26 +802,27 @@
   <div class="tune">
     <div class="group wide" id="spSettings">
       <h3>連動 Spotify</h3>
-      <p class="sp-status" id="spStatus" role="status">還沒連接，現在播的是示範歌曲。</p>
+      <p class="sp-status" id="spStatus" data-dyn role="status">還沒連接，現在播的是示範歌曲。</p>
       <div class="sp-row"><label for="spClient">Client ID</label><input id="spClient" class="sp-input" autocomplete="off" spellcheck="false" placeholder="貼上 Spotify 開發者後台的 Client ID"></div>
       <div class="btns"><button class="sound-btn" id="spConnect" type="button">連接 Spotify</button><button class="sound-btn" id="spDisconnect" type="button" hidden>中斷連接</button></div>
       <details class="sp-help">
         <summary>第一次用：怎麼拿到 Client ID</summary>
-        <ol>
+        <ol data-en="&lt;li&gt;Open the &lt;a href=&quot;https://developer.spotify.com/dashboard&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Spotify developer dashboard&lt;/a&gt;, log in with your Spotify account and press &lt;b&gt;Create app&lt;/b&gt;.&lt;/li&gt;&lt;li&gt;Any name and description will do. Set &lt;b&gt;Redirect URI&lt;/b&gt; to the address below, exactly.&lt;/li&gt;&lt;li&gt;Under &lt;b&gt;Which API/SDKs are you planning to use?&lt;/b&gt; tick &lt;b&gt;Web API&lt;/b&gt;, accept the terms and save.&lt;/li&gt;&lt;li&gt;Open the app's &lt;b&gt;Settings&lt;/b&gt;, paste its &lt;b&gt;Client ID&lt;/b&gt; above and press “Connect Spotify”.&lt;/li&gt;&lt;li&gt;To share it with friends, add their Spotify email addresses under &lt;b&gt;User Management&lt;/b&gt; (5 people at most, you included).&lt;/li&gt;">
           <li>到 <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify 開發者後台</a> 用自己的 Spotify 帳號登入，按 <b>Create app</b>。</li>
-          <li>名稱、說明隨便填；<b>Redirect URI</b> 一字不差填：<code id="spRedirect"></code> <button class="sp-copy" id="spCopyRedirect" type="button">複製</button></li>
+          <li>名稱、說明隨便填；<b>Redirect URI</b> 一字不差填下面這個網址。</li>
           <li><b>Which API/SDKs are you planning to use?</b> 勾 <b>Web API</b>，同意條款後存檔。</li>
           <li>打開這個 app 的 <b>Settings</b>，把 <b>Client ID</b> 貼到上面，按「連接 Spotify」。</li>
           <li>要給朋友用：在 app 的 <b>User Management</b> 加入朋友的 Spotify 帳號 email（連自己最多 5 個人）。</li>
         </ol>
+        <p class="sp-redir">Redirect URI：<code id="spRedirect" data-dyn></code> <button class="sp-copy" id="spCopyRedirect" type="button">複製</button></p>
       </details>
       <p class="note">Spotify 規定開發中的 app 擁有者要有 Premium；暫停、切歌、選專輯這些控制也需要 Premium。歌詞來自社群整理的 LRCLIB，找不到的歌只會顯示歌名。節奏效果目前還是模擬的鼓點，沒有跟著真的歌。</p>
     </div>
     <div class="group">
       <h3>功能開關</h3>
       <label class="check"><input type="checkbox" id="modAlbums"> 沒播歌時，展開島可以選專輯</label>
-      <label class="check"><input type="checkbox" id="modCal"> 左邊的行程</label>
-      <label class="check"><input type="checkbox" id="modLinks"> 右邊的捷徑選單</label>
+      <label class="check"><input type="checkbox" id="modCal"> 行程（島旁邊的日曆小圓）</label>
+      <label class="check"><input type="checkbox" id="modLinks"> 捷徑選單（島旁邊的方格小圓）</label>
       <p class="note">播歌時展開島按 ■，或按下面的按鈕，就能看到沒播歌時的樣子。</p>
       <button class="sound-btn" id="stopNow" type="button">停止播放</button>
       <h3 style="margin-top:10px">島的位置</h3>
@@ -821,7 +836,7 @@
     </div>
     <div class="group" id="linkSettings">
       <h3>捷徑選單</h3>
-      <div id="lkEdit"></div>
+      <div id="lkEdit" data-dyn></div>
       <div class="btns"><button class="sound-btn" id="lkAdd" type="button">新增一個</button><button class="sound-btn" id="lkReset" type="button">恢復預設</button></div>
       <p class="note">程式也可以放：網址填 spotify: 、vscode: 、ms-word: 這類開頭，電腦有裝那個程式才打得開。</p>
     </div>
@@ -836,12 +851,149 @@
 
   <details class="export">
     <summary>目前設定（之後程式會用這個格式存主題）</summary>
-    <pre id="json"></pre>
+    <pre id="json" data-dyn></pre>
     <button id="copy">複製設定</button>
   </details>
 </main>
 
 <script>
+// ---------- 介面語言：中文／English ----------
+// 介面文字用中文寫在 HTML 和程式裡，英文版查這張表；{a} 這種是要代入的值
+const EN = {
+  // 島和面板
+  "沒有在播放": "Nothing playing", "選一張專輯": "Pick an album", "最近聽過": "Recently played", "今天": "Today", "繼續播放": "Resume",
+  "滑鼠移到島上會展開，按住可以拖到別的位置；按 ■ 停止可以看沒播歌的樣子": "Hover to expand, drag to move it anywhere, press ■ to see the idle state",
+  "捷徑": "Shortcuts", "編輯": "Edit", "行程": "Schedule", "設定": "Settings", "加入": "Add",
+  "模擬桌面": "Simulated desktop", "歌詞靈動島，按一下展開或收合": "Lyric island. Click to expand or collapse",
+  "上一句": "Previous", "下一句": "Next", "暫停": "Pause", "播放": "Play", "停止播放": "Stop playback", "開始播放": "Start playback",
+  "測試桌布": "Test wallpapers", "新增行程": "Add a plan", "例如：明天 14:00 電子學考試": "e.g. tomorrow 14:00 Physics exam",
+  "整天": "All day", "今天沒有行程": "Nothing scheduled today", "過期還沒完成": "Overdue",
+  "還沒有行程。在上面輸入「明天 14:00 電子學考試」試試看。": "No plans yet. Try typing “tomorrow 14:00 Physics exam” above.",
+  "還沒有捷徑，按「編輯」新增。": "No shortcuts yet. Press “Edit” to add some.",
+  "完成「{t}」": "Mark “{t}” done", "刪除「{t}」": "Delete “{t}”", "已加入：{x}": "Added: {x}",
+  "第 {n} 個捷徑的名稱": "Name of shortcut {n}", "第 {n} 個捷徑的網址": "Link of shortcut {n}", "刪除第 {n} 個捷徑": "Delete shortcut {n}", "名稱": "Name",
+  "在 Spotify 繼續播放": "Resume on Spotify", "繼續播放「{t}」": "Resume “{t}”",
+  "10 分鐘後": "In 10 min", "這是行程提醒的樣子": "This is what a reminder looks like",
+  "連結裡的行程讀不出來": "Couldn't read the plans in that link", "換成新的 {n} 筆": "Replaced with {n} plans", "加入了 {n} 筆": "Added {n} plans",
+  "已清空": "Cleared", "清空所有行程": "Clear all plans", "再按一次確認清空": "Press again to confirm",
+  "♪ 純音樂": "♪ Instrumental",
+  // 頁面
+  "歌詞靈動島 測試版": "Lyric Island (beta)", "一般樣式": "Styles", "特別模式": "Special modes", "捲動歌詞": "Scrolling lyrics", "黑底＋節奏": "Black + rhythm",
+  "微調": "Fine-tune", "文字與動畫": "Text & animation", "字體": "Font",
+  "思源黑體": "Noto Sans (Source Han Sans)", "思源宋體": "Noto Serif (Source Han Serif)", "昭源宋體": "Chiron Sung", "仙人掌明體": "Cactus Classical Serif",
+  "霞鶩文楷": "LXGW WenKai", "霞鶩文楷 等寬": "LXGW WenKai Mono", "昭源圓體": "Chiron GoRound", "粉圓": "Huninn (rounded)", "芫荽": "Iansui (handwritten)", "微軟正黑體": "Microsoft JhengHei",
+  "英文用 {a}，日文用 {b}": "English lines use {a}, Japanese lines use {b}", "同一個字體": "the same font",
+  "粗細": "Weight", "一般": "Regular", "中等": "Medium", "粗": "Bold", "特粗": "Black", "字級": "Size", "換句動畫": "Line change",
+  "往上滑": "Slide up", "模糊淡入": "Blur in", "逐字浮現": "Letter by letter", "彈跳": "Bounce", "不要動畫": "None", "往上捲動（前後句淡出）": "Scroll up (neighbors fade)",
+  "打字機": "Typewriter", "跳字歸位": "Hop into place", "剪報拼貼": "Ransom-note collage", "毛筆書寫": "Brush writing",
+  "島的寬度": "Island width", "跟著歌詞長度": "Fit each line", "固定寬度": "Fixed width", "展開彈性": "Expand bounce", "展開時間": "Expand time", "試一次展開": "Try expanding",
+  "跳出距離": "Hop distance", "歪斜程度": "Tilt", "平滑": "Smooth", "膠囊": "Pill", "關": "Off",
+  "目前版型：{t}。小於 280 是窄、280～440 是中、440 以上是寬。": "Current layout: {t}. Under 280 is narrow, 280–440 medium, over 440 wide.",
+  "窄（只有歌詞，置中）": "narrow (lyrics only, centered)", "中（封面＋歌詞）": "medium (cover + lyrics)", "寬（封面＋歌詞＋歌名、剩餘時間）": "wide (cover + lyrics + title and time left)",
+  "寬度跟著每一句歌詞伸縮。": "The width follows each line of lyrics.",
+  "顏色與背景": "Color & background", "文字配色": "Text color", "黑白（自動）": "Black or white (auto)", "同色系（自動）": "Matching hue (auto)", "自己選": "Custom",
+  "文字顏色": "Text", "未唱／次要": "Unsung / secondary", "背景材質": "Material", "玻璃": "Glass", "實色": "Solid", "上深下玻璃": "Dark to glass",
+  "實色顏色": "Solid color", "底色濃度": "Tint", "模糊": "Blur", "邊緣羽化": "Feather edge", "圓角": "Corner radius",
+  "顯示項目": "Show", "逐字填色（卡拉 OK）": "Karaoke fill", "唱到哪個字才出現（特別模式用）": "Reveal letters as they're sung (special modes)",
+  "顯示下一句": "Next line", "上下露出前後句（捲動模式用）": "Peek at neighboring lines (scroll mode)", "顯示專輯封面": "Album cover", "音樂律動條": "Equalizer bars",
+  "未唱的字用空心字（配合逐字填色）": "Hollow unsung letters (with karaoke fill)", "文字外框": "Text outline", "文字柔光": "Text glow",
+  "節奏效果": "Rhythm effects", "播放示範鼓聲": "Play demo drums", "關掉鼓聲": "Stop drums",
+  "預覽頁用固定 96 BPM 的模擬鼓點；正式版會直接分析電腦正在播的聲音。": "This preview uses a simulated 96 BPM beat. The desktop version will listen to what your computer is playing.",
+  "島身跟著拍子脈動": "Island pulses to the beat", "邊緣光暈": "Rim glow", "大鼓擴散波紋": "Kick ripples", "背景頻譜": "Spectrum backdrop",
+  "歌詞跟著拍子跳": "Lyrics hop to the beat", "島內呼吸光": "Breathing light", "噴粒子": "Particles", "節奏強度": "Intensity", "光的顏色": "Light color",
+  "白色": "White", "跟封面同色系": "Match the cover",
+  "新功能（都可以關掉）": "New features (all optional)", "連動 Spotify": "Connect Spotify", "連接 Spotify": "Connect Spotify", "重新連接": "Reconnect", "中斷連接": "Disconnect",
+  "第一次用：怎麼拿到 Client ID": "First time: how to get a Client ID", "複製": "Copy", "已複製": "Copied", "請手動選取": "Select it by hand",
+  "Spotify 規定開發中的 app 擁有者要有 Premium；暫停、切歌、選專輯這些控制也需要 Premium。歌詞來自社群整理的 LRCLIB，找不到的歌只會顯示歌名。節奏效果目前還是模擬的鼓點，沒有跟著真的歌。":
+    "Spotify requires the owner of a development-mode app to have Premium, and pausing, skipping and picking albums need Premium too. Lyrics come from the community-run LRCLIB; songs it doesn't have show their title instead. Rhythm effects still use a simulated beat, not the real song.",
+  "貼上 Spotify 開發者後台的 Client ID": "Paste the Client ID from the Spotify developer dashboard",
+  "功能開關": "Features", "沒播歌時，展開島可以選專輯": "Pick an album from the island when nothing is playing",
+  "行程（島旁邊的日曆小圓）": "Schedule (calendar bubble)", "捷徑選單（島旁邊的方格小圓）": "Shortcuts (grid bubble)",
+  "播歌時展開島按 ■，或按下面的按鈕，就能看到沒播歌時的樣子。": "Press ■ on the expanded island, or the button below, to see the idle state.",
+  "島的位置": "Island position", "位置": "Position", "上方置中": "Top center", "左上角": "Top left", "右上角": "Top right",
+  "下方置中（工作列上面）": "Bottom center (above the taskbar)", "左下角": "Bottom left", "右下角": "Bottom right", "自己拖的位置": "Custom (dragged)",
+  "也可以直接按住島拖到任何地方，放開時靠近邊緣或正中間會自動吸過去。島在左邊時往右長、在右邊時往左長、在下半部時往上展開，兩顆小圓也會跟著排到有空間的那一邊。":
+    "You can also drag the island anywhere; it snaps to the edges and the center. On the left it grows to the right, on the right it grows to the left, and in the lower half it expands upward. The two bubbles move to whichever side has room.",
+  "捷徑選單": "Shortcuts", "新增一個": "Add one", "恢復預設": "Reset to defaults",
+  "程式也可以放：網址填 spotify: 、vscode: 、ms-word: 這類開頭，電腦有裝那個程式才打得開。": "Apps work too: use a link starting with spotify:, vscode: or ms-word: (the app has to be installed).",
+  "時間到時島會跳出來提醒": "Show a reminder on the island when it's time", "提前 10 分鐘也提醒": "Also remind me 10 minutes early",
+  "試一次提醒": "Preview a reminder", "行程和捷徑只存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。": "Plans and shortcuts are saved only in this browser. Switching computers or clearing browsing data removes them.",
+  "目前設定（之後程式會用這個格式存主題）": "Current settings (the desktop app will save themes in this format)", "複製設定": "Copy settings",
+  // 桌布、配色說明
+  "深色": "Dark", "淺色": "Light", "夕陽": "Sunset", "森林": "Forest", "半黑半白": "Half & half", "細節": "Busy",
+  "黑白": "black or white", "同色系": "matching hue", "自己選的顏色": "your colors", "深色字": "dark text", "淺色字": "light text",
+  // Spotify 訊息
+  "還沒連接，現在播的是示範歌曲。": "Not connected. Playing demo songs.",
+  "已連接{u}。島上顯示的是你 Spotify 正在播的歌。": "Connected{u}. The island shows what's playing on your Spotify.",
+  "Client ID 應該是 32 個英文字母和數字，再確認一下有沒有貼完整。": "A Client ID is 32 letters and digits. Check that you pasted all of it.",
+  "這個網址不能登入 Spotify，請用 https 開的網站（GitHub Pages）。": "Spotify login only works on the https site (GitHub Pages).",
+  "瀏覽器不讓網站暫存資料，沒辦法登入。": "This browser blocks site storage, so login can't work.",
+  "你在 Spotify 按了取消，沒有連接。": "You cancelled on Spotify, so nothing was connected.",
+  "連接失敗，請再按一次「連接 Spotify」。": "Connecting failed. Press “Connect Spotify” again.",
+  "連接失敗（{s}）。確認後台的 Redirect URI 和下面寫的一字不差。": "Connecting failed ({s}). Check that the Redirect URI in the dashboard matches the one below exactly.",
+  "連不到 Spotify，檢查一下網路再試一次。": "Couldn't reach Spotify. Check your connection and try again.",
+  "登入過期了，請重新連接。": "Your login expired. Please connect again.", "已中斷連接，換回示範歌曲。": "Disconnected. Back to demo songs.",
+  "用這裡控制播放需要 Premium": "Controlling playback from here needs Premium", "找不到播放中的裝置，先在 Spotify 播一下": "No active device. Play something in Spotify first",
+  "幫你在 Spotify 打開這張專輯，按播放就會接上": "Opened the album in Spotify. Press play and the island will follow",
+  "用這裡選專輯播放需要 Premium": "Picking albums from here needs Premium",
+  "Spotify 拒絕了這個帳號：確認帳號有加進 app 的 User Management，而且 app 擁有者有 Premium。": "Spotify refused this account. Make sure it's added under the app's User Management and that the app owner has Premium.",
+};
+Object.assign(EN, {
+  "經典膠囊": "Classic pill", "跟著字長伸縮，唱過的字變亮。": "Stretches with each line; sung letters light up.",
+  "兩行歌詞": "Two lines", "霞鶩文楷，同色系配色，下一句先預告。": "LXGW WenKai in a matching hue, with the next line previewed.",
+  "KTV 字幕": "KTV subtitles", "特粗字，還沒唱的字是空心外框，唱到哪裡就由左往右填成實心白字。": "Heavy type; unsung letters are hollow and fill in white from left to right as they're sung.",
+  "宋體逐字": "Serif reveal", "思源宋體，換句時一個字一個字浮出來。": "Noto Serif; each new line floats in letter by letter.",
+  "柔光律動": "Soft bounce", "粉圓字體，換句時整個島彈一下，字帶柔光。": "Rounded Huninn; the island bounces on each new line and the text glows softly.",
+  "昭源宋體，唱到哪打到哪，墨色深淺不一，換句像捲紙。": "Chiron Sung; letters are typed as they're sung with uneven ink, and lines roll away like paper.",
+  "芫荽手寫字從歌詞附近冒出來再落回原位，停下來有點歪、微微晃。": "Handwritten Iansui letters pop up nearby and drop into place, a little crooked and wobbly.",
+  "每個字剪自不同字體的黑白灰紙片，一張一張拍上去。": "Each letter is cut from a different font on black, white or gray paper and slapped on one by one.",
+  "霞鶩文楷，唱到的字從左上往右下寫出來，同色系配色。": "LXGW WenKai in a matching hue; each sung letter is written from top left to bottom right.",
+  "捲動發光": "Glowing scroll", "上深下玻璃，歌詞由下往上捲，正在唱的句子發光，寬度跟著歌詞走。": "Dark to glass; lyrics scroll upward, the current line glows, and the width follows the lyrics.",
+  "捲動・固定 340": "Scroll · fixed 340", "固定寬度 340：封面＋歌詞，太長的句子先縮小字、再慢慢往左捲。": "Fixed 340 wide: cover + lyrics. Long lines shrink a little, then slowly scroll left.",
+  "捲動・固定 520": "Scroll · fixed 520", "寬版：封面＋歌詞，右邊再放歌名和剩餘時間。窄於 280 時只留歌詞置中。": "Wide: cover + lyrics, plus title and time left on the right. Under 280 only the centered lyrics remain.",
+  "呼吸": "Breathe", "島跟著大鼓輕輕脹縮，島內有兩團封面色的光慢慢飄、跟著音樂呼吸。": "The island swells gently with the kick drum while two cover-colored lights drift inside and breathe with the music.",
+  "低音震動": "Bass thump", "大鼓一下，島彈一下、邊緣亮一圈、往外擴散波紋，歌詞也跟著跳。": "Each kick bounces the island, lights its rim and sends out a ripple; the lyrics hop too.",
+  "粒子": "Particles", "大鼓打下去時，島的邊緣散出一圈小光點，很快停住、慢慢熄滅。": "On each kick a ring of tiny sparks flies off the island's edge, then slows and fades.",
+  "頻譜": "Spectrum", "歌詞後面有淡淡的頻譜條在跳，邊緣帶一點封面色的光。": "Faint spectrum bars dance behind the lyrics, with a touch of cover-colored rim light.",
+});
+// 日期：中文寫成「12/10（四）」，英文寫成「Thu 12/10」
+const dateShort = d => UI_LANG === "en" ? `${WK_EN[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}` : `${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`;
+const WK_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+let UI_LANG = (() => { try { const v = JSON.parse(localStorage.getItem("lyricIsland.lang")); if (v === "zh" || v === "en") return v; } catch {} return /^zh/i.test(navigator.language || "zh") ? "zh" : "en"; })();
+function T(zh, vars) {
+  let s = UI_LANG === "en" && EN[zh] != null ? EN[zh] : zh;
+  if (vars) for (const k in vars) s = s.split("{" + k + "}").join(vars[k]);
+  return s;
+}
+// 靜態的文字：第一次記下中文原文，之後依語言換；比較長、裡面有連結的段落用 data-en 放整段英文
+const I18N_ATTRS = ["placeholder", "aria-label", "title", "label"];
+function translateDOM() {
+  const en = UI_LANG === "en";
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => n.parentElement.closest("script, style, [data-slot], [data-next], [data-dyn], [data-en]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  for (let n; (n = walk.nextNode());) {
+    if (n.__zh == null) { const k = n.nodeValue.trim(); if (!EN[k]) continue; n.__zh = n.nodeValue; }
+    const k = n.__zh.trim();
+    n.nodeValue = en ? n.__zh.replace(k, EN[k]) : n.__zh;
+  }
+  document.querySelectorAll("*").forEach(el => {
+    if (el.closest("[data-dyn]")) return;
+    for (const a of I18N_ATTRS) {
+      const key = "zh" + a.replace("-", "");
+      if (el.dataset[key] == null) { const v = el.getAttribute(a); if (!v || !EN[v]) continue; el.dataset[key] = v; }
+      el.setAttribute(a, en ? EN[el.dataset[key]] : el.dataset[key]);
+    }
+  });
+  document.querySelectorAll("[data-en]").forEach(el => {
+    if (el.__zhHTML == null) el.__zhHTML = el.innerHTML;
+    el.innerHTML = en ? el.dataset.en : el.__zhHTML;
+  });
+  document.documentElement.lang = en ? "en" : "zh-Hant";
+  document.title = T("歌詞靈動島 測試版");
+  document.querySelectorAll(".langsw button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === UI_LANG));
+}
+
 let LRC = [
   [0.0,  "♪"],
   [2.8,  "凌晨三點的城市還沒睡"],
@@ -870,6 +1022,14 @@ const ALBUMS = [
     cover: ["#9b8cff", "#3b2f86", "#d6ceff", "#5d4bc4"],
     lrc: song(["十二點的便利商店還亮著", "咖啡和講義疊成一座山", "公式在腦袋裡排隊跳舞", "誰先跌倒誰就重來",
       "再撐一下下", "天亮就交卷", "等考完我們去看海", "把整個學期丟進浪裡面"]) },
+  { title: "Midnight Ferry", artist: "Demo Harbor", album: "Night Routes", rgb: [232, 195, 90],
+    cover: ["#e8c35a", "#33415c", "#f6e7b0", "#5b6f95"],
+    lrc: song(["Streetlights hum a quiet tune", "The ferry leaves at half past two", "I keep your number in my coat", "Like a promise I never wrote",
+      "Don't let go", "Ride the waves until the dawn", "Every light along the shore", "Feels like something worth waiting for"]) },
+  { title: "夜の改札", artist: "デモシンガー", album: "終電まで", rgb: [255, 143, 163],
+    cover: ["#ff8fa3", "#5a3e6b", "#ffd1dc", "#8e5a9a"],
+    lrc: song(["改札を抜けたら風が冷たい", "コンビニの灯りがやけに優しい", "君の声をイヤホンで探してる", "次の電車まであと少し",
+      "まだ帰らない", "この歌が終わるまでは", "ホームの端で空を見上げて", "明日の色を想像してる"]) },
   { title: "相思林", artist: "示範合唱團", album: "大度山的風", rgb: [127, 199, 138],
     cover: ["#7fc78a", "#2f6b45", "#cfeccf", "#4d9a63"],
     lrc: song(["相思樹的影子落在石板路", "鐘聲從教堂那邊慢慢走來", "我們沿著長長的坡道往下數", "數到第幾棵才肯說再見",
@@ -909,13 +1069,13 @@ const PRESETS = [
   { id: "rollWide", group: "roll", name: "捲動・固定 520", desc: "寬版：封面＋歌詞，右邊再放歌名和剩餘時間。窄於 280 時只留歌詞置中。",
     s: { material: "darkglass", blur: 20, font: "Noto Sans TC", weight: 700, size: 16, anim: "roll", glow: true, cover: true, eq: true, radius: 22,
          widthMode: "fixed", width: 520 } },
-  { id: "breathe", group: "beat", name: "呼吸", desc: "島跟著大鼓輕輕脹縮，島內有一團跟封面同色系的光在呼吸。",
+  { id: "breathe", group: "beat", name: "呼吸", desc: "島跟著大鼓輕輕脹縮，島內有兩團封面色的光慢慢飄、跟著音樂呼吸。",
     s: { ...BLACK_BG, font: "Noto Sans TC", weight: 500, size: 15, anim: "slide", karaoke: true, cover: true, eq: true,
          fxPulse: true, fxAmbient: true, beatAmt: 45, glowColor: "cover" } },
   { id: "bass", group: "beat", name: "低音震動", desc: "大鼓一下，島彈一下、邊緣亮一圈、往外擴散波紋，歌詞也跟著跳。",
     s: { ...BLACK_BG, font: "Noto Sans TC", weight: 700, size: 16, anim: "slide", karaoke: true, cover: true, eq: true,
          fxPulse: true, fxRim: true, fxRipple: true, fxHop: true, beatAmt: 75 } },
-  { id: "particles", group: "beat", name: "粒子", desc: "大鼓打下去時從島的邊緣噴出一把光點，往下掉、慢慢熄滅。",
+  { id: "particles", group: "beat", name: "粒子", desc: "大鼓打下去時，島的邊緣散出一圈小光點，很快停住、慢慢熄滅。",
     s: { ...BLACK_BG, font: "Noto Sans TC", weight: 700, size: 16, anim: "slide", karaoke: true, cover: true, eq: true,
          fxParticles: true, fxPulse: true, beatAmt: 70 } },
   { id: "spectrum", group: "beat", name: "頻譜", desc: "歌詞後面有淡淡的頻譜條在跳，邊緣帶一點封面色的光。",
@@ -928,6 +1088,33 @@ const CHAR_MODES = ["type", "scatter", "collage", "brush"];
 const FONT_W = { "Noto Sans TC": [400, 500, 700, 900], "Noto Serif TC": [400, 500, 700, 900], "Chiron Sung HK": [400, 500, 700],
   "Cactus Classical Serif": [400], "LXGW WenKai TC": [400, 700], "LXGW WenKai Mono TC": [400], "Chiron GoRound TC": [400, 700],
   "Huninn": [400], "Iansui": [400], "Microsoft JhengHei": [400, 700] };
+// 每個中文字體配一套英文字體和日文字體（風格接近的）。霞鶩文楷和芫荽本來就是從日文的 Klee One 改的
+const FONT_PAIRS = {
+  "Noto Sans TC": { latin: "Inter", ja: "Noto Sans JP" },
+  "Noto Serif TC": { latin: "Noto Serif", ja: "Noto Serif JP" },
+  "Chiron Sung HK": { latin: "Noto Serif", ja: "Shippori Mincho" },
+  "Cactus Classical Serif": { latin: "Noto Serif", ja: "Shippori Mincho" },
+  "LXGW WenKai TC": { latin: "Klee One", ja: "Klee One" },
+  "LXGW WenKai Mono TC": { latin: "", ja: "Klee One" },
+  "Chiron GoRound TC": { latin: "Nunito", ja: "Zen Maru Gothic" },
+  "Huninn": { latin: "Nunito", ja: "Zen Maru Gothic" },
+  "Iansui": { latin: "Klee One", ja: "Klee One" },
+  "Microsoft JhengHei": { latin: "Segoe UI", ja: "Yu Gothic UI" },
+};
+function fontStack(lang) {
+  const P = FONT_PAIRS[S.font] || {}, order = lang === "ja" ? [P.latin, P.ja, S.font] : [P.latin, S.font, P.ja];
+  return [...new Set(order.filter(Boolean))].map(f => `"${f}"`).join(", ") + ', "Microsoft JhengHei", "Yu Gothic UI", sans-serif';
+}
+// 一首歌有四分之一以上的句子出現假名就當成日文歌，連只有漢字的句子也用日文字體
+const hasKana = s => /[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/.test(s);
+let langOfLRC = null, songJa = false;
+function lineLang(text) {
+  if (langOfLRC !== LRC) { langOfLRC = LRC; songJa = LRC.filter(l => hasKana(l[1])).length >= Math.max(1, LRC.length * .25); }
+  if (hasKana(text) || (songJa && /[\u4e00-\u9fff]/.test(text))) return "ja";
+  return /[\u4e00-\u9fff]/.test(text) ? "zh-Hant" : /[A-Za-z]/.test(text) ? "en" : "";
+}
+const tagJa = (el, text) => { if (hasKana(text)) el.lang = "ja"; else el.removeAttribute("lang"); };
+const setLang = (el, text) => { const l = lineLang(text); if (l) el.lang = l; else el.removeAttribute("lang"); };
 const COLLAGE_FONTS = [["Noto Serif TC", 900], ["Noto Sans TC", 900], ["Iansui", 400], ["Huninn", 400],
   ["Chiron GoRound TC", 700], ["Chiron Sung HK", 700], ["LXGW WenKai TC", 700]];
 const COLLAGE_PAPER = [["#ffffff", "#111111"], ["#141414", "#f5f5f5"], ["#d6d6d6", "#111111"],
@@ -1092,8 +1279,11 @@ function autoColor() {
   const specRGB = S.glowColor === "cover" ? hsl2rgb(rgb2hsl(COVER_RGB)[0], .55, hiDark ? .3 : .74) : hex2rgb(/^#[0-9a-f]{6}$/i.test(hi) ? hi : "#ffffff");
   auto = { hi, fg, tintA, spec: rgba(specRGB, hiDark ? .3 : .24) };
   const mode = { mono: "黑白", analog: "同色系", custom: "自己選的顏色" }[S.colorMode];
-  const boosted = Math.round(tintA * 100) > S.alpha ? `，底色自動加到 ${Math.round(tintA * 100)}%` : "";
-  $("readout").innerHTML = `島後面的顏色 <i style="background:${rgb2hex(avg)}"></i>亮度 ${Math.round(lum(avg) * 100)}%，`
+  const boosted = Math.round(tintA * 100) > S.alpha ? (UI_LANG === "en" ? `, tint raised to ${Math.round(tintA * 100)}%` : `，底色自動加到 ${Math.round(tintA * 100)}%`) : "";
+  if (UI_LANG === "en") $("readout").innerHTML = `Behind the island <i style="background:${rgb2hex(avg)}"></i>brightness ${Math.round(lum(avg) * 100)}%. Using `
+    + `${S.colorMode === "custom" ? "your colors" : `${T(darkText ? "深色字" : "淺色字")} (${T(mode)})`} <i style="background:${hi}"></i>`
+    + ` (worst-case contrast ${minContrast(hex2rgb(hi), comps).toFixed(1)}:1${boosted})`;
+  else $("readout").innerHTML = `島後面的顏色 <i style="background:${rgb2hex(avg)}"></i>亮度 ${Math.round(lum(avg) * 100)}%，`
     + `用${mode}${S.colorMode === "custom" ? "" : (darkText ? "深色字" : "淺色字")} <i style="background:${hi}"></i>`
     + `（最差處對比 ${minContrast(hex2rgb(hi), comps).toFixed(1)} : 1${boosted}）`;
 }
@@ -1105,6 +1295,10 @@ function apply() {
   buildSprings(); useSpring(island.classList.contains("open") ? "open" : "close");
   const st = island.style;
   st.setProperty("--font", `"${S.font}"`);
+  st.setProperty("--fontZh", fontStack("zh"));
+  st.setProperty("--fontJa", fontStack("ja"));
+  const FP = FONT_PAIRS[S.font] || {};
+  $("fontInfo").textContent = T("英文用 {a}，日文用 {b}", { a: FP.latin || T("同一個字體"), b: FP.ja || S.font });
   st.setProperty("--weight", S.weight);
   st.setProperty("--size", S.size + "px");
   st.setProperty("--blur", S.blur + "px");
@@ -1145,7 +1339,7 @@ function apply() {
   }
   document.querySelectorAll("output").forEach(o => {
     const k = o.htmlFor.value, v = S[k];
-    o.textContent = k === "springBounce" && !v ? "平滑" : ["alpha", "jump", "tilt", "beatAmt", "springBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "radius" && v >= 30 ? "膠囊" : k === "feather" && !v ? "關" : v + "px";
+    o.textContent = k === "springBounce" && !v ? T("平滑") : ["alpha", "jump", "tilt", "beatAmt", "springBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "radius" && v >= 30 ? T("膠囊") : k === "feather" && !v ? T("關") : v + "px";
   });
   const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter", char: CHAR_MODES.includes(S.anim), fixed: S.widthMode === "fixed" };
   document.querySelectorAll(".row[data-for]").forEach(r => {
@@ -1171,6 +1365,7 @@ function lineAt(time) {
 function makeLine(text, animate, idx) {
   const d = document.createElement("div");
   d.className = animate ? "line cur enter" : "line cur static";
+  setLang(d, text);
   const charMode = CHAR_MODES.includes(S.anim);
   const sync = charMode && S.sync;
   const r = rng(idx * 977 + 13);
@@ -1208,7 +1403,7 @@ function buildRoll(slot) {
   box.className = "roll";
   box._rls = LRC.map(([, text]) => {
     const rl = document.createElement("div"), rin = document.createElement("span");
-    rl.className = "rl"; rin.className = "rin";
+    rl.className = "rl"; rin.className = "rin"; setLang(rl, text);
     rl._chs = [...text].map(c => { const s = document.createElement("span"); s.className = "ch"; s.textContent = c; rin.appendChild(s); return s; });
     rl._rin = rin; rl.appendChild(rin); box.appendChild(rl);
     return rl;
@@ -1257,7 +1452,7 @@ function showLine(i) {
   });
   document.querySelectorAll("[data-next]").forEach(n => {
     n.classList.add("swap");
-    setTimeout(() => { n.textContent = next; n.classList.remove("swap"); }, 200);
+    setTimeout(() => { n.textContent = next; setLang(n, next); n.classList.remove("swap"); }, 200);
   });
   if (S.anim === "bounce") {
     island.classList.remove("kick"); void island.offsetWidth; island.classList.add("kick");
@@ -1274,17 +1469,18 @@ function fit() {
   if (idle || (noticeOn && !island.classList.contains("open"))) return fitAlt();
   if (cur < 0) return;
   const open = island.classList.contains("open");
-  const fontStr = `${S.weight} ${S.size}px "${S.font}"`;
+  const fontStr = `${S.weight} ${S.size}px ${fontStack(lineLang(LRC[cur][1]))}`;
   if (!document.fonts.check(fontStr, LRC[cur][1])) document.fonts.load(fontStr, LRC.map(l => l[1]).join("")).then(fit);
-  meas.style.font = `${fontStr}, "Microsoft JhengHei"`;
+  meas.style.font = fontStr;
   meas.textContent = LRC[cur][1];
   const live = island.querySelector(".compact .line.cur");
   let w = meas.offsetWidth;
   // offsetWidth 不受 transform 影響，飛行中的字不會把島撐大
   if (live) w = Math.max(w, live._chs.reduce((a, c) => a + c.offsetWidth + (S.anim === "collage" ? 2 : 0), 0));
   if (S.showNext) {
-    meas.style.fontSize = (S.size * .72) + "px";
-    meas.textContent = LRC[(cur + 1) % LRC.length][1];
+    const nx = LRC[(cur + 1) % LRC.length][1];
+    meas.style.font = `${S.weight} ${S.size * .72}px ${fontStack(lineLang(nx))}`;
+    meas.textContent = nx;
     w = Math.max(w, meas.offsetWidth);
   }
   w += 28 + (S.cover ? 34 : 0) + (S.eq ? 28 : 0) + 6 + (S.anim === "type" ? S.size * .75 : 0);
@@ -1309,15 +1505,15 @@ function fit() {
   island.style.width = Math.min(w, maxW) + "px";
   island.style.height = h + "px";
   $("tierInfo").textContent = fixed
-    ? `目前版型：${{ s: "窄（只有歌詞，置中）", m: "中（封面＋歌詞）", l: "寬（封面＋歌詞＋歌名、剩餘時間）" }[tier]}。小於 280 是窄、280～440 是中、440 以上是寬。`
-    : "寬度跟著每一句歌詞伸縮。";
+    ? T("目前版型：{t}。小於 280 是窄、280～440 是中、440 以上是寬。", { t: T({ s: "窄（只有歌詞，置中）", m: "中（封面＋歌詞）", l: "寬（封面＋歌詞＋歌名、剩餘時間）" }[tier]) })
+    : T("寬度跟著每一句歌詞伸縮。");
 
   // 句子比可用寬度長：先把字縮小到 82%，還放不下就跟著演唱進度慢慢往左捲
   if (roll) document.querySelectorAll(".roll").forEach(box => {
     const rl = box._rls[cur], big = rl.closest(".x-lyric") ? 1.35 : 1;
     box._rls.forEach(o => { if (o !== rl) { o.style.removeProperty("--fs"); o._dist = 0; o._rin.style.transform = ""; } });
     const avail = rl.clientWidth;
-    meas.style.font = `${S.weight} ${S.size * big}px "${S.font}", "Microsoft JhengHei"`;
+    meas.style.font = `${S.weight} ${S.size * big}px ${fontStack(lineLang(LRC[cur][1]))}`;
     meas.textContent = LRC[cur][1];
     const nat = meas.offsetWidth;
     if (!avail || !nat) return;
@@ -1621,7 +1817,7 @@ $("soundBtn").addEventListener("click", () => {
   sound = !sound;
   if (sound) actx.resume();
   $("soundBtn").setAttribute("aria-pressed", sound);
-  $("soundBtn").textContent = sound ? "關掉鼓聲" : "播放示範鼓聲";
+  $("soundBtn").textContent = T(sound ? "關掉鼓聲" : "播放示範鼓聲");
 });
 
 // ---------- 互動 ----------
@@ -1680,7 +1876,7 @@ island.addEventListener("keydown", e => {
 
 function setPlayIcon() {
   island.classList.toggle("paused", !playing);
-  $("bPlay").setAttribute("aria-label", playing ? "暫停" : "播放");
+  $("bPlay").setAttribute("aria-label", T(playing ? "暫停" : "播放"));
   $("playIcon").innerHTML = playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
 }
 $("bPlay").addEventListener("click", () => {
@@ -1697,7 +1893,8 @@ PRESETS.forEach(p => {
   b.className = "preset"; b.setAttribute("aria-pressed", "false"); b.dataset.id = p.id;
   const swBg = p.group === "beat" ? "background:#000;box-shadow:0 0 10px rgba(111,163,192,.55)"
     : p.group === "roll" ? "background:linear-gradient(180deg,#000 0%,#000 45%,#5b6170 100%);box-shadow:inset 0 -1px 1px rgba(255,255,255,.6)" : "";
-  b.innerHTML = `<div class="swatch" style="font-family:'${p.s.font}';font-weight:${p.s.weight};${swBg}">凌晨三點的城市</div><b>${p.name}</b><span>${p.desc}</span>`;
+  b.innerHTML = `<div class="swatch" style="font-family:'${p.s.font}';font-weight:${p.s.weight};${swBg}">凌晨三點的城市</div><b>${T(p.name)}</b><span>${T(p.desc)}</span>`;
+  b._p = p;
   b.addEventListener("click", () => usePreset(p.id));
   (p.group === "beat" ? presetBoxBeat : p.group === "roll" ? presetBoxRoll : p.special ? presetBoxSp : presetBox).appendChild(b);
 });
@@ -1723,7 +1920,7 @@ function usePreset(id) {
 
 WALLS.forEach(w => {
   const b = document.createElement("button");
-  b.textContent = w.name; b.dataset.id = w.id; b.setAttribute("aria-pressed", w.id === wallId);
+  b.textContent = T(w.name); b.dataset.id = w.id; b.setAttribute("aria-pressed", w.id === wallId);
   b.addEventListener("click", () => setWall(w.id));
   $("wallbar").appendChild(b);
 });
@@ -1734,7 +1931,7 @@ function setWall(id) {
 }
 
 $("copy").addEventListener("click", () => {
-  navigator.clipboard.writeText(JSON.stringify(S, null, 2)).then(() => { $("copy").textContent = "已複製"; setTimeout(() => $("copy").textContent = "複製設定", 1500); });
+  navigator.clipboard.writeText(JSON.stringify(S, null, 2)).then(() => { $("copy").textContent = T("已複製"); setTimeout(() => $("copy").textContent = T("複製設定"), 1500); });
 });
 window.addEventListener("resize", () => { applyPos(); drawWall(); fit(); });
 document.fonts.addEventListener("loadingdone", fit);
@@ -1748,7 +1945,6 @@ const store = {
   set(k, v) { try { localStorage.setItem("lyricIsland." + k, JSON.stringify(v)); } catch {} },
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const WK = "日一二三四五六";
 const pad2 = n => String(n).padStart(2, "0");
 const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const hm = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -1766,7 +1962,8 @@ function setTrack(i) {
   document.querySelectorAll("[data-slot]").forEach(sl => sl.replaceChildren());
   document.querySelectorAll("[data-next]").forEach(n => { n.textContent = ""; });
   A.cover.forEach((c, k) => desk.style.setProperty("--c" + (k + 1), c));
-  document.querySelectorAll("[data-title]").forEach(b => { b.textContent = A.title; });
+  document.querySelectorAll("[data-title]").forEach(b => { b.textContent = A.title; tagJa(b, A.title); });
+  tagJa($("xArtist"), A.artist + A.album);
   $("xArtist").textContent = `${A.artist} · ${A.album}`;
   apply();
 }
@@ -1775,7 +1972,7 @@ function playAlbum(i) {
   island.classList.remove("idle");
   setTrack(i);
   setPlayIcon();
-  $("stopNow").textContent = "停止播放";
+  $("stopNow").textContent = T("停止播放");
 }
 function stopPlayback() {
   idle = true; playing = false;
@@ -1783,18 +1980,19 @@ function stopPlayback() {
   island.classList.remove("paused");
   document.querySelectorAll("[data-slot]").forEach(sl => sl.replaceChildren());
   cur = -1; lastRoll = -1;
-  $("stopNow").textContent = "開始播放";
+  $("stopNow").textContent = T("開始播放");
   renderIdle(); fit();
 }
 // 沒播歌時的專輯：連到 Spotify 時是最近聽過的專輯，沒連時是示範專輯
 function renderAlbums() {
   const sp = spOn() && spRecent.length;
-  $("alLab").textContent = sp ? "最近聽過" : "選一張專輯";
+  $("alLab").textContent = T(sp ? "最近聽過" : "選一張專輯");
+  const jl = x => hasKana(x) ? ' lang="ja"' : "";
   $("alRow").innerHTML = sp
-    ? spRecent.map((A, i) => `<button class="al" type="button" data-s="${i}" aria-label="播放 ${esc(A.title)}">`
-      + `<i class="art" style="--art:url('${cssUrl(A.art)}')"></i><b>${esc(A.title)}</b><span>${esc(A.artist)}</span></button>`).join("")
-    : ALBUMS.map((A, i) => `<button class="al" type="button" data-i="${i}" aria-label="播放 ${A.title}">`
-      + `<i style="--a1:${A.cover[0]};--a2:${A.cover[1]};--a3:${A.cover[2]};--a4:${A.cover[3]}"></i><b>${A.title}</b><span>${A.artist}</span></button>`).join("");
+    ? spRecent.map((A, i) => `<button class="al" type="button" data-s="${i}" aria-label="${T("播放")} ${esc(A.title)}">`
+      + `<i class="art" style="--art:url('${cssUrl(A.art)}')"></i><b${jl(A.title)}>${esc(A.title)}</b><span${jl(A.artist)}>${esc(A.artist)}</span></button>`).join("")
+    : ALBUMS.map((A, i) => `<button class="al" type="button" data-i="${i}" aria-label="${T("播放")} ${A.title}">`
+      + `<i style="--a1:${A.cover[0]};--a2:${A.cover[1]};--a3:${A.cover[2]};--a4:${A.cover[3]}"></i><b${jl(A.title)}>${A.title}</b><span${jl(A.artist)}>${A.artist}</span></button>`).join("");
 }
 $("alRow").addEventListener("click", e => {
   const b = e.target.closest(".al");
@@ -1814,19 +2012,19 @@ $("stopNow").addEventListener("click", () => { if (idle) resumeButton(); else st
 
 function renderIdle() {
   const now = new Date(), nx = M.modCal ? nextToday() : null;
-  $("icText").textContent = nx ? nx.title : "沒有在播放";
-  $("icTime").textContent = nx ? (nx.time || "今天") : hm(now);
-  $("ixClock").textContent = `${now.getMonth() + 1}/${now.getDate()}（${WK[now.getDay()]}）${hm(now)}`;
+  $("icText").textContent = nx ? nx.title : T("沒有在播放");
+  $("icTime").textContent = nx ? (nx.time || T("今天")) : hm(now);
+  $("ixClock").textContent = `${dateShort(now)} ${hm(now)}`;
   // 連到 Spotify 但還沒有最近聽過的專輯時，改成一顆「繼續播放」
   $("ixAlbums").hidden = !M.modAlbums || (spOn() && !spRecent.length);
   $("ixEvents").hidden = !M.modCal;
   $("ixEmpty").hidden = !$("ixAlbums").hidden;
-  $("ixResume").textContent = spOn() ? "在 Spotify 繼續播放" : `繼續播放「${ALBUMS[albumIdx].title}」`;
+  $("ixResume").textContent = spOn() ? T("在 Spotify 繼續播放") : T("繼續播放「{t}」", { t: ALBUMS[albumIdx].title });
   if (M.modCal) {
     const list = todayEvents().filter(e => !e.done).slice(0, 3);
     $("ixList").innerHTML = list.length
-      ? list.map(e => `<div class="ix-ev"><span>${e.time || "整天"}</span><b>${esc(e.title)}</b></div>`).join("")
-      : `<p class="ix-none">今天沒有行程</p>`;
+      ? list.map(e => `<div class="ix-ev"><span>${e.time || T("整天")}</span><b>${esc(e.title)}</b></div>`).join("")
+      : `<p class="ix-none">${T("今天沒有行程")}</p>`;
   }
 }
 // 沒播歌、或提醒蓋過收合的島時，島的大小照這些內容算
@@ -1884,24 +2082,24 @@ function saveEvents() { store.set("events", events); renderCal(); }
 function dayLabel(ds) {
   const [y, m, d] = ds.split("-").map(Number), dt = new Date(y, m - 1, d), t0 = new Date();
   t0.setHours(0, 0, 0, 0);
-  const diff = Math.round((dt - t0) / 864e5), base = `${m}/${d}（${WK[dt.getDay()]}）`;
-  return (["今天 ", "明天 ", "後天 "][diff] || "") + base;
+  const diff = Math.round((dt - t0) / 864e5), pre = (UI_LANG === "en" ? ["Today", "Tomorrow"] : ["今天", "明天", "後天"])[diff];
+  return (pre ? pre + " " : "") + dateShort(dt);
 }
 function renderCal() {
   const td = todayStr();
-  const row = e => `<div class="ev${e.done ? " done" : ""}"><input type="checkbox" data-id="${esc(e.id)}" aria-label="完成「${esc(e.title)}」"${e.done ? " checked" : ""}>`
-    + `<span class="t">${e.time || "整天"}</span><span class="x"><b>${esc(e.title)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}</span>`
-    + `<button type="button" data-del="${esc(e.id)}" aria-label="刪除「${esc(e.title)}」">×</button></div>`;
+  const row = e => `<div class="ev${e.done ? " done" : ""}"><input type="checkbox" data-id="${esc(e.id)}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`
+    + `<span class="t">${e.time || T("整天")}</span><span class="x"><b>${esc(e.title)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}</span>`
+    + `<button type="button" data-del="${esc(e.id)}" aria-label="${T("刪除「{t}」", { t: esc(e.title) })}">×</button></div>`;
   const late = events.filter(e => e.date < td && !e.done).sort(sortEv);
-  let html = late.length ? `<p class="cal-grp late">過期還沒完成</p>` + late.map(row).join("") : "", day = "";
+  let html = late.length ? `<p class="cal-grp late">${T("過期還沒完成")}</p>` + late.map(row).join("") : "", day = "";
   for (const e of events.filter(e => e.date >= td).sort(sortEv)) {
     if (e.date !== day) { day = e.date; html += `<p class="cal-grp">${dayLabel(day)}</p>`; }
     html += row(e);
   }
-  $("calList").innerHTML = html || `<p class="cal-empty">還沒有行程。在上面輸入「明天 14:00 電子學考試」試試看，或讓 Claude 幫你排。</p>`;
+  $("calList").innerHTML = html || `<p class="cal-empty">${T("還沒有行程。在上面輸入「明天 14:00 電子學考試」試試看。")}</p>`;
   const n = todayEvents().filter(e => !e.done).length, now = new Date();
   $("calBadge").textContent = n || "";
-  $("calToday").textContent = `${now.getMonth() + 1}/${now.getDate()}（${WK[now.getDay()]}）`;
+  $("calToday").textContent = dateShort(now);
   if (idle) { renderIdle(); fit(); }
 }
 $("calList").addEventListener("change", e => {
@@ -1926,6 +2124,13 @@ function parseQuick(str) {
     if (date < add(-60)) date.setFullYear(date.getFullYear() + 1);
   }
   else if ((m = s.match(/大後天|後天|明天|今天/))) date = add({ 今天: 0, 明天: 1, 後天: 2, 大後天: 3 }[m[0]]);
+  else if ((m = s.match(/\b(today|tonight|tomorrow)\b/i))) date = add(/tomorrow/i.test(m[1]) ? 1 : 0);
+  else if ((m = s.match(/\b(next\s+)?(mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i))) {
+    const want = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].indexOf(m[2].slice(0, 3).toLowerCase()), now = (t0.getDay() + 6) % 7;
+    let diff = want - now;
+    if (m[1]) diff += 7; else if (diff < 0) diff += 7;
+    date = add(diff);
+  }
   else if ((m = s.match(/(下)?(?:週|周|星期|禮拜)([一二三四五六日天])/))) {
     const want = "一二三四五六日".indexOf(m[2] === "天" ? "日" : m[2]), now = (t0.getDay() + 6) % 7;
     let diff = want - now;
@@ -1934,7 +2139,12 @@ function parseQuick(str) {
   }
   if (m && date) s = s.replace(m[0], " ");
   if (date && isNaN(date)) date = null;
-  const tm = s.match(/(上午|早上|中午|下午|晚上)?\s*(\d{1,2})[:：](\d{2})/) || s.match(/(上午|早上|中午|下午|晚上)?\s*(\d{1,2})\s*點\s*(半|\d{1,2})?\s*分?/);
+  const am = s.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+  const tm = am ? null : s.match(/(上午|早上|中午|下午|晚上)?\s*(\d{1,2})[:：](\d{2})/) || s.match(/(上午|早上|中午|下午|晚上)?\s*(\d{1,2})\s*點\s*(半|\d{1,2})?\s*分?/);
+  if (am) {
+    const h = +am[1] % 12 + (/pm/i.test(am[3]) ? 12 : 0), mi = +(am[2] || 0);
+    if (h < 24 && mi < 60) { time = pad2(h) + ":" + pad2(mi); s = s.replace(am[0], " "); }
+  }
   if (tm) {
     let h = +tm[2];
     const mi = tm[3] === "半" ? 30 : +(tm[3] || 0), ap = tm[1] || "";
@@ -1942,12 +2152,12 @@ function parseQuick(str) {
     if (ap === "中午" && h < 6) h += 12;
     if (h < 24 && mi < 60) { time = pad2(h) + ":" + pad2(mi); s = s.replace(tm[0], " "); }
   }
-  const title = s.replace(/\s+/g, " ").trim().replace(/^[，,、:：\-]+|[，,、:：\-]+$/g, "").trim();
+  const title = s.replace(/\s+/g, " ").trim().replace(/^[，,、:：\-]+|[，,、:：\-]+$/g, "").trim().replace(/^(at|on)\s+|\s+(at|on)$/i, "").trim();
   return title ? { date: ymd(date || t0), time, title: title.slice(0, 60) } : null;
 }
 $("calInput").addEventListener("input", () => {
   const q = parseQuick($("calInput").value);
-  $("calParse").textContent = q ? `→ ${dayLabel(q.date)}　${q.time || "整天"}　${q.title}` : "";
+  $("calParse").textContent = q ? `→ ${dayLabel(q.date)}　${q.time || T("整天")}　${q.title}` : "";
 });
 $("calQuick").addEventListener("submit", e => {
   e.preventDefault();
@@ -1955,7 +2165,7 @@ $("calQuick").addEventListener("submit", e => {
   if (!q) return;
   events.push({ id: uid(), ...q, note: "", done: false });
   $("calInput").value = "";
-  $("calParse").textContent = `已加入：${dayLabel(q.date)} ${q.time || "整天"} ${q.title}`;
+  $("calParse").textContent = T("已加入：{x}", { x: `${dayLabel(q.date)} ${q.time || T("整天")} ${q.title}` });
   saveEvents();
 });
 
@@ -1984,14 +2194,14 @@ function importFromHash() {
   if (!m) return;
   history.replaceState(null, "", location.pathname + location.search);
   const list = decodePayload(m[2]);
-  if (!list) { showNotice("行程", "連結裡的行程讀不出來"); return; }
+  if (!list) { showNotice(T("行程"), T("連結裡的行程讀不出來")); return; }
   const items = parseImport(list);
   if (m[1] === "replace") events = [];
   const key = x => x.date + x.time + x.title, have = new Set(events.map(key));
   const fresh = items.filter(x => !have.has(key(x)));
   events.push(...fresh);
   saveEvents();
-  showNotice("行程", m[1] === "replace" ? `換成新的 ${fresh.length} 筆` : `加入了 ${fresh.length} 筆`);
+  showNotice(T("行程"), T(m[1] === "replace" ? "換成新的 {n} 筆" : "加入了 {n} 筆", { n: fresh.length }));
 }
 window.addEventListener("hashchange", importFromHash);
 setTimeout(importFromHash, 700);
@@ -1999,12 +2209,12 @@ let clearArm = 0;
 $("calClear").addEventListener("click", () => {
   const b = $("calClear");
   if (Date.now() - clearArm < 3000) {
-    events = []; saveEvents(); clearArm = 0; b.textContent = "已清空";
-    setTimeout(() => { b.textContent = "清空所有行程"; }, 1500);
+    events = []; saveEvents(); clearArm = 0; b.textContent = T("已清空");
+    setTimeout(() => { b.textContent = T("清空所有行程"); }, 1500);
     return;
   }
-  clearArm = Date.now(); b.textContent = "再按一次確認清空";
-  setTimeout(() => { if (clearArm && Date.now() - clearArm >= 2900) { clearArm = 0; b.textContent = "清空所有行程"; } }, 3000);
+  clearArm = Date.now(); b.textContent = T("再按一次確認清空");
+  setTimeout(() => { if (clearArm && Date.now() - clearArm >= 2900) { clearArm = 0; b.textContent = T("清空所有行程"); } }, 3000);
 });
 
 // 提醒：時間到（和提前 10 分鐘）時，收合的島換成提醒，8 秒後恢復
@@ -2025,12 +2235,12 @@ function checkReminders() {
     if (e.done || e.date !== d || !e.time) continue;
     const em = +e.time.slice(0, 2) * 60 + +e.time.slice(3);
     if (em === mins && !notified.has(e.id + "@0")) { notified.add(e.id + "@0"); showNotice(e.time, e.title); }
-    else if (M.calEarly && em - mins === 10 && !notified.has(e.id + "@10")) { notified.add(e.id + "@10"); showNotice("10 分鐘後", e.title); }
+    else if (M.calEarly && em - mins === 10 && !notified.has(e.id + "@10")) { notified.add(e.id + "@10"); showNotice(T("10 分鐘後"), e.title); }
   }
 }
 $("testNotice").addEventListener("click", () => {
   const nx = nextToday();
-  showNotice(nx ? (nx.time || "今天") : hm(new Date()), nx ? nx.title : "這是行程提醒的樣子");
+  showNotice(nx ? (nx.time || T("今天")) : hm(new Date()), nx ? nx.title : T("這是行程提醒的樣子"));
 });
 let lastMinute = "", lastDay = todayStr();
 setInterval(() => {
@@ -2069,13 +2279,13 @@ function renderLinks() {
   const ok = links.map((l, i) => ({ ...l, href: safeUrl(l.url), c: linkColor(l, i) })).filter(l => l.href);
   $("lkGrid").innerHTML = ok.length
     ? ok.map(l => `<a class="lk" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer" style="--lc:${l.c}"><i>${esc(iconText(l.name || l.url))}</i><span>${esc(l.name || l.url)}</span></a>`).join("")
-    : `<p class="lk-empty">還沒有捷徑，按「編輯」新增。</p>`;
+    : `<p class="lk-empty">${T("還沒有捷徑，按「編輯」新增。")}</p>`;
 }
 function renderLinkEditor() {
   $("lkEdit").innerHTML = links.map((l, i) => `<div class="lk-row" data-i="${i}">`
-    + `<input data-k="name" aria-label="第 ${i + 1} 個捷徑的名稱" value="${esc(l.name)}" placeholder="名稱">`
-    + `<input data-k="url" aria-label="第 ${i + 1} 個捷徑的網址" value="${esc(l.url)}" placeholder="https://">`
-    + `<button type="button" data-rm="${i}" aria-label="刪除第 ${i + 1} 個捷徑">×</button></div>`).join("");
+    + `<input data-k="name" aria-label="${T("第 {n} 個捷徑的名稱", { n: i + 1 })}" value="${esc(l.name)}" placeholder="${T("名稱")}">`
+    + `<input data-k="url" aria-label="${T("第 {n} 個捷徑的網址", { n: i + 1 })}" value="${esc(l.url)}" placeholder="https://">`
+    + `<button type="button" data-rm="${i}" aria-label="${T("刪除第 {n} 個捷徑", { n: i + 1 })}">×</button></div>`).join("");
 }
 const saveLinks = () => { store.set("links", links); renderLinks(); };
 $("lkEdit").addEventListener("input", e => {
@@ -2266,19 +2476,19 @@ const spMsg = (text, ok) => { $("spStatus").textContent = text; $("spStatus").cl
 function spRenderStatus() {
   $("spClient").value = sp.clientId || SP_DEFAULT_CLIENT;
   $("spDisconnect").hidden = !spOn();
-  $("spConnect").textContent = spOn() ? "重新連接" : "連接 Spotify";
+  $("spConnect").textContent = T(spOn() ? "重新連接" : "連接 Spotify");
   $("spRedirect").textContent = spRedirect();
-  if (spOn()) spMsg(`已連接${spUser ? "：" + spUser : ""}。島上顯示的是你 Spotify 正在播的歌。`, true);
-  else spMsg("還沒連接，現在播的是示範歌曲。");
+  if (spOn()) spMsg(T("已連接{u}。島上顯示的是你 Spotify 正在播的歌。", { u: spUser ? (UI_LANG === "en" ? " as " : "：") + spUser : "" }), true);
+  else spMsg(T("還沒連接，現在播的是示範歌曲。"));
 }
 async function spLogin() {
   const cid = $("spClient").value.trim() || SP_DEFAULT_CLIENT;
-  if (!/^[0-9a-f]{32}$/i.test(cid)) { spMsg("Client ID 應該是 32 個英文字母和數字，再確認一下有沒有貼完整。"); return; }
-  if (!window.isSecureContext || !crypto.subtle) { spMsg("這個網址不能登入 Spotify，請用 https 開的網站（GitHub Pages）。"); return; }
+  if (!/^[0-9a-f]{32}$/i.test(cid)) { spMsg(T("Client ID 應該是 32 個英文字母和數字，再確認一下有沒有貼完整。")); return; }
+  if (!window.isSecureContext || !crypto.subtle) { spMsg(T("這個網址不能登入 Spotify，請用 https 開的網站（GitHub Pages）。")); return; }
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
-  try { sessionStorage.setItem("lyricIsland.pkce", JSON.stringify({ verifier, state, cid })); } catch { spMsg("瀏覽器不讓網站暫存資料，沒辦法登入。"); return; }
+  try { sessionStorage.setItem("lyricIsland.pkce", JSON.stringify({ verifier, state, cid })); } catch { spMsg(T("瀏覽器不讓網站暫存資料，沒辦法登入。")); return; }
   sp.clientId = cid; spSave();
   location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
     response_type: "code", client_id: cid, scope: SP_SCOPES, redirect_uri: spRedirect(),
@@ -2293,15 +2503,15 @@ async function spHandleCallback() {
   try { pk = JSON.parse(sessionStorage.getItem("lyricIsland.pkce")); sessionStorage.removeItem("lyricIsland.pkce"); } catch {}
   history.replaceState(null, "", location.pathname + location.hash);
   if (q.get("error") || !pk || q.get("state") !== pk.state) {
-    spMsg(q.get("error") === "access_denied" ? "你在 Spotify 按了取消，沒有連接。" : "連接失敗，請再按一次「連接 Spotify」。");
+    spMsg(T(q.get("error") === "access_denied" ? "你在 Spotify 按了取消，沒有連接。" : "連接失敗，請再按一次「連接 Spotify」。"));
     return;
   }
   try {
     const r = await fetch(SP_TOKEN_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: spRedirect(), client_id: pk.cid, code_verifier: pk.verifier }) });
-    if (!r.ok) { spMsg(`連接失敗（${r.status}）。確認後台的 Redirect URI 和下面寫的一字不差。`); return; }
+    if (!r.ok) { spMsg(T("連接失敗（{s}）。確認後台的 Redirect URI 和下面寫的一字不差。", { s: r.status })); return; }
     spSetToken(await r.json(), pk.cid);
-  } catch { spMsg("連不到 Spotify，檢查一下網路再試一次。"); }
+  } catch { spMsg(T("連不到 Spotify，檢查一下網路再試一次。")); }
 }
 function spSetToken(j, cid) {
   sp = { clientId: cid || sp.clientId, access: j.access_token, refresh: j.refresh_token || sp.refresh, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000 };
@@ -2310,14 +2520,14 @@ function spSetToken(j, cid) {
 async function spToken() {
   if (!spOn()) return null;
   if (Date.now() < sp.exp) return sp.access;
-  if (!sp.refresh) { spLogout("登入過期了，請重新連接。"); return null; }
+  if (!sp.refresh) { spLogout(T("登入過期了，請重新連接。")); return null; }
   // 好幾個請求同時發現過期時，只換一次新的
   spRefreshing ||= (async () => {
     try {
       const r = await fetch(SP_TOKEN_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: sp.refresh, client_id: sp.clientId }) });
       if (r.ok) spSetToken(await r.json());
-      else if (r.status === 400 || r.status === 401) spLogout("登入過期了，請重新連接。");
+      else if (r.status === 400 || r.status === 401) spLogout(T("登入過期了，請重新連接。"));
     } catch {}
   })().finally(() => { spRefreshing = null; });
   await spRefreshing;
@@ -2346,8 +2556,8 @@ async function spControl(cmd) {
   const [method, path] = { play: ["PUT", "/me/player/play"], pause: ["PUT", "/me/player/pause"], next: ["POST", "/me/player/next"], prev: ["POST", "/me/player/previous"] }[cmd];
   try {
     const r = await spApi(path, { method });
-    if (r.status === 403) showNotice("Spotify", "用這裡控制播放需要 Premium");
-    else if (r.status === 404) showNotice("Spotify", "找不到播放中的裝置，先在 Spotify 播一下");
+    if (r.status === 403) showNotice("Spotify", T("用這裡控制播放需要 Premium"));
+    else if (r.status === 404) showNotice("Spotify", T("找不到播放中的裝置，先在 Spotify 播一下"));
   } catch {}
   setTimeout(spPoll, 450);
 }
@@ -2357,9 +2567,9 @@ async function spPlayAlbum(a) {
     const r = await spApi("/me/player/play", { method: "PUT", body: JSON.stringify({ context_uri: a.uri }) });
     if (r.status === 404) {
       // 沒有開著的 Spotify：直接叫電腦上的 Spotify 打開這張專輯
-      showNotice("Spotify", "幫你在 Spotify 打開這張專輯，按播放就會接上");
+      showNotice("Spotify", T("幫你在 Spotify 打開這張專輯，按播放就會接上"));
       const l = document.createElement("a"); l.href = a.uri; l.click();
-    } else if (r.status === 403) showNotice("Spotify", "用這裡選專輯播放需要 Premium");
+    } else if (r.status === 403) showNotice("Spotify", T("用這裡選專輯播放需要 Premium"));
     else { spStopped = false; setTimeout(spPoll, 600); }
   } catch {}
 }
@@ -2379,7 +2589,7 @@ async function spLoadRecent() {
       if (!a || !a.uri || seen.has(a.uri)) continue;
       seen.add(a.uri);
       spRecent.push({ uri: a.uri, title: a.name || "", artist: (a.artists || []).map(x => x.name).join("、"), art: pickImg(a.images, 64) });
-      if (spRecent.length >= 4) break;
+      if (spRecent.length >= 6) break;
     }
     renderAlbums();
     if (idle) { renderIdle(); fit(); }
@@ -2391,7 +2601,8 @@ function spShowTrack(info, lines, pos) {
   LRC = lines; DUR = info.dur; t = Math.min(pos, DUR - .01); cur = -1; lastRoll = -1; lastStep = -1;
   document.querySelectorAll("[data-slot]").forEach(sl => sl.replaceChildren());
   document.querySelectorAll("[data-next]").forEach(n => { n.textContent = ""; });
-  document.querySelectorAll("[data-title]").forEach(b => { b.textContent = info.name; });
+  document.querySelectorAll("[data-title]").forEach(b => { b.textContent = info.name; tagJa(b, info.name); });
+  tagJa($("xArtist"), info.artist + info.album);
   $("xArtist").textContent = `${info.artist} · ${info.album}`;
   $("tEnd").textContent = fmt(DUR);
   const u = cssUrl(info.art);
@@ -2464,7 +2675,7 @@ async function fetchLyrics(info) {
       j = (Array.isArray(list) ? list : []).filter(x => x.syncedLyrics && Math.abs((x.duration || 0) - info.dur) < 8)
         .sort((a, b) => Math.abs(a.duration - info.dur) - Math.abs(b.duration - info.dur))[0] || null;
     }
-    if (j && j.instrumental) lrc = [[0, "♪ 純音樂"]];
+    if (j && j.instrumental) lrc = [[0, T("♪ 純音樂")]];
     else if (j && j.syncedLyrics) lrc = parseLRC(j.syncedLyrics);
   } catch {}
   lyricCache.set(info.id, lrc);
@@ -2482,7 +2693,7 @@ async function spPoll() {
     if (r.status === 204) spApply(null);
     else if (r.ok) spApply(await r.json(), (performance.now() - t0) / 2000);
     else if (r.status === 429) delay = 20000;
-    else if (r.status === 403) { spMsg("Spotify 拒絕了這個帳號：確認帳號有加進 app 的 User Management，而且 app 擁有者有 Premium。"); delay = 30000; }
+    else if (r.status === 403) { spMsg(T("Spotify 拒絕了這個帳號：確認帳號有加進 app 的 User Management，而且 app 擁有者有 Premium。")); delay = 30000; }
   } catch (e) { if (e.message === "no-token") return; delay = 8000; }
   if (spTrack && playing && !idle) delay = Math.min(delay, Math.max(600, (DUR - t) * 1000 + 300));
   spTimer = setTimeout(spPoll, delay);
@@ -2503,7 +2714,7 @@ function spApply(j, lat = 0) {
   const wantIdle = !playing && (spStopped || Date.now() - spPausedSince > 60000);
   if (wantIdle) { if (!idle) stopPlayback(); if (!sameTrack) spTrack = null; return; }
   if (idle) {
-    idle = false; island.classList.remove("idle"); $("stopNow").textContent = "停止播放";
+    idle = false; island.classList.remove("idle"); $("stopNow").textContent = T("停止播放");
     spTrack = null;   // 重新畫一次歌詞
   }
   if (!spTrack || spTrack.id !== (item.id || item.uri)) spLoadTrack(item, pos);
@@ -2513,12 +2724,7 @@ function spApply(j, lat = 0) {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && spOn()) spPoll(); });
 
 $("spConnect").addEventListener("click", spLogin);
-$("spDisconnect").addEventListener("click", () => spLogout("已中斷連接，換回示範歌曲。"));
-$("spCopyRedirect").addEventListener("click", async e => {
-  const b = e.currentTarget;
-  try { await navigator.clipboard.writeText(spRedirect()); b.textContent = "已複製"; } catch { b.textContent = "請手動選取"; }
-  setTimeout(() => { b.textContent = "複製"; }, 1500);
-});
+$("spDisconnect").addEventListener("click", () => spLogout(T("已中斷連接，換回示範歌曲。")));
 async function spInit() {
   await spHandleCallback();
   spRenderStatus();
@@ -2529,9 +2735,33 @@ async function spInit() {
   try {
     const r = await spApi("/me");
     if (r.ok) { spUser = (await r.json()).display_name || ""; spRenderStatus(); }
-    else if (r.status === 403) spMsg("Spotify 拒絕了這個帳號：確認帳號有加進 app 的 User Management，而且 app 擁有者有 Premium。");
+    else if (r.status === 403) spMsg(T("Spotify 拒絕了這個帳號：確認帳號有加進 app 的 User Management，而且 app 擁有者有 Premium。"));
   } catch {}
 }
+
+// ---------- 切換介面語言 ----------
+function applyUILang() {
+  translateDOM();
+  document.querySelectorAll(".preset").forEach(b => { if (b._p) { b.querySelector("b").textContent = T(b._p.name); b.querySelector("span").textContent = T(b._p.desc); } });
+  $("wallbar").querySelectorAll("button").forEach(b => { const w = WALLS.find(x => x.id === b.dataset.id); if (w) b.textContent = T(w.name); });
+  $("soundBtn").textContent = T(sound ? "關掉鼓聲" : "播放示範鼓聲");
+  $("stopNow").textContent = T(idle ? "開始播放" : "停止播放");
+  $("copy").textContent = T("複製設定");
+  setPlayIcon(); apply();
+  renderCal(); renderLinks(); renderLinkEditor(); renderAlbums(); spRenderStatus();
+  if (idle) renderIdle();
+  fit();
+}
+document.querySelectorAll(".langsw button").forEach(b => b.addEventListener("click", () => {
+  UI_LANG = b.dataset.lang;
+  store.set("lang", UI_LANG);
+  applyUILang();
+}));
+$("spCopyRedirect").addEventListener("click", async e => {
+  const b = e.currentTarget;
+  try { await navigator.clipboard.writeText(spRedirect()); b.textContent = T("已複製"); } catch { b.textContent = T("請手動選取"); }
+  setTimeout(() => { b.textContent = T("複製"); }, 1500);
+});
 
 renderLinks(); renderLinkEditor(); renderCal(); renderAlbums(); applyMods();
 spInit();
@@ -2580,6 +2810,7 @@ if (qf !== null) document.fonts.ready.then(() => setTimeout(() => {
   document.querySelectorAll(".line.leave").forEach(l => l.remove());
   requestAnimationFrame(pauseAll);
 }, 300));
+applyUILang();
 requestAnimationFrame(t0 => { last = t0; requestAnimationFrame(tick); });
 </script>
 </body>

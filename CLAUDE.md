@@ -30,6 +30,12 @@
 - `spPoll()` 每 3 秒讀 `/me/player/currently-playing`，換歌時 `fetchLyrics()` 從 LRCLIB 抓有時間軸的歌詞
 - Spotify 的 audio-features 新 app 拿不到，節奏效果還是模擬鼓點
 
+## 介面語言、字體
+
+- 介面文字用中文寫在 HTML 和程式裡，英文查 `EN` 表；程式裡的文字用 `T("中文", { 代入值 })`。新增介面文字時記得在 `EN` 補英文，比較長、含連結的段落用 `data-en` 放整段英文 HTML
+- 會變動的區塊加 `data-dyn`，`translateDOM()` 就不會去翻；切換語言時 `applyUILang()` 會重畫這些區塊
+- 歌詞字體：`FONT_PAIRS` 幫每個中文字體配英文和日文字體；`lineLang()` 判斷每一句的語言（假名多的歌整首當日文），日文句子用 `--fontJa`
+
 ## 程式在哪
 - 示範專輯和歌詞：`ALBUMS`
 - 行程：`events`、`parseImport()`、`importFromHash()`、提醒 `checkReminders()`
