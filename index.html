@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>歌詞靈動島 樣式預覽</title>
+<meta name="claude:search" content="Spotify 歌詞靈動島的樣式預覽頁：螢幕上方一顆像 iPhone 動態島的膠囊，模擬播放歌曲並逐句顯示歌詞。可以切換一般樣式、打字機與跳字等特別模式、黑底節奏效果，調整字體、玻璃或實色背景、邊緣羽化與自動配色，並換桌布測試文字是否清楚。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;500;600;700;900&family=LXGW+WenKai+TC:wght@400;700&family=LXGW+WenKai+Mono+TC&family=Huninn&family=Iansui&family=Cactus+Classical+Serif&family=Chiron+GoRound+TC:wght@400;700&family=Chiron+Sung+HK:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* 註冊成顏色型別，文字和玻璃底色換色時才會平滑過渡 */
+  @property --hi   { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+  @property --fg   { syntax: "<color>"; inherits: true; initial-value: #999999; }
+  @property --tint { syntax: "<color>"; inherits: true; initial-value: rgba(0,0,0,.2); }
+
+  /* 設定面板是淺色版，強制表單元件用淺色外觀，深色模式下選單才不會變成白底白字 */
+  :root, :root[data-theme] { color-scheme: light !important; }
+  :root {
+    --ui-font: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    --panel: #eceef2;
+    --group: #ffffff;
+    --ink: #1b1d22;
+    --muted: #5d6270;
+    --line: #d7dae1;
+    --focus: #2f6fdf;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { overflow-x: clip; margin: 0; font-family: var(--ui-font); color: var(--ink); background: var(--panel); }
+
+  /* ---------- 模擬桌面 ---------- */
+  /* 預覽區固定在頁面頂端，往下捲到設定時還看得到島 */
+  html { scroll-padding-top: calc(clamp(260px, 42vh, 340px) + 12px); }
+  .desk { position: sticky; top: 0; z-index: 5; height: clamp(260px, 42vh, 340px); overflow: hidden; background: #222; box-shadow: 0 6px 18px rgba(0,0,0,.22); }
+  #wall { position: absolute; inset: 0; display: block; }
+  .desk::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 44px;
+    background: rgba(30, 34, 46, .72); backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(255,255,255,.08);
+  }
+  .wallbar {
+    position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); z-index: 1;
+    display: flex; gap: 4px; padding: 4px; border-radius: 10px;
+    background: rgba(20,22,30,.55); backdrop-filter: blur(12px);
+  }
+  .wallbar button {
+    font: inherit; font-size: 13px; color: #e8eaf0; background: transparent;
+    border: 0; border-radius: 7px; padding: 5px 11px; cursor: pointer;
+  }
+  .wallbar button[aria-pressed="true"] { background: rgba(255,255,255,.9); color: #15171c; }
+  .wallbar button:focus-visible { outline: 2px solid #fff; }
+  .desk-hint {
+    position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); margin: 0; white-space: nowrap;
+    padding: 4px 12px; border-radius: 8px; background: rgba(20,22,30,.55); backdrop-filter: blur(12px);
+    color: #eef0f5; font-size: 13px;
+  }
+
+  /* ---------- 靈動島 ---------- */
+  .island {
+    --font: "Noto Sans TC";
+    --weight: 500;
+    --size: 16px;
+    --blur: 16px;
+    --radius: 999px;
+    --fx: drop-shadow(0 0 0 transparent);
+    position: absolute; top: 12px; left: 50%; z-index: 2;
+    transform: translateX(-50%);
+    width: 280px; height: 38px;
+    transform-origin: 50% 0;
+    background: var(--tint);
+    border-radius: min(var(--radius), 30px);
+    color: var(--hi);
+    font-family: var(--font), "Microsoft JhengHei", sans-serif;
+    font-weight: var(--weight);
+    overflow: hidden;
+    cursor: pointer;
+    outline: none;
+    transition:
+      width var(--dW, .55s) var(--eW, cubic-bezier(.34, 1.45, .55, 1)),
+      height var(--dH, .55s) var(--eH, cubic-bezier(.34, 1.45, .55, 1)),
+      border-radius var(--dH, .4s) var(--eH, ease),
+      --hi .5s ease, --fg .5s ease, --tint .5s ease;
+  }
+  .island.compact-pill:not(.open) { border-radius: var(--closedR, 999px); }
+  .island.open { border-radius: min(var(--radius), 34px); }
+  .island:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+  .island.solid { box-shadow: var(--rimSh, 0 0 0 transparent), var(--featherSh, 0 0 0 transparent), 0 6px 24px rgba(0,0,0,.25); }
+
+  /* 漸進式模糊：三層由外到內、越靠近島越模糊越暗，每層用柔邊圓角遮罩淡出，看不到邊界 */
+  .halo { position: absolute; inset: 0; pointer-events: none; display: none; z-index: 1; }
+  .halo.on { display: block; }
+  .halo i { position: absolute; left: 50%; display: block; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+  #fxc { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+
+  /* 上深下玻璃：上半部幾乎不透明的黑，往下漸漸變成透出桌布的玻璃，下緣有一道反光 */
+  .island.darkglass {
+    background: linear-gradient(180deg, rgba(0,0,0,.95) 0%, rgba(0,0,0,.86) 42%, rgba(10,10,12,.5) 76%, rgba(28,28,32,.24) 100%);
+    backdrop-filter: blur(var(--blur)) saturate(1.4); -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4);
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,.09),
+      inset 0 -1px 1px rgba(255,255,255,.5),
+      inset 0 -14px 16px -14px rgba(255,255,255,.3),
+      inset 1px 0 0 rgba(255,170,170,.10), inset -1px 0 0 rgba(160,190,255,.12),
+      var(--rimSh, 0 0 0 transparent),
+      0 10px 28px rgba(0,0,0,.35);
+  }
+
+  /* ---------- 捲動歌詞：所有句子排成一列，換句時整列往上捲，下面的句子晚一點出發 ---------- */
+  .roll {
+    position: absolute; left: 0; right: 0; top: calc(var(--peek, 0px) * -1); bottom: calc(var(--peek, 0px) * -1);
+  }
+  .peek .roll {
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 calc(var(--peek) * 1.1), #000 calc(100% - var(--peek) * 1.1), transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 calc(var(--peek) * 1.1), #000 calc(100% - var(--peek) * 1.1), transparent 100%);
+  }
+  .rl {
+    --gap: calc(var(--size) * 1.5 * 1.08);
+    position: absolute; left: 0; right: 0; top: 50%;
+    font-size: calc(var(--size) * var(--fs, 1)); line-height: 1.5;
+    margin-top: calc(var(--size) * var(--fs, 1) * -.75);
+    white-space: nowrap; overflow: clip; overflow-clip-margin: 18px;
+    transform-origin: left center;
+    transform: translateY(calc(var(--k, 0) * var(--gap))) scale(var(--sc, 1));
+    opacity: var(--op, 1); filter: blur(var(--bl, 0px));
+    transition:
+      transform .85s cubic-bezier(.16, 1.2, .3, 1) var(--dl, 0ms),
+      opacity .55s ease var(--dl, 0ms),
+      filter .55s ease var(--dl, 0ms);
+  }
+  .rl .rin { display: inline-block; }
+  .x-lyric .rl { --gap: calc(var(--size) * 1.35 * 1.5 * 1.08); font-size: calc(var(--size) * 1.35 * var(--fs, 1)); margin-top: calc(var(--size) * 1.35 * var(--fs, 1) * -.75); }
+  .rl.cur { filter: none; }
+  .rl.cur .rin { filter: var(--fx) drop-shadow(0 0 calc(7px + var(--gk, 0) * 12px) rgba(var(--glowRGB), var(--rg, .3))); }
+  .roll.jump .rl { transition: none; }
+  [data-anim="roll"] .next-line { display: none !important; }
+  [data-anim="roll"] .x-lyric .lyric { height: calc(var(--size) * 1.35 * 1.5 * 2.4); }
+
+  /* 固定寬度時依寬度換版型：窄＝只有歌詞置中，中＝封面＋歌詞，寬＝再加歌名和剩餘時間 */
+  .side { display: none; flex: none; max-width: 7.5em; text-align: right; font-size: 11px; line-height: 1.35; color: var(--fg); white-space: nowrap; }
+  .side b { display: block; color: var(--hi); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .tier-l .compact .side { display: block; }
+  .tier-s .compact .cover, .tier-s .compact .eq { display: none !important; }
+  .tier-s .compact .rl, .tier-s .compact .line { text-align: center; transform-origin: center; }
+
+  /* 玻璃：模糊＋提高飽和，邊緣一圈亮線，上緣一道反光 */
+  .island.glass {
+    backdrop-filter: blur(var(--blur)) saturate(1.2) brightness(var(--bri, 1));
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(1.2) brightness(var(--bri, 1));
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,var(--rim, .22)),
+      inset 0 1px 1px rgba(255,255,255,var(--rimTop, .45)),
+      inset 0 -1px 1px rgba(255,255,255,.08),
+      var(--rimSh, 0 0 0 transparent),
+      0 10px 30px rgba(0,0,0,.20);
+  }
+  .island.glass::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,var(--spec, .18)) 0%, rgba(255,255,255,0) 42%),
+      radial-gradient(120% 80% at 15% -10%, rgba(255,255,255,var(--spec, .18)), transparent 50%);
+  }
+
+  .layer { position: absolute; inset: 0; transition: opacity .3s ease, filter .3s ease; }
+
+  /* ---------- 節奏效果（數值由 JS 每一格畫面寫進 --kick、--bass、--amt） ---------- */
+  .island .ambient {
+    position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(55% 130% at var(--ax, 50%) 125%, rgba(var(--glowRGB), .9) 0%, transparent 70%);
+  }
+  .fx-ambient .ambient { opacity: calc(.05 + var(--bass, 0) * .42 * var(--amt, 0)); }
+  .island .spec { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+  .fx-spectrum .spec { display: block; }
+  .fx-hop .lyric { transform: translateY(calc(var(--hop, 0) * -1px)); }
+  .beat-eq .eq i { animation: none; transform: scaleY(var(--h, .2)); }
+  .ripple {
+    position: absolute; z-index: 1; top: 12px; left: 50%; pointer-events: none;
+    border: 1.5px solid rgba(var(--glowRGB), .75);
+    transform: translateX(-50%); box-shadow: 0 0 8px rgba(var(--glowRGB), .3);
+  }
+  @keyframes ripple {
+    from { opacity: var(--ro, .7); transform: translateX(-50%) scale(1); }
+    to   { opacity: 0; transform: translateX(-50%) scale(1.22, 1.9); }
+  }
+  /* 展開：小島內容先縮小模糊消失，展開內容跟著彈簧從 .8 倍放大，各區塊再依序浮出來 */
+  .island .compact { display: flex; align-items: center; gap: 10px; padding: 0 14px;
+    transition: opacity .3s ease .14s, transform var(--dW, .5s) var(--eW, ease) .06s; }
+  .island .expanded {
+    inset: 0 auto auto 50%; width: var(--openW, 100%); height: var(--openH, 100%); translate: -50% 0; transform-origin: 50% 0;
+    overflow: hidden; border-radius: inherit; padding: 16px 20px 14px;
+    opacity: 0; transform: scale(.94); pointer-events: none;
+    transition: opacity .14s ease, transform .22s ease;
+  }
+  .island .expanded > * { transition: opacity .1s ease, transform .18s ease; }
+  .island:not(.open) .expanded > * { opacity: 0; transform: translateY(-6px); }
+  .x-lyric { --n: 1; } .x-bar { --n: 2; } .x-ctrl { --n: 3; }
+  [data-anim="scatter"]:not(.open) .expanded { visibility: hidden; }
+  .island.open .compact { opacity: 0; transform: scale(.96); pointer-events: none;
+    transition: opacity .14s ease, transform .2s ease; }
+  .island.open .expanded { opacity: 1; transform: none; pointer-events: auto;
+    transition: opacity .32s ease .06s, transform var(--dW, .5s) var(--eW, ease); }
+  .island.open .expanded > * { opacity: 1; transform: none;
+    transition: opacity .34s ease calc(90ms + var(--n, 0) * 40ms),
+      transform var(--dH, .5s) var(--eH, ease) calc(60ms + var(--n, 0) * 40ms); }
+
+  .cover {
+    flex: none; width: 24px; height: 24px; border-radius: 6px;
+    background: conic-gradient(from 210deg at 35% 40%, #6fa3c0, #2b4a6b, #a9c8d8, #3d6b86, #6fa3c0);
+  }
+  .no-cover .compact .cover { display: none; }
+
+  .lyric { position: relative; flex: 1; min-width: 0; height: calc(var(--size) * 1.5); }
+  .line {
+    position: absolute; left: 0; right: 0; top: 0;
+    font-size: var(--size); line-height: 1.5;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    filter: var(--fx);
+  }
+  .ch { color: var(--hi); }
+  .karaoke .ch {
+    --cp: 0;
+    background-image: linear-gradient(90deg, var(--hi) calc(var(--cp) * 118% - 18%), var(--fg) calc(var(--cp) * 118%));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  /* 空心字：還沒唱的字只有外框，唱到的地方由左往右填成實心 */
+  .hollow.karaoke .ch {
+    -webkit-text-stroke: max(.6px, calc(var(--size) * .032)) color-mix(in srgb, var(--hi) 80%, transparent);
+    background-image: linear-gradient(90deg, var(--hi) calc(var(--cp) * 118% - 18%), transparent calc(var(--cp) * 118%));
+  }
+
+  .next-line {
+    font-size: calc(var(--size) * .72); line-height: 1.5;
+    color: var(--fg);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: opacity .25s ease;
+  }
+  .next-line.swap { opacity: 0; }
+  .compact .next-line { display: none; }
+  .show-next .compact .next-line { display: block; }
+  .show-next .compact .text-col { display: flex; flex-direction: column; justify-content: center; }
+  .text-col { flex: 1; min-width: 0; }
+  .text-col .lyric { flex: none; }
+  .still .island, .still .layer, .still .expanded > * { transition: none !important; }
+
+  .eq { flex: none; display: flex; align-items: flex-end; gap: 2px; width: 18px; height: 16px; }
+  .eq i { flex: 1; height: 100%; border-radius: 2px; background: var(--hi); transform-origin: bottom; animation: eq 1s ease-in-out infinite alternate; }
+  .eq i:nth-child(1) { animation-duration: .62s; }
+  .eq i:nth-child(2) { animation-duration: .91s; animation-delay: -.3s; }
+  .eq i:nth-child(3) { animation-duration: .74s; animation-delay: -.5s; }
+  .eq i:nth-child(4) { animation-duration: .55s; animation-delay: -.2s; }
+  .paused .eq i { animation-play-state: paused; }
+  .no-eq .eq { display: none; }
+  @keyframes eq { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
+
+  .x-head { display: flex; align-items: center; gap: 12px; }
+  .x-head .cover { width: 46px; height: 46px; border-radius: 10px; }
+  .x-meta { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; }
+  .x-meta b { display: block; font-weight: 600; color: var(--hi); }
+  .x-meta span { color: var(--fg); }
+  /* 歌名、歌手、時間這些資訊固定用乾淨的無襯線字（英數字用 Inter），只有歌詞換字體 */
+  .island .x-meta, .island .x-bar, .island .side { font-family: "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-weight: 500; }
+  .x-lyric { margin-top: 12px; }
+  .x-lyric .lyric { height: calc(var(--size) * 1.35 * 1.5); }
+  .x-lyric .line { font-size: calc(var(--size) * 1.35); }
+  .x-lyric .next-line { font-size: calc(var(--size) * .85); }
+  .x-bar { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 11px; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .track { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 45%, transparent); overflow: hidden; }
+  .track div { height: 100%; width: 100%; transform: scaleX(0); transform-origin: 0 50%; background: var(--hi); }
+  .x-ctrl { display: flex; justify-content: center; gap: 22px; margin-top: 6px; }
+  .x-ctrl button {
+    width: 32px; height: 32px; border: 0; border-radius: 50%;
+    background: transparent; color: var(--hi); cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .x-ctrl button:hover { background: color-mix(in srgb, var(--hi) 14%, transparent); }
+  .x-ctrl button:focus-visible { outline: 2px solid var(--hi); }
+  .x-ctrl svg { width: 18px; height: 18px; fill: currentColor; }
+
+  /* ---------- 一般換句動畫 ---------- */
+  [data-anim="slide"] .line.enter { animation: slideIn .45s cubic-bezier(.2,.8,.2,1) both; }
+  [data-anim="slide"] .line.leave { animation: slideOut .35s ease both; }
+  @keyframes slideIn { from { transform: translateY(70%); opacity: 0; } }
+  @keyframes slideOut { to { transform: translateY(-70%); opacity: 0; } }
+
+  [data-anim="blur"] .line.enter { animation: blurIn .6s ease both; }
+  [data-anim="blur"] .line.leave { animation: blurOut .4s ease both; }
+  @keyframes blurIn { from { filter: blur(8px); opacity: 0; letter-spacing: .12em; } }
+  @keyframes blurOut { to { filter: blur(8px); opacity: 0; } }
+
+  [data-anim="stagger"] .line .ch { display: inline-block; }
+  [data-anim="stagger"] .line.enter .ch { animation: chIn .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 40ms); }
+  [data-anim="stagger"] .line.leave { animation: blurOut .3s ease both; }
+  @keyframes chIn { from { opacity: 0; transform: translateY(.5em); filter: blur(3px); } }
+
+  [data-anim="bounce"] .line.enter { animation: popIn .55s cubic-bezier(.34,1.7,.5,1) both; }
+  [data-anim="bounce"] .line.leave { animation: popOut .2s ease both; }
+  [data-anim="bounce"].island.kick:not(.open) { animation: kick .5s cubic-bezier(.34,1.7,.5,1); }
+  @keyframes popIn { from { transform: scale(.6); opacity: 0; } }
+  @keyframes popOut { to { transform: scale(.9); opacity: 0; } }
+  @keyframes kick { 30% { transform: translateX(-50%) scale(1.06, .92); } }
+
+  [data-anim="none"] .line.leave { display: none; }
+
+  /* ---------- 特別模式：逐字效果 ---------- */
+  [data-anim] .line.static .ch { animation: none !important; }
+
+  /* 打字機：一次敲一個字，墨色深淺和高低略有不同，換句像捲紙 */
+  [data-anim="type"] .line { text-shadow: .35px .25px 0 color-mix(in srgb, var(--hi) 35%, transparent); }
+  [data-anim="type"] .ch { display: inline-block; transform: translateY(var(--y0)) rotate(var(--r0)); opacity: var(--ink); }
+  [data-anim="type"] .ch:not(.on) { display: none; }
+  [data-anim="type"] .ch.on { animation: strike .12s cubic-bezier(.3,1.6,.6,1) both; animation-delay: var(--d, 0s); }
+  @keyframes strike { from { transform: translateY(-.35em) scale(1.3); opacity: 0; } }
+  .caret { display: none; }
+  [data-anim="type"] .caret {
+    display: inline-block; width: .55em; height: .09em; margin-left: .08em; vertical-align: -.08em;
+    background: var(--hi); animation: caret 1s steps(1) infinite;
+  }
+  @keyframes caret { 50% { opacity: 0; } }
+  [data-anim="type"] .line.leave { animation: feed .4s ease-in both; }
+  @keyframes feed { to { transform: translateY(-110%); opacity: 0; } }
+
+  /* 跳字歸位：從歌詞附近隨機位置冒出來再落回原位，停下時有點歪並微微晃 */
+  [data-anim="scatter"]:not(.open) { overflow: visible; }
+  [data-anim="scatter"] .line { overflow: visible; }
+  [data-anim="scatter"] .ch { display: inline-block; transform: translateY(var(--y0)) rotate(var(--r0)) scale(var(--s0)); }
+  [data-anim="scatter"] .ch:not(.on) { opacity: 0; }
+  [data-anim="scatter"] .ch.on {
+    animation: hop .75s cubic-bezier(.3,1.35,.5,1) both, boil .5s steps(1) infinite;
+    animation-delay: var(--d, 0s), calc(var(--d, 0s) + .75s);
+  }
+  @keyframes hop {
+    0%   { transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(.3); opacity: 0; filter: blur(2px); }
+    30%  { transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(1.08); opacity: 1; filter: none; }
+    100% { transform: translateY(var(--y0)) rotate(var(--r0)) scale(var(--s0)); }
+  }
+  @keyframes boil {
+    0%   { transform: translateY(var(--y0)) rotate(var(--r0)) scale(var(--s0)); }
+    33%  { transform: translateY(var(--y1)) rotate(var(--r1)) scale(var(--s0)); }
+    66%  { transform: translateY(var(--y2)) rotate(var(--r2)) scale(var(--s0)); }
+  }
+  [data-anim="scatter"] .line.leave .ch { animation: drop .45s ease-in both; animation-delay: calc(var(--i) * 15ms); }
+  @keyframes drop { to { transform: translate(calc(var(--fx) * .5), 22px) rotate(var(--fr)); opacity: 0; } }
+
+  /* 剪報拼貼：黑白灰紙片，每個字不同字體、大小、角度 */
+  [data-anim="collage"] .line { overflow: visible; }
+  [data-anim="collage"] .ch,
+  [data-anim="collage"].karaoke .ch {
+    display: inline-block; margin: 0 1px; padding: 0 .12em; border-radius: 2px;
+    font-family: var(--cf); font-weight: var(--cw); font-size: calc(var(--size) * var(--cs)); line-height: 1.25;
+    color: var(--cc); background: var(--cb); -webkit-background-clip: border-box; background-clip: border-box;
+    transform: translateY(var(--y0)) rotate(var(--r0));
+    box-shadow: 0 1px 2px rgba(0,0,0,.35);
+  }
+  [data-anim="collage"] .ch:not(.on) { visibility: hidden; }
+  [data-anim="collage"] .ch.on { animation: slap .3s cubic-bezier(.3,1.6,.5,1) both; animation-delay: var(--d, 0s); }
+  @keyframes slap { from { transform: scale(1.9) rotate(calc(var(--r0) * -3)); opacity: 0; } }
+  [data-anim="collage"] .line.leave .ch { animation: peel .35s ease-in both; animation-delay: calc(var(--i) * 20ms); }
+  @keyframes peel { to { transform: translateY(-26px) rotate(calc(var(--r0) * 5)); opacity: 0; } }
+
+  /* 毛筆書寫：唱到的字從左上往右下寫出來 */
+  [data-anim="brush"] .ch {
+    display: inline-block;
+    -webkit-mask-image: linear-gradient(135deg, #000 45%, transparent 55%); mask-image: linear-gradient(135deg, #000 45%, transparent 55%);
+    -webkit-mask-size: 300% 300%; mask-size: 300% 300%;
+    -webkit-mask-position: 0 0; mask-position: 0 0;
+  }
+  [data-anim="brush"] .ch:not(.on) { visibility: hidden; }
+  [data-anim="brush"] .ch.on { animation: brush .6s ease-out both; animation-delay: var(--d, 0s); }
+  @keyframes brush {
+    from { -webkit-mask-position: 100% 100%; mask-position: 100% 100%; filter: blur(1.5px); }
+    to   { -webkit-mask-position: 0 0; mask-position: 0 0; filter: blur(0); }
+  }
+  [data-anim="brush"] .line.leave { animation: blurOut .45s ease both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .island, .line, .ch, .layer, .expanded > * { animation: none !important; transition: none !important; }
+    .line.leave { display: none; }
+  }
+
+  /* ---------- 設定面板 ---------- */
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 24px 48px; position: relative; z-index: 0; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+  .lead { margin: 0 0 22px; color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 62ch; }
+  h2 { font-size: 15px; font-weight: 700; margin: 0 0 12px; }
+
+  .presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 26px; }
+  #presetsSpecial { grid-template-columns: repeat(4, 1fr); }
+  .preset {
+    text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: var(--group); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 12px 14px;
+  }
+  .preset:hover { border-color: #9aa3b5; }
+  .preset:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .preset[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .swatch {
+    height: 28px; border-radius: 14px; margin-bottom: 10px; display: flex; align-items: center; padding: 0 12px;
+    font-size: 13px; overflow: hidden; white-space: nowrap; color: #fff;
+    background: linear-gradient(135deg, #59627a, #2b3142);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), inset 0 1px 1px rgba(255,255,255,.4);
+  }
+  .preset b { display: block; font-size: 14px; margin-bottom: 3px; }
+  .preset span { display: block; font-size: 12px; line-height: 1.55; color: var(--muted); }
+
+  .tune { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  #presetsBeat { grid-template-columns: repeat(4, 1fr); }
+  #presetsRoll { grid-template-columns: repeat(3, 1fr); }
+  .note { font-size: 12px; color: var(--muted); line-height: 1.6; margin: 4px 0 12px; }
+  .sound-btn { font: inherit; font-size: 13px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; margin-bottom: 8px; }
+  .sound-btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .group { background: var(--group); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 6px; }
+  .group h3 { font-size: 13px; font-weight: 700; margin: 0 0 12px; }
+  .row { display: grid; grid-template-columns: 6.5em 1fr auto; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+  .row label { color: var(--muted); }
+  .row.off { opacity: .4; }
+  .row output { font-size: 12px; color: var(--muted); min-width: 3.4em; text-align: right; font-variant-numeric: tabular-nums; }
+  select, input[type=range] { width: 100%; font: inherit; }
+  select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+  option, optgroup { background: #fff; color: var(--ink); }
+  select:disabled { color: var(--muted); }
+  input[type=color] { width: 44px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 9px; cursor: pointer; }
+  .readout { margin: 2px 0 12px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .readout i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin: 0 3px 0 1px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+  .export { margin-top: 14px; }
+  .export summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+  .export pre { margin: 8px 0 0; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; overflow: auto; }
+  .export button { margin-top: 8px; font: inherit; font-size: 13px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+
+  @media (max-width: 600px) {
+    .desk-hint { display: none; }
+    .wallbar button { padding: 5px 8px; font-size: 12px; white-space: nowrap; }
+    .presets, #presetsSpecial, #presetsBeat, #presetsRoll { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+    main { padding: 22px 14px 40px; }
+    .row { grid-template-columns: 5.5em 1fr auto; }
+    select, input { font-size: 16px; }
+  }
+  @media (max-width: 860px) {
+    .presets, #presetsSpecial, #presetsBeat { grid-template-columns: repeat(2, 1fr); }
+    .tune { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<section class="desk" id="desk" aria-label="模擬桌面">
+  <canvas id="wall"></canvas>
+  <div class="halo" id="halo"><i></i><i></i><i></i></div>
+  <canvas id="fxc"></canvas>
+  <div class="island glass compact-pill" id="island" tabindex="0" role="button" aria-label="歌詞靈動島，按一下展開或收合">
+    <div class="ambient"></div>
+    <canvas class="spec" id="spec"></canvas>
+    <div class="layer compact">
+      <div class="cover"></div>
+      <div class="text-col">
+        <div class="lyric" data-slot></div>
+        <div class="next-line" data-next></div>
+      </div>
+      <div class="side"><b>頂端的光</b><span id="remain">-0:00</span></div>
+      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="layer expanded">
+      <div class="x-head">
+        <div class="cover"></div>
+        <div class="x-meta"><b>頂端的光</b><span>示範歌手 · Spotify</span></div>
+        <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="x-lyric">
+        <div class="lyric" data-slot></div>
+        <div class="next-line" data-next></div>
+      </div>
+      <div class="x-bar"><span id="tNow">0:00</span><div class="track"><div id="prog"></div></div><span id="tEnd">0:00</span></div>
+      <div class="x-ctrl">
+        <button id="bPrev" aria-label="上一句"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button id="bPlay" aria-label="暫停"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+        <button id="bNext" aria-label="下一句"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <p class="desk-hint">換桌布看看文字顏色怎麼跟著變；滑鼠移到島上會展開</p>
+  <div class="wallbar" id="wallbar" role="group" aria-label="測試桌布"></div>
+</section>
+
+<main>
+  <h1>歌詞靈動島：樣式預覽</h1>
+  <p class="lead">先選一個樣式，再用下面的選項微調。背景預設是玻璃材質，文字顏色會依照島後面的桌布亮度自動換成看得清楚的顏色。上方可以換桌布測試。歌詞是自己寫的示範歌詞，播放是模擬的。</p>
+
+  <h2>一般樣式</h2>
+  <div class="presets" id="presets"></div>
+  <h2>特別模式</h2>
+  <div class="presets" id="presetsSpecial"></div>
+  <h2>捲動歌詞</h2>
+  <div class="presets" id="presetsRoll"></div>
+  <h2>黑底＋節奏</h2>
+  <div class="presets" id="presetsBeat"></div>
+
+  <h2>微調</h2>
+  <div class="tune">
+    <div class="group">
+      <h3>文字與動畫</h3>
+      <div class="row"><label for="font">字體</label>
+        <select id="font">
+          <option value="Noto Sans TC">思源黑體</option>
+          <option value="Noto Serif TC">思源宋體</option>
+          <option value="Chiron Sung HK">昭源宋體</option>
+          <option value="Cactus Classical Serif">仙人掌明體</option>
+          <option value="LXGW WenKai TC">霞鶩文楷</option>
+          <option value="LXGW WenKai Mono TC">霞鶩文楷 等寬</option>
+          <option value="Chiron GoRound TC">昭源圓體</option>
+          <option value="Huninn">粉圓</option>
+          <option value="Iansui">芫荽</option>
+          <option value="Microsoft JhengHei">微軟正黑體</option>
+        </select><span></span></div>
+      <div class="row"><label for="weight">粗細</label>
+        <select id="weight">
+          <option value="400">一般</option><option value="500">中等</option>
+          <option value="700">粗</option><option value="900">特粗</option>
+        </select><span></span></div>
+      <div class="row"><label for="size">字級</label><input type="range" id="size" min="12" max="28" step="1"><output for="size"></output></div>
+      <div class="row"><label for="anim">換句動畫</label>
+        <select id="anim">
+          <option value="slide">往上滑</option>
+          <option value="blur">模糊淡入</option>
+          <option value="stagger">逐字浮現</option>
+          <option value="bounce">彈跳</option>
+          <option value="none">不要動畫</option>
+          <option value="roll">往上捲動（前後句淡出）</option>
+          <optgroup label="特別模式">
+            <option value="type">打字機</option>
+            <option value="scatter">跳字歸位</option>
+            <option value="collage">剪報拼貼</option>
+            <option value="brush">毛筆書寫</option>
+          </optgroup>
+        </select><span></span></div>
+      <div class="row"><label for="widthMode">島的寬度</label>
+        <select id="widthMode">
+          <option value="auto">跟著歌詞長度</option>
+          <option value="fixed">固定寬度</option>
+        </select><span></span></div>
+      <div class="row" data-for="fixed"><label for="width">固定寬度</label><input type="range" id="width" min="200" max="640" step="10"><output for="width"></output></div>
+      <p class="readout" id="tierInfo"></p>
+      <div class="row"><label for="springBounce">展開彈性</label><input type="range" id="springBounce" min="0" max="70"><output for="springBounce"></output></div>
+      <div class="row"><label for="springDur">展開時間</label><input type="range" id="springDur" min="300" max="900" step="20"><output for="springDur"></output></div>
+      <button class="sound-btn" id="tryOpen" type="button">試一次展開</button>
+      <div class="row" data-for="scatter"><label for="jump">跳出距離</label><input type="range" id="jump" min="0" max="100"><output for="jump"></output></div>
+      <div class="row" data-for="char"><label for="tilt">歪斜程度</label><input type="range" id="tilt" min="0" max="100"><output for="tilt"></output></div>
+    </div>
+
+    <div class="group">
+      <h3>顏色與背景</h3>
+      <div class="row"><label for="colorMode">文字配色</label>
+        <select id="colorMode">
+          <option value="mono">黑白（自動）</option>
+          <option value="analog">同色系（自動）</option>
+          <option value="custom">自己選</option>
+        </select><span></span></div>
+      <p class="readout" id="readout"></p>
+      <div class="row" data-for="custom"><label for="hi">文字顏色</label><input type="color" id="hi"><span></span></div>
+      <div class="row" data-for="custom"><label for="fg">未唱／次要</label><input type="color" id="fg"><span></span></div>
+      <div class="row"><label for="material">背景材質</label>
+        <select id="material">
+          <option value="glass">玻璃</option>
+          <option value="solid">實色</option>
+          <option value="darkglass">上深下玻璃</option>
+        </select><span></span></div>
+      <div class="row" data-for="solid"><label for="bg">實色顏色</label><input type="color" id="bg"><span></span></div>
+      <div class="row"><label for="alpha">底色濃度</label><input type="range" id="alpha" min="0" max="100"><output for="alpha"></output></div>
+      <div class="row"><label for="blur">模糊</label><input type="range" id="blur" min="0" max="40"><output for="blur"></output></div>
+      <div class="row"><label for="feather">邊緣羽化</label><input type="range" id="feather" min="0" max="40"><output for="feather"></output></div>
+      <div class="row"><label for="radius">圓角</label><input type="range" id="radius" min="6" max="30"><output for="radius"></output></div>
+    </div>
+
+    <div class="group">
+      <h3>顯示項目</h3>
+      <label class="check"><input type="checkbox" id="karaoke"> 逐字填色（卡拉 OK）</label>
+      <label class="check"><input type="checkbox" id="sync"> 唱到哪個字才出現（特別模式用）</label>
+      <label class="check"><input type="checkbox" id="showNext"> 顯示下一句</label>
+      <label class="check"><input type="checkbox" id="peek"> 上下露出前後句（捲動模式用）</label>
+      <label class="check"><input type="checkbox" id="cover"> 顯示專輯封面</label>
+      <label class="check"><input type="checkbox" id="eq"> 音樂律動條</label>
+      <label class="check"><input type="checkbox" id="hollow"> 未唱的字用空心字（配合逐字填色）</label>
+      <label class="check"><input type="checkbox" id="stroke"> 文字外框</label>
+      <label class="check"><input type="checkbox" id="glow"> 文字柔光</label>
+    </div>
+
+    <div class="group">
+      <h3>節奏效果</h3>
+      <button class="sound-btn" id="soundBtn" aria-pressed="false">播放示範鼓聲</button>
+      <p class="note">預覽頁用固定 96 BPM 的模擬鼓點；正式版會直接分析電腦正在播的聲音。</p>
+      <label class="check"><input type="checkbox" id="fxPulse"> 島身跟著拍子脈動</label>
+      <label class="check"><input type="checkbox" id="fxRim"> 邊緣光暈</label>
+      <label class="check"><input type="checkbox" id="fxRipple"> 大鼓擴散波紋</label>
+      <label class="check"><input type="checkbox" id="fxSpectrum"> 背景頻譜</label>
+      <label class="check"><input type="checkbox" id="fxHop"> 歌詞跟著拍子跳</label>
+      <label class="check"><input type="checkbox" id="fxAmbient"> 島內呼吸光</label>
+      <label class="check"><input type="checkbox" id="fxParticles"> 噴粒子</label>
+      <div class="row" style="margin-top:12px"><label for="beatAmt">節奏強度</label><input type="range" id="beatAmt" min="0" max="100"><output for="beatAmt"></output></div>
+      <div class="row"><label for="glowColor">光的顏色</label>
+        <select id="glowColor">
+          <option value="white">白色</option>
+          <option value="cover">跟封面同色系</option>
+        </select><span></span></div>
+    </div>
+  </div>
+
+  <details class="export">
+    <summary>目前設定（之後程式會用這個格式存主題）</summary>
+    <pre id="json"></pre>
+    <button id="copy">複製設定</button>
+  </details>
+</main>
+
+<script>
+const LRC = [
+  [0.0,  "♪"],
+  [2.8,  "凌晨三點的城市還沒睡"],
+  [6.8,  "霓虹把雨滴染成了藍"],
+  [10.6, "我把耳機音量轉到最大"],
+  [14.6, "讓整條街只剩下節拍"],
+  [18.6, "別停下來"],
+  [21.4, "讓這一句唱到天亮"],
+  [25.4, "螢幕上方那一小塊光"],
+  [29.4, "剛好裝得下我的想像"],
+  [33.6, "♪"],
+];
+const DUR = 37.5;
+
+const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass", bg: "#000000", alpha: 22, blur: 18, radius: 30,
+  jump: 30, tilt: 40, karaoke: false, showNext: false, cover: false, eq: false, stroke: false, glow: false, sync: false,
+  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, springBounce: 0, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
+const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
+const PRESETS = [
+  { id: "classic", name: "經典膠囊", desc: "跟著字長伸縮，唱過的字變亮。",
+    s: { font: "Noto Sans TC", weight: 500, size: 15, anim: "slide", karaoke: true, cover: true, eq: true } },
+  { id: "twoline", name: "兩行歌詞", desc: "霞鶩文楷，同色系配色，下一句先預告。",
+    s: { font: "LXGW WenKai TC", weight: 400, size: 16, anim: "blur", colorMode: "analog", alpha: 16, blur: 26, radius: 18, showNext: true, cover: true } },
+  { id: "ktv", name: "KTV 字幕", desc: "特粗字，還沒唱的字是空心外框，唱到哪裡就由左往右填成實心白字。",
+    s: { font: "Noto Sans TC", weight: 700, size: 20, anim: "slide", alpha: 28, radius: 14, karaoke: true, hollow: true, glow: true } },
+  { id: "serif", name: "宋體逐字", desc: "思源宋體，換句時一個字一個字浮出來。",
+    s: { font: "Noto Serif TC", weight: 700, size: 15, anim: "stagger", alpha: 30 } },
+  { id: "soft", name: "柔光律動", desc: "粉圓字體，換句時整個島彈一下，字帶柔光。",
+    s: { font: "Huninn", weight: 400, size: 17, anim: "bounce", colorMode: "analog", karaoke: true, cover: true, eq: true, glow: true } },
+
+  { id: "type", special: true, name: "打字機", desc: "昭源宋體，唱到哪打到哪，墨色深淺不一，換句像捲紙。",
+    s: { font: "Chiron Sung HK", weight: 500, size: 17, anim: "type", alpha: 30, radius: 8, sync: true } },
+  { id: "scatter", special: true, name: "跳字歸位", desc: "芫荽手寫字從歌詞附近冒出來再落回原位，停下來有點歪、微微晃。",
+    s: { font: "Iansui", weight: 400, size: 19, anim: "scatter", karaoke: true, cover: true, eq: true } },
+  { id: "collage", special: true, name: "剪報拼貼", desc: "每個字剪自不同字體的黑白灰紙片，一張一張拍上去。",
+    s: { font: "Noto Sans TC", weight: 900, size: 16, anim: "collage", radius: 10 } },
+  { id: "brush", special: true, name: "毛筆書寫", desc: "霞鶩文楷，唱到的字從左上往右下寫出來，同色系配色。",
+    s: { font: "LXGW WenKai TC", weight: 700, size: 18, anim: "brush", colorMode: "analog", radius: 16, sync: true } },
+
+  { id: "roll", group: "roll", name: "捲動發光", desc: "上深下玻璃，歌詞由下往上捲，正在唱的句子發光，寬度跟著歌詞走。",
+    s: { material: "darkglass", blur: 20, font: "Noto Sans TC", weight: 700, size: 16, anim: "roll", glow: true, cover: true, radius: 22 } },
+  { id: "rollMid", group: "roll", name: "捲動・固定 340", desc: "固定寬度 340：封面＋歌詞，太長的句子先縮小字、再慢慢往左捲。",
+    s: { material: "darkglass", blur: 20, font: "Noto Sans TC", weight: 700, size: 16, anim: "roll", glow: true, cover: true, eq: true, radius: 22,
+         widthMode: "fixed", width: 340 } },
+  { id: "rollWide", group: "roll", name: "捲動・固定 520", desc: "寬版：封面＋歌詞，右邊再放歌名和剩餘時間。窄於 280 時只留歌詞置中。",
+    s: { material: "darkglass", blur: 20, font: "Noto Sans TC", weight: 700, size: 16, anim: "roll", glow: true, cover: true, eq: true, radius: 22,
+         widthMode: "fixed", width: 520 } },
+  { id: "breathe", group: "beat", name: "呼吸", desc: "島跟著大鼓輕輕脹縮，島內有一團跟封面同色系的光在呼吸。",
+    s: { ...BLACK_BG, font: "Noto Sans TC", weight: 500, size: 15, anim: "slide", karaoke: true, cover: true, eq: true,
+         fxPulse: true, fxAmbient: true, beatAmt: 45, glowColor: "cover" } },
+  { id: "bass", group: "beat", name: "低音震動", desc: "大鼓一下，島彈一下、邊緣亮一圈、往外擴散波紋，歌詞也跟著跳。",
+    s: { ...BLACK_BG, font: "Noto Sans TC", weight: 700, size: 16, anim: "slide", karaoke: true, cover: true, eq: true,
+         fxPulse: true, fxRim: true, fxRipple: true, fxHop: true, beatAmt: 75 } },
+  { id: "particles", group: "beat", name: "粒子", desc: "大鼓打下去時從島的邊緣噴出一把光點，往下掉、慢慢熄滅。",
+    s: { ...BLACK_BG, font: "Noto Sans TC", weight: 700, size: 16, anim: "slide", karaoke: true, cover: true, eq: true,
+         fxParticles: true, fxPulse: true, beatAmt: 70 } },
+  { id: "spectrum", group: "beat", name: "頻譜", desc: "歌詞後面有淡淡的頻譜條在跳，邊緣帶一點封面色的光。",
+    s: { ...BLACK_BG, font: "LXGW WenKai TC", weight: 400, size: 16, anim: "blur", cover: true,
+         fxSpectrum: true, fxRim: true, beatAmt: 60, glowColor: "cover" } },
+];
+
+const CHAR_MODES = ["type", "scatter", "collage", "brush"];
+// 每個字體實際載入的粗細，沒有的粗細瀏覽器會用假粗體（把字描粗），手寫字會糊掉
+const FONT_W = { "Noto Sans TC": [400, 500, 700, 900], "Noto Serif TC": [400, 500, 700, 900], "Chiron Sung HK": [400, 500, 700],
+  "Cactus Classical Serif": [400], "LXGW WenKai TC": [400, 700], "LXGW WenKai Mono TC": [400], "Chiron GoRound TC": [400, 700],
+  "Huninn": [400], "Iansui": [400], "Microsoft JhengHei": [400, 700] };
+const COLLAGE_FONTS = [["Noto Serif TC", 900], ["Noto Sans TC", 900], ["Iansui", 400], ["Huninn", 400],
+  ["Chiron GoRound TC", 700], ["Chiron Sung HK", 700], ["LXGW WenKai TC", 700]];
+const COLLAGE_PAPER = [["#ffffff", "#111111"], ["#141414", "#f5f5f5"], ["#d6d6d6", "#111111"],
+  ["#3b3b3b", "#ffffff"], ["#efefef", "#555555"], ["#8c8c8c", "#ffffff"]];
+
+const WALLS = [
+  { id: "dark",   name: "深色" },
+  { id: "light",  name: "淺色" },
+  { id: "sunset", name: "夕陽" },
+  { id: "forest", name: "森林" },
+  { id: "split",  name: "半黑半白" },
+  { id: "detail", name: "細節" },
+];
+
+// 固定種子的亂數，同一句每次重畫的歪斜角度都一樣
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let x = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x;
+    return ((x ^ x >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+const island = document.getElementById("island");
+const desk = document.getElementById("desk");
+const $ = id => document.getElementById(id);
+const S = {};
+
+// ---------- 顏色計算 ----------
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const rgb2hex = c => "#" + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+function lum(c) {
+  const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+  return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]);
+}
+function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+function rgb2hsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  if (mx === mn) return [0, 0, l];
+  const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+  const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function hsl2rgb(h, s, l) {
+  h = ((h % 360) + 360) % 360 / 360;
+  const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const t = x => { x = (x + 1) % 1; return x < 1/6 ? p + (q - p) * 6 * x : x < .5 ? q : x < 2/3 ? p + (q - p) * (2/3 - x) * 6 : p; };
+  return [t(h + 1/3) * 255, t(h) * 255, t(h - 1/3) * 255];
+}
+const mix = (a, b, k) => a.map((v, i) => v * k + b[i] * (1 - k));
+const rgba = (c, a) => `rgba(${c.map(Math.round).join(",")},${a})`;
+
+// ---------- 桌布（畫在 canvas 上，才能讀出島後面的顏色） ----------
+let wallId = "dark";
+function drawWall() {
+  const c = $("wall"), dpr = window.devicePixelRatio || 1, W = desk.clientWidth, H = desk.clientHeight;
+  c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px";
+  const g = c.getContext("2d", { willReadFrequently: true }); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const lin = (a, b, ang = 160) => {
+    const rad = ang * Math.PI / 180, dx = Math.sin(rad) * W / 2, dy = -Math.cos(rad) * H / 2;
+    const gr = g.createLinearGradient(W / 2 - dx, H / 2 - dy, W / 2 + dx, H / 2 + dy);
+    gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  };
+  const blob = (x, y, r, col) => {
+    const gr = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * W);
+    gr.addColorStop(0, rgba(hex2rgb(col), .95)); gr.addColorStop(1, rgba(hex2rgb(col), 0));
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  };
+  if (wallId === "dark")   { lin("#24304d", "#18203a"); blob(.18, .7, .4, "#e8834e"); blob(.52, .3, .35, "#3a7bd5"); blob(.85, .75, .4, "#2bb39a"); }
+  if (wallId === "light")  { lin("#e9eef5", "#ffffff", 180); blob(.35, .15, .35, "#cfe0f2"); blob(.75, .6, .4, "#f7e4d4"); }
+  if (wallId === "sunset") { lin("#ff9a5a", "#c63d6e", 180); blob(.5, .05, .3, "#ffd27a"); blob(.15, .8, .35, "#7a2f6b"); }
+  if (wallId === "forest") { lin("#1d4433", "#4f8a55", 180); blob(.5, .02, .28, "#8cc27a"); blob(.85, .7, .35, "#16302a"); }
+  if (wallId === "detail") {
+    lin("#33405f", "#1b2234", 160); blob(.3, .3, .35, "#5a7bb8"); blob(.8, .6, .35, "#3f8f8a");
+    g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 1;
+    for (let x = -H; x < W; x += 14) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.stroke(); }
+    const rr = rng(7);
+    for (let k = 0; k < 140; k++) { g.fillStyle = `rgba(255,255,255,${(.3 + rr() * .6).toFixed(2)})`; g.beginPath(); g.arc(rr() * W, rr() * H, .8 + rr() * 2.2, 0, 7); g.fill(); }
+    g.lineWidth = 2; g.strokeStyle = "rgba(255,214,170,.7)";
+    for (let k = 0; k < 9; k++) { g.beginPath(); g.arc(rr() * W, rr() * H * .6, 10 + rr() * 30, 0, 7); g.stroke(); }
+  }
+  if (wallId === "split")  { g.fillStyle = "#0e0e0e"; g.fillRect(0, 0, W / 2, H); g.fillStyle = "#f2f2f2"; g.fillRect(W / 2, 0, W / 2, H); }
+}
+// 把島後面切成 8 段分別取平均，後面判斷顏色時以最難看清楚的那一段為準
+function sampleWall() {
+  const c = $("wall"), g = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
+  const r = island.getBoundingClientRect(), d = desk.getBoundingClientRect();
+  const x = Math.max(0, (r.left - d.left) * dpr), y = Math.max(0, (r.top - d.top) * dpr);
+  const w = Math.max(8, Math.floor(Math.min(c.width - x, r.width * dpr))), h = Math.max(1, Math.floor(Math.min(c.height - y, r.height * dpr)));
+  const px = g.getImageData(x, y, w, h).data, B = 8;
+  const bins = Array.from({ length: B }, () => [0, 0, 0, 0]);
+  for (let yy = 0; yy < h; yy += 3) for (let xx = 0; xx < w; xx += 3) {
+    const i = (yy * w + xx) * 4, b = bins[Math.min(B - 1, Math.floor(xx / w * B))];
+    b[0] += px[i]; b[1] += px[i + 1]; b[2] += px[i + 2]; b[3]++;
+  }
+  return bins.filter(b => b[3]).map(b => [b[0] / b[3], b[1] / b[3], b[2] / b[3]]);
+}
+
+const BLACK = [17, 17, 17], WHITE = [255, 255, 255];
+const minContrast = (c, comps) => Math.min(...comps.map(x => contrast(c, x)));
+
+// 依島後面的實際顏色挑文字顏色：
+// 黑白模式選黑或白中「最差那一段」對比較高的；同色系模式沿用背景色相、只拉開明度。
+// 底色濃度是下限，對比不到 4.5:1 時自動把玻璃加深（或調亮）到看得清楚為止。
+let auto = {};
+function autoColor() {
+  const bins = sampleWall();
+  const avg = bins.reduce((a, b) => a.map((v, i) => v + b[i] / bins.length), [0, 0, 0]);
+  const glass = S.material === "glass", dg = S.material === "darkglass";
+  const bri = glass ? (lum(avg) > .4 ? 1.05 : .9) : 1;
+  const seen = bins.map(b => b.map(v => Math.min(255, v * bri)));
+
+  // 先試兩種方向（深色玻璃＋淺色字、淺色玻璃＋深色字），各自找出要多濃的底色才夠清楚
+  const tries = (dg ? [[[0, 0, 0], WHITE]] : glass ? [[[16, 16, 18], WHITE], [[255, 255, 255], BLACK]] : [[hex2rgb(S.bg), WHITE], [hex2rgb(S.bg), BLACK]])
+    .map(([tint, text]) => {
+      let a = dg ? .72 : S.alpha / 100, comps;
+      for (;;) {
+        comps = seen.map(b => mix(tint, b, a));
+        if (minContrast(text, comps) >= 4.5 || a >= .9 || !glass) break;
+        a = Math.min(.9, a + .03);
+      }
+      return { tint, text, a, comps, score: minContrast(text, comps) - a * 3 };
+    });
+  const best = tries.sort((p, q) => q.score - p.score)[0];
+  const { tint, a: tintA, comps } = best;
+  const darkText = best.text === BLACK;
+  const avgComp = comps.reduce((acc, b) => acc.map((v, i) => v + b[i] / comps.length), [0, 0, 0]);
+
+  if (glass) {
+    island.style.setProperty("--rim", darkText ? .55 : .2);
+    island.style.setProperty("--rimTop", darkText ? .8 : .45);
+    island.style.setProperty("--spec", darkText ? .35 : .16);
+    island.style.setProperty("--bri", bri);
+  }
+  island.style.setProperty("--tint", rgba(tint, tintA));
+
+  let hi, fg;
+  if (S.colorMode === "custom") { hi = S.hi; fg = S.fg; }
+  else if (S.colorMode === "mono") {
+    hi = rgb2hex(best.text); fg = rgba(best.text, darkText ? .45 : .5);
+  } else {
+    const [h, sat0] = rgb2hsl(avgComp), sat = Math.min(sat0, .45);
+    let L = darkText ? .22 : .93, c = hsl2rgb(h, sat, L);
+    while (minContrast(c, comps) < 6 && L > .02 && L < .995) { L += darkText ? -.03 : .015; c = hsl2rgb(h, sat, L); }
+    hi = rgb2hex(c);
+    fg = rgba(hsl2rgb(h + 30, Math.min(sat0, .35), darkText ? .28 : .85), .7);
+  }
+  island.style.setProperty("--hi", hi);
+  island.style.setProperty("--fg", fg);
+  const sc = darkText ? "rgba(255,255,255,.85)" : "rgba(0,0,0,.75)";
+  const fx = [];
+  if (S.stroke) fx.push(`drop-shadow(1px 0 0 ${sc})`, `drop-shadow(-1px 0 0 ${sc})`, `drop-shadow(0 1px 0 ${sc})`, `drop-shadow(0 -1px 0 ${sc})`);
+  if (S.glow && S.anim !== "roll") fx.push(`drop-shadow(0 0 6px ${darkText ? "rgba(255,255,255,.5)" : rgba(hex2rgb(hi), .4)})`);
+  island.style.setProperty("--fx", fx.length ? fx.join(" ") : "drop-shadow(0 0 0 transparent)");
+
+  auto = { hi, fg, tintA };
+  const mode = { mono: "黑白", analog: "同色系", custom: "自己選的顏色" }[S.colorMode];
+  const boosted = Math.round(tintA * 100) > S.alpha ? `，底色自動加到 ${Math.round(tintA * 100)}%` : "";
+  $("readout").innerHTML = `島後面的顏色 <i style="background:${rgb2hex(avg)}"></i>亮度 ${Math.round(lum(avg) * 100)}%，`
+    + `用${mode}${S.colorMode === "custom" ? "" : (darkText ? "深色字" : "淺色字")} <i style="background:${hi}"></i>`
+    + `（最差處對比 ${minContrast(hex2rgb(hi), comps).toFixed(1)} : 1${boosted}）`;
+}
+
+function apply() {
+  const ws = FONT_W[S.font] || [400, 500, 700, 900];
+  if (!ws.includes(S.weight)) S.weight = ws.reduce((a, b) => Math.abs(b - S.weight) < Math.abs(a - S.weight) ? b : a);
+  [...$("weight").options].forEach(o => o.disabled = !ws.includes(Number(o.value)));
+  buildSprings(); useSpring(island.classList.contains("open") ? "open" : "close");
+  const st = island.style;
+  st.setProperty("--font", `"${S.font}"`);
+  st.setProperty("--weight", S.weight);
+  st.setProperty("--size", S.size + "px");
+  st.setProperty("--blur", S.blur + "px");
+  st.setProperty("--radius", S.radius >= 30 ? "999px" : S.radius + "px");
+  island.classList.toggle("compact-pill", S.radius >= 30);
+  island.classList.toggle("glass", S.material === "glass");
+  island.classList.toggle("solid", S.material === "solid");
+  island.classList.toggle("darkglass", S.material === "darkglass");
+  island.classList.toggle("hollow", S.hollow);
+  island.classList.toggle("peek", S.peek && S.anim === "roll");
+  island.style.setProperty("--rg", S.glow ? .45 : .22);
+  island.dataset.anim = S.anim;
+  island.classList.toggle("karaoke", S.karaoke);
+  island.classList.toggle("show-next", S.showNext);
+  island.classList.toggle("no-cover", !S.cover);
+  island.classList.toggle("no-eq", !S.eq);
+  island.classList.toggle("fx-ambient", S.fxAmbient);
+  island.classList.toggle("fx-spectrum", S.fxSpectrum);
+  island.classList.toggle("fx-hop", S.fxHop);
+  island.classList.toggle("beat-eq", anyBeat());
+  const cov = hsl2rgb(rgb2hsl(COVER_RGB)[0], .45, .72);
+  desk.style.setProperty("--glowRGB", (S.glowColor === "cover" ? cov : [255, 255, 255]).map(Math.round).join(","));
+  if (!S.fxPulse) island.style.scale = "";
+  if (!S.fxRim) island.style.setProperty("--rimSh", "0 0 0 transparent");
+  island.style.setProperty("--featherSh", "0 0 0 transparent");
+  $("halo").classList.toggle("on", S.feather > 0);
+  haloKey = "";
+
+  for (const k of Object.keys(S)) {
+    const el = $(k);
+    if (!el) continue;
+    if (el.type === "checkbox") el.checked = S[k]; else el.value = S[k];
+  }
+  document.querySelectorAll("output").forEach(o => {
+    const k = o.htmlFor.value, v = S[k];
+    o.textContent = k === "springBounce" && !v ? "平滑" : ["alpha", "jump", "tilt", "beatAmt", "springBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "radius" && v >= 30 ? "膠囊" : k === "feather" && !v ? "關" : v + "px";
+  });
+  const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter", char: CHAR_MODES.includes(S.anim), fixed: S.widthMode === "fixed" };
+  document.querySelectorAll(".row[data-for]").forEach(r => {
+    const ok = on[r.dataset.for];
+    r.classList.toggle("off", !ok);
+    r.querySelectorAll("input,select").forEach(i => i.disabled = !ok);
+  });
+  $("json").textContent = JSON.stringify(S, null, 2);
+  fit();
+  autoColor();
+}
+
+// ---------- 播放模擬 ----------
+let t = 0, playing = true, last = performance.now(), cur = -1;
+
+function lineAt(time) {
+  let i = 0;
+  while (i + 1 < LRC.length && LRC[i + 1][0] <= time) i++;
+  return i;
+}
+function makeLine(text, animate, idx) {
+  const d = document.createElement("div");
+  d.className = animate ? "line cur enter" : "line cur static";
+  const charMode = CHAR_MODES.includes(S.anim);
+  const sync = charMode && S.sync;
+  const r = rng(idx * 977 + 13);
+  const sp = a => (r() - .5) * 2 * a;
+  const k = S.tilt / 100, j = S.jump / 100;
+  d._chs = [...text].map((c, i) => {
+    const s = document.createElement("span");
+    s.className = "ch"; s.textContent = c;
+    const v = { "--i": i };
+    if (S.anim === "type") Object.assign(v, { "--r0": sp(4 * k) + "deg", "--y0": sp(2.5 * k) + "px", "--ink": 1 - r() * .35 * Math.min(1, k * 2) });
+    if (S.anim === "scatter") {
+      const r0 = sp(9 * k), y0 = sp(3 * k);
+      Object.assign(v, { "--fx": sp(70 * j) + "px", "--fy": (r() * 1.4 - .4) * 34 * j + "px", "--fr": sp(50 * j) + "deg",
+        "--r0": r0 + "deg", "--y0": y0 + "px", "--s0": 1 + sp(.1 * k),
+        "--r1": r0 + sp(2 * k) + "deg", "--y1": y0 + sp(.8 * k) + "px",
+        "--r2": r0 + sp(2 * k) + "deg", "--y2": y0 + sp(.8 * k) + "px" });
+    }
+    if (S.anim === "collage") {
+      const f = COLLAGE_FONTS[Math.floor(r() * COLLAGE_FONTS.length)], pp = COLLAGE_PAPER[Math.floor(r() * COLLAGE_PAPER.length)];
+      Object.assign(v, { "--cf": `"${f[0]}"`, "--cw": f[1], "--cs": .9 + r() * .28, "--cb": pp[0], "--cc": pp[1],
+        "--r0": sp(16 * k) + "deg", "--y0": sp(4 * k) + "px" });
+    }
+    if (charMode && !sync) { v["--d"] = animate ? i * 55 + "ms" : "0ms"; s.classList.add("on"); }
+    for (const key in v) s.style.setProperty(key, v[key]);
+    d.appendChild(s);
+    return s;
+  });
+  const caret = document.createElement("span");
+  caret.className = "caret"; d.appendChild(caret);
+  return d;
+}
+function buildRoll(slot) {
+  slot.querySelectorAll(".line").forEach(l => l.remove());
+  const box = document.createElement("div");
+  box.className = "roll";
+  box._rls = LRC.map(([, text]) => {
+    const rl = document.createElement("div"), rin = document.createElement("span");
+    rl.className = "rl"; rin.className = "rin";
+    rl._chs = [...text].map(c => { const s = document.createElement("span"); s.className = "ch"; s.textContent = c; rin.appendChild(s); return s; });
+    rl._rin = rin; rl.appendChild(rin); box.appendChild(rl);
+    return rl;
+  });
+  slot.appendChild(box);
+  return box;
+}
+// 每一句依和目前句的距離 k 決定位置、大小、透明度、模糊；k>0 的句子晚一點出發，捲起來像波浪
+function placeRoll(box, i, jump) {
+  box.classList.toggle("jump", jump);
+  box._rls.forEach((rl, j) => {
+    const k = j - i, a = Math.abs(k), st = rl.style;
+    st.setProperty("--k", k);
+    st.setProperty("--sc", a === 0 ? 1 : a === 1 ? .9 : .84);
+    const show = S.peek || box.closest(".x-lyric");
+    st.setProperty("--op", a === 0 ? 1 : !show ? 0 : a === 1 ? .38 : a === 2 ? .12 : 0);
+    st.setProperty("--bl", (a === 0 ? 0 : a === 1 ? 1.4 : 2.6) + "px");
+    st.setProperty("--dl", (k > 0 ? k * 70 : 0) + "ms");
+    rl.classList.toggle("cur", k === 0);
+  });
+  if (jump) { void box.offsetWidth; box.classList.remove("jump"); }
+}
+let lastRoll = -1;
+function showLine(i) {
+  const animate = cur >= 0;
+  cur = i;
+  const text = LRC[i][1], next = LRC[(i + 1) % LRC.length][1];
+  if (S.anim === "roll") {
+    const jump = !animate || i < lastRoll || i - lastRoll > 2;
+    document.querySelectorAll("[data-slot]").forEach(slot => {
+      const box = slot.querySelector(".roll") || buildRoll(slot);
+      placeRoll(box, i, jump);
+    });
+    lastRoll = i;
+    fit();
+    return;
+  }
+  lastRoll = -1;
+  document.querySelectorAll(".roll").forEach(r => r.remove());
+  document.querySelectorAll("[data-slot]").forEach(slot => {
+    slot.querySelectorAll(".line.cur").forEach(old => {
+      old.classList.remove("cur", "enter"); old.classList.add("leave");
+      setTimeout(() => old.remove(), 700);
+    });
+    slot.appendChild(makeLine(text, animate, i));
+  });
+  document.querySelectorAll("[data-next]").forEach(n => {
+    n.classList.add("swap");
+    setTimeout(() => { n.textContent = next; n.classList.remove("swap"); }, 200);
+  });
+  if (S.anim === "bounce") {
+    island.classList.remove("kick"); void island.offsetWidth; island.classList.add("kick");
+  }
+  fit();
+}
+
+const meas = document.createElement("span");
+meas.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;left:-9999px";
+document.body.appendChild(meas);
+
+// 收合時島的寬度跟著這句歌詞的實際字寬走，展開時用固定尺寸
+function fit() {
+  if (cur < 0) return;
+  const open = island.classList.contains("open");
+  const fontStr = `${S.weight} ${S.size}px "${S.font}"`;
+  if (!document.fonts.check(fontStr, LRC[cur][1])) document.fonts.load(fontStr, LRC.map(l => l[1]).join("")).then(fit);
+  meas.style.font = `${fontStr}, "Microsoft JhengHei"`;
+  meas.textContent = LRC[cur][1];
+  const live = island.querySelector(".compact .line.cur");
+  let w = meas.offsetWidth;
+  // offsetWidth 不受 transform 影響，飛行中的字不會把島撐大
+  if (live) w = Math.max(w, live._chs.reduce((a, c) => a + c.offsetWidth + (S.anim === "collage" ? 2 : 0), 0));
+  if (S.showNext) {
+    meas.style.fontSize = (S.size * .72) + "px";
+    meas.textContent = LRC[(cur + 1) % LRC.length][1];
+    w = Math.max(w, meas.offsetWidth);
+  }
+  w += 28 + (S.cover ? 34 : 0) + (S.eq ? 28 : 0) + 6 + (S.anim === "type" ? S.size * .75 : 0);
+  w = Math.max(w, 120);
+  const maxW = Math.min(window.innerWidth * .9, 640);
+  const fixed = S.widthMode === "fixed";
+  if (fixed) w = S.width;
+  const tier = !fixed ? "m" : Math.min(w, maxW) < 280 ? "s" : Math.min(w, maxW) < 440 ? "m" : "l";
+  ["s", "m", "l"].forEach(x => island.classList.toggle("tier-" + x, x === tier));
+  const roll = S.anim === "roll";
+  const peek = roll && S.peek ? S.size * 1.5 * .42 : 0;
+  island.style.setProperty("--peek", peek + "px");
+  let h = Math.max(38, S.size * 1.5 + 14 + peek * 2);
+  if (S.showNext && !roll) h = S.size * 1.5 + S.size * .72 * 1.5 + 16;
+  // 展開後的尺寸一直先算好，展開內容照這個大小排版，島變大時內容不會跟著一直重排
+  const ow = Math.min(Math.max(400, Math.min(w + 60, maxW)), maxW), oh = 158 + S.size * 3.3 + (roll ? S.size * 1.35 * 1.5 * 1.4 : 0);
+  island.style.setProperty("--openW", ow + "px");
+  island.style.setProperty("--openH", oh + "px");
+  island.style.setProperty("--closedR", h / 2 + "px");
+  if (open) { w = ow; h = oh; }
+  island.style.width = Math.min(w, maxW) + "px";
+  island.style.height = h + "px";
+  $("tierInfo").textContent = fixed
+    ? `目前版型：${{ s: "窄（只有歌詞，置中）", m: "中（封面＋歌詞）", l: "寬（封面＋歌詞＋歌名、剩餘時間）" }[tier]}。小於 280 是窄、280～440 是中、440 以上是寬。`
+    : "寬度跟著每一句歌詞伸縮。";
+
+  // 句子比可用寬度長：先把字縮小到 82%，還放不下就跟著演唱進度慢慢往左捲
+  if (roll) document.querySelectorAll(".roll").forEach(box => {
+    const rl = box._rls[cur], big = rl.closest(".x-lyric") ? 1.35 : 1;
+    box._rls.forEach(o => { if (o !== rl) { o.style.removeProperty("--fs"); o._dist = 0; o._rin.style.transform = ""; } });
+    const avail = rl.clientWidth;
+    meas.style.font = `${S.weight} ${S.size * big}px "${S.font}", "Microsoft JhengHei"`;
+    meas.textContent = LRC[cur][1];
+    const nat = meas.offsetWidth;
+    if (!avail || !nat) return;
+    const fs = Math.min(1, Math.max(.82, (avail - 2) / nat));
+    rl.style.setProperty("--fs", fs.toFixed(3));
+    rl._dist = Math.max(0, nat * fs - avail + 4);
+  });
+}
+
+let lastNow = "", lastRemain = "";
+function fmt(s) { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+$("tEnd").textContent = fmt(DUR);
+
+function tick(now) {
+  const dt = (now - last) / 1000; last = now;
+  if (playing) { t += dt; if (t >= DUR) t -= DUR; }
+  const i = lineAt(t);
+  if (i !== cur) showLine(i);
+
+  const start = LRC[i][0], end = i + 1 < LRC.length ? LRC[i + 1][0] : DUR;
+  const p = Math.min(1, (t - start) / ((end - start) * 0.85));
+  const sync = S.sync && CHAR_MODES.includes(S.anim);
+  if (S.karaoke || sync) {
+    document.querySelectorAll(".line.cur, .rl.cur").forEach(line => {
+      const chs = line._chs, n = chs.length;
+      for (let k = 0; k < n; k++) {
+        const v = p * n - k;
+        if (S.karaoke) chs[k].style.setProperty("--cp", Math.max(0, Math.min(1, v)));
+        if (sync && v > 0 && !chs[k].classList.contains("on")) chs[k].classList.add("on");
+      }
+    });
+  }
+  rhythm(dt, now);
+  document.querySelectorAll(".rl.cur").forEach(rl => {
+    rl._rin.style.transform = rl._dist ? `translateX(${(-rl._dist * Math.max(0, Math.min(1, (p - .15) / .7))).toFixed(1)}px)` : "";
+  });
+  // 時間文字只在秒數變的時候才改，進度條用 transform，每格畫面不用重新排版
+  const rm = "-" + fmt(DUR - t), tn = fmt(t);
+  if (rm !== lastRemain) $("remain").textContent = lastRemain = rm;
+  $("prog").style.transform = `scaleX(${(t / DUR).toFixed(4)})`;
+  if (tn !== lastNow) $("tNow").textContent = lastNow = tn;
+  requestAnimationFrame(tick);
+}
+
+// ---------- 節奏 ----------
+// 預覽用固定 96 BPM 的鼓點（一小節 16 格）。歌曲 37.5 秒剛好 60 拍，循環時不會掉拍。
+// 正式版改成擷取電腦播放的聲音做頻譜分析，介面拿到的一樣是 kick／snare／hat／bass 這幾個 0～1 的數字。
+const COVER_RGB = [111, 163, 192];
+const BPM = 96, STEP = 60 / BPM / 4;
+const PAT = { kick: [0, 7, 8, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] };
+const ENERGY = [.35, .7, .7, .8, .8, 1, 1, .9, .9, .35];
+const anyBeat = () => S.fxPulse || S.fxRim || S.fxRipple || S.fxSpectrum || S.fxHop || S.fxAmbient || S.fxParticles;
+const R = { kick: 0, snare: 0, hat: 0, bass: 0 };
+const NB = 28, barH = new Array(NB).fill(0);
+const bump = { x: 0, v: 0 };
+let beatOn = true;
+let lastStep = -1, fake = null;
+
+function sinceHit(steps, tt) {
+  const s0 = Math.floor(tt / STEP);
+  for (let k = 0; k < 32; k++) { const st = s0 - k; if (steps.includes(((st % 16) + 16) % 16)) return tt - st * STEP; }
+  return 9;
+}
+function rhythm(dt, now) {
+  const e = playing ? (ENERGY[cur] ?? .6) : 0;
+  const target = {
+    kick: Math.exp(-sinceHit(PAT.kick, t) / .13) * e,
+    snare: Math.exp(-sinceHit(PAT.snare, t) / .15) * e,
+    hat: Math.exp(-sinceHit(PAT.hat, t) / .05) * e,
+  };
+  // 拍點加一點起音時間（約 20ms），光暈和亮度不會一格畫面就從 0 跳到滿
+  for (const k in target) R[k] = playing ? R[k] + (target[k] - R[k]) * (1 - Math.exp(-dt / (target[k] > R[k] ? .02 : .04))) : R[k] * Math.exp(-dt * 6);
+  R.bass += (R.kick * .8 + .2 * e - R.bass) * Math.min(1, dt * 10);
+  if (fake) Object.assign(R, fake);
+
+  const st = Math.floor(t / STEP);
+  if (playing && st !== lastStep && lastStep >= 0 && st > lastStep) {
+    for (let x = lastStep + 1; x <= st; x++) {
+      const i = x % 16;
+      const pa = S.beatAmt / 100;
+      if (PAT.kick.includes(i)) {
+        const down = i === 0 || i === 8;
+        bump.v += (down ? 1.15 : .7) * e;
+        if (S.fxRipple && down) spawnRipple(e);
+        if (S.fxParticles) spawnParticles(Math.round((down ? 10 : 6) + 14 * e * pa), .7 + .6 * e * pa);
+        if (sound) drum("kick", e);
+      }
+      if (PAT.snare.includes(i)) { if (S.fxParticles) spawnParticles(Math.round(3 + 5 * e * pa), .55 + .3 * e * pa); if (sound) drum("snare", e); }
+      if (PAT.hat.includes(i)) { if (sound) drum("hat", e); }
+    }
+  }
+  lastStep = st;
+  // 島身和歌詞的彈跳共用一個彈簧：大鼓給它一下速度，它自己彈出去再晃回來，不會每拍硬跳
+  for (let s = 0, n = Math.max(1, Math.min(12, Math.ceil(dt / .004))); s < n; s++) {
+    const h = Math.min(dt, .05) / n;
+    bump.v += (-480 * bump.x - 19 * bump.v) * h;
+    bump.x += bump.v * h;
+  }
+  if (fake) { bump.x = .028; bump.v = 0; }
+
+  const amt = S.beatAmt / 100, st2 = island.style;
+  // 沒開節奏效果時，不要每格畫面都改島上的變數（每改一次整個島都要重算樣式）
+  if (!anyBeat()) {
+    if (beatOn) { beatOn = false; ["--kick", "--bass", "--gk", "--hop"].forEach(p => st2.setProperty(p, 0)); }
+    if (S.feather > 0) syncHalo();
+    stepParticles(dt);
+    return;
+  }
+  beatOn = true;
+  st2.setProperty("--kick", R.kick.toFixed(3));
+  st2.setProperty("--bass", R.bass.toFixed(3));
+  st2.setProperty("--amt", amt);
+  st2.setProperty("--gk", anyBeat() ? (R.kick * amt).toFixed(3) : 0);
+  st2.setProperty("--ax", (50 + 28 * Math.sin(now / 2300)).toFixed(1) + "%");
+  if (S.fxPulse) st2.scale = (1 + bump.x * amt).toFixed(4);
+  st2.setProperty("--hop", (S.fxHop ? bump.x * 110 * amt : 0).toFixed(2));
+  if (S.fxRim) {
+    const g = desk.style.getPropertyValue("--glowRGB");
+    st2.setProperty("--rimSh", `0 0 ${(6 + R.kick * 18 * amt).toFixed(1)}px ${(R.kick * 2 * amt).toFixed(1)}px rgba(${g},${(.1 + R.kick * .45 * amt).toFixed(3)})`);
+  }
+  // 頻譜條：低頻在左、高頻在右，每根加一點自己的抖動，再做平滑
+  for (let b = 0; b < NB; b++) {
+    const f = b / (NB - 1);
+    const base = R.kick * Math.max(0, 1 - f * 2.2) + R.snare * Math.exp(-((f - .45) ** 2) / .03) * .8 + R.hat * Math.max(0, f * 1.6 - .6);
+    const jitter = .5 + .5 * Math.sin(now / (90 + b * 7) + b * 1.7);
+    const v = Math.min(1, (base * (.75 + .5 * jitter) + .08 * (playing ? 1 : 0)) * (.4 + .6 * amt));
+    barH[b] += (v - barH[b]) * Math.min(1, dt * (v > barH[b] ? 30 : 8));
+  }
+  if (S.fxSpectrum) drawSpec();
+  if (S.feather > 0) syncHalo();
+  stepParticles(dt);
+  if (anyBeat() && S.eq) {
+    const hs = [barH[2], barH[10], barH[16], barH[24]];
+    island.querySelectorAll(".eq").forEach(eq => [...eq.children].forEach((bar, i) => bar.style.setProperty("--h", (.15 + .85 * hs[i]).toFixed(3))));
+  }
+}
+function drawSpec() {
+  const c = $("spec"), dpr = window.devicePixelRatio || 1;
+  const W = island.clientWidth, H = island.clientHeight;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const pad = Math.min(H / 2, 18), gap = 3, bw = (W - pad * 2 - gap * (NB - 1)) / NB;
+  g.fillStyle = `rgba(${desk.style.getPropertyValue("--glowRGB")},.2)`;
+  for (let b = 0; b < NB; b++) {
+    const h = Math.max(2, barH[b] * H * .78);
+    g.beginPath(); g.roundRect(pad + b * (bw + gap), H - h, bw, h + 4, Math.min(3, bw / 2)); g.fill();
+  }
+}
+// 每層的遮罩是一張「模糊過的圓角矩形」SVG，島的大小改變時才重畫
+const HALO = [{ ext: 1, blur: .18, tint: .05 }, { ext: .62, blur: .4, tint: .14 }, { ext: .3, blur: .75, tint: .26 }];
+let haloKey = "", haloSig = "";
+// 島正在變大小時先不重畫羽化遮罩（遮罩會自己跟著拉伸），動畫結束再畫一次，展開才不會卡
+let sizingUntil = 0;
+island.addEventListener("transitionrun", e => {
+  if (e.target !== island || (e.propertyName !== "width" && e.propertyName !== "height")) return;
+  const d = parseFloat(island.style.getPropertyValue(e.propertyName === "width" ? "--dW" : "--dH")) || .6;
+  sizingUntil = Math.max(sizingUntil, performance.now() + d * 1000 + 40);
+});
+function haloMask(w, h, r, e) {
+  const sd = (e / 4).toFixed(1), rx = Math.max(0, Math.min(r + e / 2, (h - e) / 2));
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><filter id='b' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='${sd}'/></filter><rect x='${e / 2}' y='${e / 2}' width='${w - e}' height='${h - e}' rx='${rx}' fill='white' filter='url(#b)'/></svg>`;
+  return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+}
+function syncHalo() {
+  const F = S.feather, W = island.offsetWidth, H = island.offsetHeight, sc = island.style.scale || 1;
+  const sig = [W, H, sc, F, haloKey, performance.now() > sizingUntil].join();
+  if (sig === haloSig) return;
+  haloSig = sig;
+  const r = Math.min(parseFloat(getComputedStyle(island).borderTopLeftRadius) || 0, H / 2);
+  const tint = S.material === "glass" ? null : S.material === "solid" ? hex2rgb(S.bg) : [0, 0, 0];
+  const key = [Math.round(W / 3), Math.round(H / 3), Math.round(r), F, S.material, S.bg].join("|");
+  const redo = key !== haloKey && performance.now() > sizingUntil;
+  if (redo) haloKey = key;
+  [...$("halo").children].forEach((el, i) => {
+    const L = HALO[i], e = Math.max(2, F * L.ext), w = W + e * 2, h = H + e * 2, st = el.style;
+    st.width = w + "px"; st.height = h + "px"; st.top = (12 - e) + "px";
+    st.transform = `translateX(-50%) scale(${sc})`; st.transformOrigin = `50% ${e}px`;
+    if (redo) {
+      const m = haloMask(Math.round(w), Math.round(h), r, e);
+      st.webkitMaskImage = m; st.maskImage = m;
+      st.backdropFilter = st.webkitBackdropFilter = `blur(${(4 + F * L.blur).toFixed(1)}px)`;
+      st.background = tint ? rgba(tint, L.tint) : "transparent";
+    }
+  });
+}
+
+// 噴粒子：沿著島的圓角外框平均取點，往外散出一小圈光點，很快被阻力停住、縮小熄滅，像拍子打下去時散出的火花
+const arcPt = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r, Math.cos(a), Math.sin(a)];
+function edgePoint(s, x0, y0, W, H, r) {
+  const sw = Math.max(0, W - 2 * r), sh = Math.max(0, H - 2 * r), q = Math.PI * r / 2;
+  const segs = [
+    [sw, u => [x0 + r + u, y0, 0, -1]],
+    [q, u => arcPt(x0 + W - r, y0 + r, r, -Math.PI / 2 + u / r)],
+    [sh, u => [x0 + W, y0 + r + u, 1, 0]],
+    [q, u => arcPt(x0 + W - r, y0 + H - r, r, u / r)],
+    [sw, u => [x0 + W - r - u, y0 + H, 0, 1]],
+    [q, u => arcPt(x0 + r, y0 + H - r, r, Math.PI / 2 + u / r)],
+    [sh, u => [x0, y0 + H - r - u, -1, 0]],
+    [q, u => arcPt(x0 + r, y0 + r, r, Math.PI + u / r)],
+  ];
+  for (const [len, f] of segs) { if (s <= len) return f(s); s -= len; }
+  return segs[4][1](sw / 2);
+}
+const parts = [];
+let fxDirty = false;
+function spawnParticles(n, power) {
+  const ir = island.getBoundingClientRect(), dr = desk.getBoundingClientRect();
+  const x0 = ir.left - dr.left, y0 = ir.top - dr.top, W = ir.width, H = ir.height;
+  const r = Math.max(.5, Math.min(parseFloat(getComputedStyle(island).borderTopLeftRadius) || 0, H / 2, W / 2));
+  const P = 2 * Math.max(0, W - 2 * r) + 2 * Math.max(0, H - 2 * r) + 2 * Math.PI * r;
+  for (let i = 0; i < n && parts.length < 400; i++) {
+    let p = edgePoint(Math.random() * P, x0, y0, W, H, r);
+    // 島的上面就是螢幕頂端，往上的點大多改成從其他地方噴
+    for (let k = 0; k < 3 && p[3] < -.5 && Math.random() < .75; k++) p = edgePoint(Math.random() * P, x0, y0, W, H, r);
+    const [x, y, nx, ny] = p;
+    const tj = (Math.random() - .5) * 46;
+    const sp = (35 + Math.random() * 85) * power;
+    parts.push({ x, y, vx: nx * sp - ny * tj, vy: ny * sp + nx * tj, tw: Math.random() * 6.3,
+      life: 1, decay: 1.15 + Math.random() * 1.1, r: .6 + Math.random() * 1.3 });
+  }
+}
+function stepParticles(dt) {
+  if (!parts.length && !fxDirty) return;
+  const c = $("fxc"), dpr = window.devicePixelRatio || 1, W = desk.clientWidth, H = desk.clientHeight;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  fxDirty = parts.length > 0;
+  if (!parts.length) return;
+  const col = desk.style.getPropertyValue("--glowRGB") || "255,255,255";
+  g.globalCompositeOperation = "lighter";
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const q = parts[i];
+    q.vx *= Math.exp(-dt * 4.2); q.vy = q.vy * Math.exp(-dt * 4.2) + 22 * dt; q.tw += dt * 14;
+    q.x += q.vx * dt; q.y += q.vy * dt; q.life -= q.decay * dt;
+    if (q.life <= 0 || q.y > H) { parts.splice(i, 1); continue; }
+    const al = q.life ** 1.6 * (.8 + .2 * Math.sin(q.tw)), rr = q.r * (.45 + .55 * q.life);
+    g.fillStyle = `rgba(${col},${(al * .25).toFixed(3)})`;
+    g.beginPath(); g.arc(q.x, q.y, rr * 3.2, 0, 7); g.fill();
+    g.fillStyle = `rgba(${col},${al.toFixed(3)})`;
+    g.beginPath(); g.arc(q.x, q.y, rr, 0, 7); g.fill();
+  }
+  g.globalCompositeOperation = "source-over";
+}
+function spawnRipple(e) {
+  const r = document.createElement("div");
+  r.className = "ripple";
+  const W = island.offsetWidth, H = island.offsetHeight, rad = Math.min(parseFloat(getComputedStyle(island).borderTopLeftRadius) || 0, H / 2);
+  const amt = S.beatAmt / 100, d = 10 + 16 * e * amt, o = .2 + .5 * e * amt;
+  // 四邊往外擴一樣的距離、線條粗細不變，不會像直接放大那樣上下被拉成橢圓
+  desk.appendChild(r);
+  r.animate([
+    { width: W + "px", height: H + "px", top: "12px", borderRadius: rad + "px", opacity: o },
+    { width: W + 2 * d + "px", height: H + 2 * d + "px", top: 12 - d + "px", borderRadius: rad + d + "px", opacity: 0 },
+  ], { duration: 800, easing: "cubic-bezier(.15, .7, .3, 1)", fill: "forwards" });
+  setTimeout(() => r.remove(), 950);
+}
+
+// 示範鼓聲：用 Web Audio 即時合成，和畫面用同一份鼓點
+let actx = null, master = null, noise = null, sound = false;
+function initAudio() {
+  actx = new AudioContext();
+  master = actx.createGain(); master.gain.value = .35; master.connect(actx.destination);
+  noise = actx.createBuffer(1, actx.sampleRate * .5, actx.sampleRate);
+  const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function drum(kind, v) {
+  const n = actx.currentTime, g = actx.createGain();
+  g.connect(master);
+  if (kind === "kick") {
+    const o = actx.createOscillator();
+    o.frequency.setValueAtTime(140, n); o.frequency.exponentialRampToValueAtTime(42, n + .12);
+    g.gain.setValueAtTime(.9 * v, n); g.gain.exponentialRampToValueAtTime(.001, n + .35);
+    o.connect(g); o.start(n); o.stop(n + .4);
+  } else {
+    const src = actx.createBufferSource(), f = actx.createBiquadFilter();
+    src.buffer = noise; f.type = "highpass"; f.frequency.value = kind === "snare" ? 1200 : 7000;
+    const dur = kind === "snare" ? .16 : .045;
+    g.gain.setValueAtTime((kind === "snare" ? .5 : .16) * v, n); g.gain.exponentialRampToValueAtTime(.001, n + dur);
+    src.connect(f).connect(g); src.start(n); src.stop(n + dur + .02);
+  }
+}
+$("soundBtn").addEventListener("click", () => {
+  if (!actx) initAudio();
+  sound = !sound;
+  if (sound) actx.resume();
+  $("soundBtn").setAttribute("aria-pressed", sound);
+  $("soundBtn").textContent = sound ? "關掉鼓聲" : "播放示範鼓聲";
+});
+
+// ---------- 互動 ----------
+let pinned = false;
+// 展開／收合用彈簧曲線：依「彈性」和「時間」算出阻尼振盪，取樣成 CSS linear() 緩動。
+// 寬和高用略微不同的彈簧，展開時先橫向衝出、再往下添，像液體被拉長；收合比較快、幾乎不回彈。
+const LINEAR_OK = !!(window.CSS && CSS.supports("transition-timing-function", "linear(0, 1)"));
+function springEase(dur, bounce) {
+  const w0 = 2 * Math.PI / dur, z = Math.min(1, Math.max(.05, 1 - bounce));
+  const wd = w0 * Math.sqrt(Math.max(1e-6, 1 - z * z));
+  const x = tt => z >= .999 ? 1 - Math.exp(-w0 * tt) * (1 + w0 * tt)
+    : 1 - Math.exp(-z * w0 * tt) * (Math.cos(wd * tt) + z * w0 / wd * Math.sin(wd * tt));
+  if (!LINEAR_OK) return { d: dur.toFixed(3) + "s", e: bounce > .05 ? "cubic-bezier(.34, 1.45, .55, 1)" : "cubic-bezier(.2, .9, .3, 1)" };
+  let T = .05;
+  for (let tt = 0; tt < dur * 4; tt += .004) if (Math.abs(1 - x(tt)) > .002) T = tt;
+  T = Math.min(dur * 4, T + .02);
+  const n = Math.max(24, Math.ceil(T / .012));
+  const pts = Array.from({ length: n + 1 }, (_, i) => i === n ? 1 : +x(T * i / n).toFixed(4));
+  return { d: T.toFixed(3) + "s", e: `linear(${pts.join(", ")})` };
+}
+let springs = null;
+function buildSprings() {
+  const d = (S.springDur || 560) / 1000, b = (S.springBounce ?? 0) / 100;
+  springs = {
+    open:  { w: springEase(d, b), h: springEase(d * 1.06, b * .85) },
+    close: { w: springEase(d * .82, b * .3), h: springEase(d * .78, b * .2) },
+  };
+}
+function useSpring(kind) {
+  if (!springs) buildSprings();
+  const sp = springs[kind], ist = island.style;
+  ist.setProperty("--dW", sp.w.d); ist.setProperty("--eW", sp.w.e);
+  ist.setProperty("--dH", sp.h.d); ist.setProperty("--eH", sp.h.e);
+}
+const setOpen = v => { useSpring(v ? "open" : "close"); island.classList.toggle("open", v); fit(); };
+let tryTimer = 0;
+$("tryOpen").addEventListener("click", () => {
+  clearTimeout(tryTimer);
+  const wasOpen = island.classList.contains("open");
+  if (wasOpen) setOpen(false);
+  tryTimer = setTimeout(() => {
+    setOpen(true);
+    tryTimer = setTimeout(() => { if (!pinned && !island.matches(":hover")) setOpen(false); }, 1600);
+  }, wasOpen ? 700 : 0);
+});
+island.addEventListener("mouseenter", () => setOpen(true));
+island.addEventListener("mouseleave", () => { if (!pinned) setOpen(false); });
+island.addEventListener("click", e => {
+  if (e.target.closest("button")) return;
+  pinned = !pinned; setOpen(pinned || island.matches(":hover"));
+});
+island.addEventListener("keydown", e => {
+  if (e.target !== island) return;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pinned = !pinned; setOpen(pinned); }
+});
+
+$("bPlay").addEventListener("click", () => {
+  playing = !playing;
+  island.classList.toggle("paused", !playing);
+  $("bPlay").setAttribute("aria-label", playing ? "暫停" : "播放");
+  $("playIcon").innerHTML = playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
+});
+$("bNext").addEventListener("click", () => { t = LRC[(cur + 1) % LRC.length][0] + .01; });
+$("bPrev").addEventListener("click", () => { t = LRC[Math.max(0, cur - 1)][0] + .01; });
+
+const presetBox = $("presets"), presetBoxSp = $("presetsSpecial"), presetBoxBeat = $("presetsBeat"), presetBoxRoll = $("presetsRoll");
+const allPresetBtns = () => document.querySelectorAll(".preset");
+PRESETS.forEach(p => {
+  const b = document.createElement("button");
+  b.className = "preset"; b.setAttribute("aria-pressed", "false"); b.dataset.id = p.id;
+  const swBg = p.group === "beat" ? "background:#000;box-shadow:0 0 10px rgba(111,163,192,.55)"
+    : p.group === "roll" ? "background:linear-gradient(180deg,#000 0%,#000 45%,#5b6170 100%);box-shadow:inset 0 -1px 1px rgba(255,255,255,.6)" : "";
+  b.innerHTML = `<div class="swatch" style="font-family:'${p.s.font}';font-weight:${p.s.weight};${swBg}">凌晨三點的城市</div><b>${p.name}</b><span>${p.desc}</span>`;
+  b.addEventListener("click", () => usePreset(p.id));
+  (p.group === "beat" ? presetBoxBeat : p.group === "roll" ? presetBoxRoll : p.special ? presetBoxSp : presetBox).appendChild(b);
+});
+function usePreset(id) {
+  for (const k in S) delete S[k];
+  Object.assign(S, BASE, PRESETS.find(p => p.id === id).s);
+  allPresetBtns().forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id));
+  apply();
+  if (cur >= 0) showLine(cur);
+}
+
+["font", "weight", "size", "anim", "jump", "tilt", "colorMode", "hi", "fg", "material", "bg", "alpha", "blur", "radius",
+ "karaoke", "sync", "showNext", "cover", "eq", "stroke", "glow",
+ "feather", "hollow", "fxParticles", "widthMode", "width", "peek", "springBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
+  const el = $(k);
+  el.addEventListener("input", () => {
+    S[k] = el.type === "checkbox" ? el.checked : (el.type === "range" || k === "weight") ? Number(el.value) : el.value;
+    allPresetBtns().forEach(b => b.setAttribute("aria-pressed", "false"));
+    apply();
+    if (["anim", "sync", "jump", "tilt", "peek"].includes(k)) showLine(cur);
+  });
+});
+
+WALLS.forEach(w => {
+  const b = document.createElement("button");
+  b.textContent = w.name; b.dataset.id = w.id; b.setAttribute("aria-pressed", w.id === wallId);
+  b.addEventListener("click", () => setWall(w.id));
+  $("wallbar").appendChild(b);
+});
+function setWall(id) {
+  wallId = id;
+  $("wallbar").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id));
+  drawWall(); autoColor();
+}
+
+$("copy").addEventListener("click", () => {
+  navigator.clipboard.writeText(JSON.stringify(S, null, 2)).then(() => { $("copy").textContent = "已複製"; setTimeout(() => $("copy").textContent = "複製設定", 1500); });
+});
+window.addEventListener("resize", () => { drawWall(); fit(); });
+document.fonts.addEventListener("loadingdone", fit);
+// 島會伸縮，背後的顏色也會跟著變，所以定時重新取樣（正式程式會改成擷取螢幕畫面）
+setInterval(() => { if (performance.now() < sizingUntil) return; fit(); autoColor(); }, 400);
+
+// 截圖用網址參數：#樣式[-open]、?t=秒、still、freeze=毫秒、font=字體、wp=桌布
+const qs = new URLSearchParams(location.search);
+const [hp, hopen] = location.hash.slice(1).split("-");
+if (qs.get("wp")) wallId = qs.get("wp");
+drawWall();
+$("wallbar").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === wallId));
+usePreset(PRESETS.some(p => p.id === hp) ? hp : "classic");
+if (qs.get("font")) { S.font = qs.get("font"); apply(); }
+if (hopen === "open") { pinned = true; setOpen(true); }
+if (qs.get("t")) t = Number(qs.get("t"));
+if (qs.has("still")) document.body.classList.add("still");
+document.fonts.ready.then(() => { fit(); autoColor(); });
+// ?beat=1：把節奏數值固定在「大鼓剛打下去」的樣子，並放一圈波紋（截圖用）
+if (qs.has("beat")) {
+  fake = { kick: .95, snare: .4, hat: .7, bass: .85 };
+  setInterval(() => { if (S.fxParticles) { spawnParticles(14, 1); stepParticles(.05); } }, 120);
+  document.fonts.ready.then(() => setTimeout(() => {
+    if (S.fxRipple) { spawnRipple(1); setTimeout(() => document.querySelectorAll(".ripple").forEach(r => r.getAnimations().forEach(a => { a.pause(); a.currentTime = 260; })), 50); }
+  }, 600));
+}
+const qf = qs.get("freeze");
+if (qf !== null) document.fonts.ready.then(() => setTimeout(() => {
+  playing = false;
+  const pauseAll = () => document.getAnimations().forEach(a => { a.pause(); a.currentTime = Number(qf); });
+  if (S.anim === "roll") {
+    document.querySelectorAll(".roll").forEach(bx => placeRoll(bx, cur - 1, true));
+    requestAnimationFrame(() => {
+      document.querySelectorAll(".roll").forEach(bx => placeRoll(bx, cur, false));
+      requestAnimationFrame(pauseAll);
+    });
+    return;
+  }
+  showLine(cur);
+  document.querySelectorAll(".line.leave").forEach(l => l.remove());
+  requestAnimationFrame(pauseAll);
+}, 300));
+requestAnimationFrame(t0 => { last = t0; requestAnimationFrame(tick); });
+</script>
+</body>
+</html>
