@@ -736,7 +736,7 @@
       <button class="sound-btn" id="tryOpen" type="button">試一次展開</button>
       <div class="row" data-for="scatter"><label for="jump">跳出距離</label><input type="range" id="jump" min="0" max="100"><output for="jump"></output></div>
       <div class="row" data-for="char"><label for="tilt">歪斜程度</label><input type="range" id="tilt" min="0" max="100"><output for="tilt"></output></div>
-      <div class="row" data-for="type"><label for="typeSpeed">打字速度</label><input type="range" id="typeSpeed" min="15" max="60" step="5"><output for="typeSpeed"></output></div>
+      <div class="row" data-for="type"><label for="typeSpeed">打字速度</label><input type="range" id="typeSpeed" min="8" max="40" step="1"><output for="typeSpeed"></output></div>
     </div>
 
     <div class="group">
@@ -1048,7 +1048,7 @@ const ALBUMS = [
 ];
 
 const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass", bg: "#000000", alpha: 22, blur: 18, radius: 30,
-  jump: 30, tilt: 40, typeSpeed: 35, showNext: false, cover: false, eq: false, stroke: false, glow: false,
+  jump: 30, tilt: 40, typeSpeed: 15, showNext: false, cover: false, eq: false, stroke: false, glow: false,
   feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, springBounce: 0, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
 const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
 const PRESETS = [
@@ -2884,6 +2884,8 @@ if (!PRESETS.some(p => p.id === hp) && savedStyle && typeof savedStyle === "obje
   for (const k in S) delete S[k];
   Object.assign(S, BASE, PRESETS[0].s, savedStyle);
   delete S.karaoke; delete S.sync;   // 逐字填色和「唱到才出現」已經拿掉（只有每句時間，怎麼估都會忽快忽慢）
+  // 打字速度預設從 35 改成 15 字/秒：前一版存下來的 35 換成新預設（只換一次）
+  if (!store.get("typeSpeed15", false)) { if (S.typeSpeed === 35) S.typeSpeed = 15; store.set("typeSpeed15", true); }
   allPresetBtns().forEach(b => b.setAttribute("aria-pressed", PRESETS.some(p => p.id === b.dataset.id && Object.entries({ ...BASE, ...p.s }).every(([k, v]) => S[k] === v))));
   apply();
 }
