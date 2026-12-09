@@ -494,7 +494,8 @@
     position: absolute; z-index: 2; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
     /* 跟著島的錨點走；--sk、--so 由 applyPos 依島靠左、置中、靠右排好 */
     left: calc(var(--ax, 50%) + var(--txn, -.5) * var(--iw, 280px) + var(--sk, 0) * var(--iw, 280px) + var(--so, 0px));
-    top: calc(var(--ay, 12px) + var(--tyn, 0) * 38px);
+    /* 跟收合的島垂直置中：島開「顯示下一句」或字比較大時會比 38px 高（--ih 由 fit 設定） */
+    top: calc(var(--ay, 12px) + var(--tyn, 0) * var(--ih, 38px) + (var(--ih, 38px) - 38px) / 2);
     display: grid; place-items: center; color: var(--satHi, #fff); background: var(--satTint, rgba(0,0,0,.3));
     backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1px rgba(255,255,255,.35), 0 6px 18px rgba(0,0,0,.2);
@@ -1513,6 +1514,7 @@ function fit() {
   island.style.setProperty("--openH", oh + "px");
   island.style.setProperty("--closedR", h / 2 + "px");
   desk.style.setProperty("--iw", Math.min(w, maxW) + "px");
+  desk.style.setProperty("--ih", h + "px");
   if (open) { w = ow; h = oh; }
   island.style.width = Math.min(w, maxW) + "px";
   island.style.height = h + "px";
@@ -2063,6 +2065,7 @@ function fitAlt() {
   const h = ntc ? 42 : 38;
   island.style.setProperty("--closedR", h / 2 + "px");
   desk.style.setProperty("--iw", w + "px");
+  desk.style.setProperty("--ih", h + "px");
   let ow = w, oh = h;
   if (idle) {
     // 展開內容先用最後的寬度量出實際高度
