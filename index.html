@@ -226,16 +226,10 @@
     filter: var(--fx);
   }
   .ch { color: var(--hi); }
-  .karaoke .ch {
-    --cp: 0;
-    background-image: linear-gradient(90deg, var(--hi) calc(var(--cp) * 118% - 18%), var(--fg) calc(var(--cp) * 118%));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  /* 空心字：還沒唱的字只有外框，唱到的地方由左往右填成實心 */
-  .hollow.karaoke .ch {
-    -webkit-text-stroke: max(.6px, calc(var(--size) * .032)) color-mix(in srgb, var(--hi) 80%, transparent);
-    background-image: linear-gradient(90deg, var(--hi) calc(var(--cp) * 118% - 18%), transparent calc(var(--cp) * 118%));
-  }
+  /* 空心字：換句時一個字一個字由空心填成實心 */
+  .hollow .ch { -webkit-text-stroke: max(.6px, calc(var(--size) * .032)) color-mix(in srgb, var(--hi) 80%, transparent); }
+  .hollow .line.enter .ch { animation: hollowFill .3s ease-out both; animation-delay: calc(120ms + var(--i) * 28ms); }
+  @keyframes hollowFill { from { color: transparent; } }
 
   .next-line {
     font-size: calc(var(--size) * .72); line-height: 1.5;
@@ -359,8 +353,7 @@
 
   /* 剪報拼貼：黑白灰紙片，每個字不同字體、大小、角度 */
   [data-anim="collage"] .line { overflow: visible; }
-  [data-anim="collage"] .ch,
-  [data-anim="collage"].karaoke .ch {
+  [data-anim="collage"] .ch {
     display: inline-block; margin: 0 1px; padding: 0 .12em; border-radius: 2px;
     font-family: var(--cf); font-weight: var(--cw); font-size: calc(var(--size) * var(--cs)); line-height: 1.25;
     color: var(--cc); background: var(--cb); -webkit-background-clip: border-box; background-clip: border-box;
@@ -373,7 +366,7 @@
   [data-anim="collage"] .line.leave .ch { animation: peel .35s ease-in both; animation-delay: calc(var(--i) * 20ms); }
   @keyframes peel { to { transform: translateY(-26px) rotate(calc(var(--r0) * 5)); opacity: 0; } }
 
-  /* 毛筆書寫：唱到的字從左上往右下寫出來 */
+  /* 毛筆書寫：換句時每個字從左上往右下寫出來 */
   [data-anim="brush"] .ch {
     display: inline-block;
     -webkit-mask-image: linear-gradient(135deg, #000 45%, transparent 55%); mask-image: linear-gradient(135deg, #000 45%, transparent 55%);
@@ -743,6 +736,7 @@
       <button class="sound-btn" id="tryOpen" type="button">試一次展開</button>
       <div class="row" data-for="scatter"><label for="jump">跳出距離</label><input type="range" id="jump" min="0" max="100"><output for="jump"></output></div>
       <div class="row" data-for="char"><label for="tilt">歪斜程度</label><input type="range" id="tilt" min="0" max="100"><output for="tilt"></output></div>
+      <div class="row" data-for="type"><label for="typeSpeed">打字速度</label><input type="range" id="typeSpeed" min="15" max="60" step="5"><output for="typeSpeed"></output></div>
     </div>
 
     <div class="group">
@@ -771,13 +765,11 @@
 
     <div class="group">
       <h3>顯示項目</h3>
-      <label class="check"><input type="checkbox" id="karaoke"> 逐字填色（卡拉 OK）</label>
-      <label class="check"><input type="checkbox" id="sync"> 唱到哪個字才出現（特別模式用）</label>
       <label class="check"><input type="checkbox" id="showNext"> 顯示下一句</label>
       <label class="check"><input type="checkbox" id="peek"> 上下露出前後句（捲動模式用）</label>
       <label class="check"><input type="checkbox" id="cover"> 顯示專輯封面</label>
       <label class="check"><input type="checkbox" id="eq"> 音樂律動條</label>
-      <label class="check"><input type="checkbox" id="hollow"> 未唱的字用空心字（配合逐字填色）</label>
+      <label class="check"><input type="checkbox" id="hollow"> 換句時字從空心填成實心</label>
       <label class="check"><input type="checkbox" id="stroke"> 文字外框</label>
       <label class="check"><input type="checkbox" id="glow"> 文字柔光</label>
     </div>
@@ -811,7 +803,7 @@
       <div class="btns"><button class="sound-btn" id="spConnect" type="button">連接 Spotify</button><button class="sound-btn" id="spDisconnect" type="button" hidden>中斷連接</button></div>
       <p class="note" id="spLyr" data-dyn aria-live="polite"></p>
       <div class="row"><label for="lyrOff">歌詞時間</label><input type="range" id="lyrOff" min="-2" max="2" step="0.1"><output id="lyrOffOut" data-dyn></output></div>
-      <p class="note">字填得比唱的慢就往右拉（提早），比唱的快就往左拉（延後）。只影響 Spotify 的歌。</p>
+      <p class="note">歌詞比唱的晚出現就往右拉（提早），比唱的早就往左拉（延後）。只影響 Spotify 的歌。</p>
       <details class="sp-help">
         <summary>第一次用：怎麼拿到 Client ID</summary>
         <ol data-en="&lt;li&gt;Open the &lt;a href=&quot;https://developer.spotify.com/dashboard&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Spotify developer dashboard&lt;/a&gt;, log in with your Spotify account and press &lt;b&gt;Create app&lt;/b&gt;.&lt;/li&gt;&lt;li&gt;Any name and description will do. Set &lt;b&gt;Redirect URI&lt;/b&gt; to the address below, exactly.&lt;/li&gt;&lt;li&gt;Under &lt;b&gt;Which API/SDKs are you planning to use?&lt;/b&gt; tick &lt;b&gt;Web API&lt;/b&gt;, accept the terms and save.&lt;/li&gt;&lt;li&gt;Open the app's &lt;b&gt;Settings&lt;/b&gt;, paste its &lt;b&gt;Client ID&lt;/b&gt; above and press “Connect Spotify”.&lt;/li&gt;&lt;li&gt;To share it with friends, add their Spotify email addresses under &lt;b&gt;User Management&lt;/b&gt; (5 people at most, you included).&lt;/li&gt;">
@@ -907,9 +899,9 @@ const EN = {
   "顏色與背景": "Color & background", "文字配色": "Text color", "黑白（自動）": "Black or white (auto)", "同色系（自動）": "Matching hue (auto)", "自己選": "Custom",
   "文字顏色": "Text", "未唱／次要": "Unsung / secondary", "背景材質": "Material", "玻璃": "Glass", "實色": "Solid", "上深下玻璃": "Dark to glass",
   "實色顏色": "Solid color", "底色濃度": "Tint", "模糊": "Blur", "邊緣羽化": "Feather edge", "圓角": "Corner radius",
-  "顯示項目": "Show", "逐字填色（卡拉 OK）": "Karaoke fill", "唱到哪個字才出現（特別模式用）": "Reveal letters as they're sung (special modes)",
+  "顯示項目": "Show", "打字速度": "Typing speed", "{n} 字/秒": "{n} letters/s",
   "顯示下一句": "Next line", "上下露出前後句（捲動模式用）": "Peek at neighboring lines (scroll mode)", "顯示專輯封面": "Album cover", "音樂律動條": "Equalizer bars",
-  "未唱的字用空心字（配合逐字填色）": "Hollow unsung letters (with karaoke fill)", "文字外框": "Text outline", "文字柔光": "Text glow",
+  "換句時字從空心填成實心": "Letters fill in from hollow on each new line", "文字外框": "Text outline", "文字柔光": "Text glow",
   "節奏效果": "Rhythm effects", "播放示範鼓聲": "Play demo drums", "關掉鼓聲": "Stop drums",
   "預覽頁用固定 96 BPM 的模擬鼓點；正式版會直接分析電腦正在播的聲音。": "This preview uses a simulated 96 BPM beat. The desktop version will listen to what your computer is playing.",
   "島身跟著拍子脈動": "Island pulses to the beat", "邊緣光暈": "Rim glow", "大鼓擴散波紋": "Kick ripples", "背景頻譜": "Spectrum backdrop",
@@ -952,15 +944,15 @@ const EN = {
   "Spotify 拒絕了這個帳號：確認帳號有加進 app 的 User Management，而且 app 擁有者有 Premium。": "Spotify refused this account. Make sure it's added under the app's User Management and that the app owner has Premium.",
 };
 Object.assign(EN, {
-  "經典膠囊": "Classic pill", "跟著字長伸縮，唱過的字變亮。": "Stretches with each line; sung letters light up.",
+  "經典膠囊": "Classic pill", "跟著字長伸縮，換句時往上滑。": "Stretches with each line; new lines slide up.",
   "兩行歌詞": "Two lines", "霞鶩文楷，同色系配色，下一句先預告。": "LXGW WenKai in a matching hue, with the next line previewed.",
-  "KTV 字幕": "KTV subtitles", "特粗字，還沒唱的字是空心外框，唱到哪裡就由左往右填成實心白字。": "Heavy type; unsung letters are hollow and fill in white from left to right as they're sung.",
+  "KTV 字幕": "KTV subtitles", "特粗空心字，換句時由左往右一個字一個字填成實心白字。": "Heavy hollow type; each new line fills in white letter by letter from left to right.",
   "宋體逐字": "Serif reveal", "思源宋體，換句時一個字一個字浮出來。": "Noto Serif; each new line floats in letter by letter.",
   "柔光律動": "Soft bounce", "粉圓字體，換句時整個島彈一下，字帶柔光。": "Rounded Huninn; the island bounces on each new line and the text glows softly.",
-  "昭源宋體，唱到哪打到哪，墨色深淺不一，換句像捲紙。": "Chiron Sung; letters are typed as they're sung with uneven ink, and lines roll away like paper.",
+  "昭源宋體，換句時快速打出整句，墨色深淺不一，舊的一句像捲紙一樣捲走。": "Chiron Sung; each line is typed out quickly with uneven ink, and old lines roll away like paper.",
   "芫荽手寫字從歌詞附近冒出來再落回原位，停下來有點歪、微微晃。": "Handwritten Iansui letters pop up nearby and drop into place, a little crooked and wobbly.",
   "每個字剪自不同字體的黑白灰紙片，一張一張拍上去。": "Each letter is cut from a different font on black, white or gray paper and slapped on one by one.",
-  "霞鶩文楷，唱到的字從左上往右下寫出來，同色系配色。": "LXGW WenKai in a matching hue; each sung letter is written from top left to bottom right.",
+  "霞鶩文楷，換句時一個字一個字從左上往右下寫出來，同色系配色。": "LXGW WenKai in a matching hue; each new line is written letter by letter from top left to bottom right.",
   "捲動發光": "Glowing scroll", "上深下玻璃，歌詞由下往上捲，正在唱的句子發光，寬度跟著歌詞走。": "Dark to glass; lyrics scroll upward, the current line glows, and the width follows the lyrics.",
   "捲動・固定 340": "Scroll · fixed 340", "固定寬度 340：封面＋歌詞，太長的句子先縮小字、再慢慢往左捲。": "Fixed 340 wide: cover + lyrics. Long lines shrink a little, then slowly scroll left.",
   "捲動・固定 520": "Scroll · fixed 520", "寬版：封面＋歌詞，右邊再放歌名和剩餘時間。窄於 280 時只留歌詞置中。": "Wide: cover + lyrics, plus title and time left on the right. Under 280 only the centered lyrics remain.",
@@ -973,9 +965,9 @@ Object.assign(EN, {
 const dateShort = d => UI_LANG === "en" ? `${WK_EN[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}` : `${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`;
 Object.assign(EN, {
   "播放進度": "Playback position", "歌詞時間": "Lyric timing", "提早 {s} 秒": "{s} s earlier", "延後 {s} 秒": "{s} s later", "不調整": "No offset",
-  "字填得比唱的慢就往右拉（提早），比唱的快就往左拉（延後）。只影響 Spotify 的歌。": "If the fill trails the singing, slide right (earlier); if it runs ahead, slide left (later). Only affects Spotify songs.",
+  "歌詞比唱的晚出現就往右拉（提早），比唱的早就往左拉（延後）。只影響 Spotify 的歌。": "If lyrics show up after the singing, slide right (earlier); if before, slide left (later). Only affects Spotify songs.",
   "現在：{s}｜歌詞：{k}": "Now: {s} | Lyrics: {k}", "搜尋中…": "searching…", "找到了，有逐字時間": "found, with word timing",
-  "找到了，只有每句的時間（逐字填色是估的）": "found, line timing only (the karaoke fill is estimated)", "純音樂": "instrumental", "LRCLIB 找不到這首": "LRCLIB doesn't have this song",
+  "找到了，只有每句的時間": "found, line timing only", "純音樂": "instrumental", "LRCLIB 找不到這首": "LRCLIB doesn't have this song",
 });
 const WK_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let UI_LANG = (() => { try { const v = JSON.parse(localStorage.getItem("lyricIsland.lang")); if (v === "zh" || v === "en") return v; } catch {} return /^zh/i.test(navigator.language || "zh") ? "zh" : "en"; })();
@@ -1056,29 +1048,29 @@ const ALBUMS = [
 ];
 
 const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass", bg: "#000000", alpha: 22, blur: 18, radius: 30,
-  jump: 30, tilt: 40, karaoke: false, showNext: false, cover: false, eq: false, stroke: false, glow: false, sync: false,
+  jump: 30, tilt: 40, typeSpeed: 35, showNext: false, cover: false, eq: false, stroke: false, glow: false,
   feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, springBounce: 0, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
 const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
 const PRESETS = [
-  { id: "classic", name: "經典膠囊", desc: "跟著字長伸縮，唱過的字變亮。",
-    s: { font: "Noto Sans TC", weight: 500, size: 15, anim: "slide", karaoke: true, cover: true, eq: true } },
+  { id: "classic", name: "經典膠囊", desc: "跟著字長伸縮，換句時往上滑。",
+    s: { font: "Noto Sans TC", weight: 500, size: 15, anim: "slide", cover: true, eq: true } },
   { id: "twoline", name: "兩行歌詞", desc: "霞鶩文楷，同色系配色，下一句先預告。",
     s: { font: "LXGW WenKai TC", weight: 400, size: 16, anim: "blur", colorMode: "analog", alpha: 16, blur: 26, radius: 18, showNext: true, cover: true } },
-  { id: "ktv", name: "KTV 字幕", desc: "特粗字，還沒唱的字是空心外框，唱到哪裡就由左往右填成實心白字。",
-    s: { font: "Noto Sans TC", weight: 700, size: 20, anim: "slide", alpha: 28, radius: 14, karaoke: true, hollow: true, glow: true } },
+  { id: "ktv", name: "KTV 字幕", desc: "特粗空心字，換句時由左往右一個字一個字填成實心白字。",
+    s: { font: "Noto Sans TC", weight: 700, size: 20, anim: "slide", alpha: 28, radius: 14, hollow: true, glow: true } },
   { id: "serif", name: "宋體逐字", desc: "思源宋體，換句時一個字一個字浮出來。",
     s: { font: "Noto Serif TC", weight: 700, size: 15, anim: "stagger", alpha: 30 } },
   { id: "soft", name: "柔光律動", desc: "粉圓字體，換句時整個島彈一下，字帶柔光。",
-    s: { font: "Huninn", weight: 400, size: 17, anim: "bounce", colorMode: "analog", karaoke: true, cover: true, eq: true, glow: true } },
+    s: { font: "Huninn", weight: 400, size: 17, anim: "bounce", colorMode: "analog", cover: true, eq: true, glow: true } },
 
-  { id: "type", special: true, name: "打字機", desc: "昭源宋體，唱到哪打到哪，墨色深淺不一，換句像捲紙。",
-    s: { font: "Chiron Sung HK", weight: 500, size: 17, anim: "type", alpha: 30, radius: 8, sync: true } },
+  { id: "type", special: true, name: "打字機", desc: "昭源宋體，換句時快速打出整句，墨色深淺不一，舊的一句像捲紙一樣捲走。",
+    s: { font: "Chiron Sung HK", weight: 500, size: 17, anim: "type", alpha: 30, radius: 8 } },
   { id: "scatter", special: true, name: "跳字歸位", desc: "芫荽手寫字從歌詞附近冒出來再落回原位，停下來有點歪、微微晃。",
-    s: { font: "Iansui", weight: 400, size: 19, anim: "scatter", karaoke: true, cover: true, eq: true } },
+    s: { font: "Iansui", weight: 400, size: 19, anim: "scatter", cover: true, eq: true } },
   { id: "collage", special: true, name: "剪報拼貼", desc: "每個字剪自不同字體的黑白灰紙片，一張一張拍上去。",
     s: { font: "Noto Sans TC", weight: 900, size: 16, anim: "collage", radius: 10 } },
-  { id: "brush", special: true, name: "毛筆書寫", desc: "霞鶩文楷，唱到的字從左上往右下寫出來，同色系配色。",
-    s: { font: "LXGW WenKai TC", weight: 700, size: 18, anim: "brush", colorMode: "analog", radius: 16, sync: true } },
+  { id: "brush", special: true, name: "毛筆書寫", desc: "霞鶩文楷，換句時一個字一個字從左上往右下寫出來，同色系配色。",
+    s: { font: "LXGW WenKai TC", weight: 700, size: 18, anim: "brush", colorMode: "analog", radius: 16 } },
 
   { id: "roll", group: "roll", name: "捲動發光", desc: "上深下玻璃，歌詞由下往上捲，正在唱的句子發光，寬度跟著歌詞走。",
     s: { material: "darkglass", blur: 20, font: "Noto Sans TC", weight: 700, size: 16, anim: "roll", glow: true, cover: true, radius: 22 } },
@@ -1089,13 +1081,13 @@ const PRESETS = [
     s: { material: "darkglass", blur: 20, font: "Noto Sans TC", weight: 700, size: 16, anim: "roll", glow: true, cover: true, eq: true, radius: 22,
          widthMode: "fixed", width: 520 } },
   { id: "breathe", group: "beat", name: "呼吸", desc: "島跟著大鼓輕輕脹縮，島內有兩團封面色的光慢慢飄、跟著音樂呼吸。",
-    s: { ...BLACK_BG, font: "Noto Sans TC", weight: 500, size: 15, anim: "slide", karaoke: true, cover: true, eq: true,
+    s: { ...BLACK_BG, font: "Noto Sans TC", weight: 500, size: 15, anim: "slide", cover: true, eq: true,
          fxPulse: true, fxAmbient: true, beatAmt: 45, glowColor: "cover" } },
   { id: "bass", group: "beat", name: "低音震動", desc: "大鼓一下，島彈一下、邊緣亮一圈、往外擴散波紋，歌詞也跟著跳。",
-    s: { ...BLACK_BG, font: "Noto Sans TC", weight: 700, size: 16, anim: "slide", karaoke: true, cover: true, eq: true,
+    s: { ...BLACK_BG, font: "Noto Sans TC", weight: 700, size: 16, anim: "slide", cover: true, eq: true,
          fxPulse: true, fxRim: true, fxRipple: true, fxHop: true, beatAmt: 75 } },
   { id: "particles", group: "beat", name: "粒子", desc: "大鼓打下去時，島的邊緣散出一圈小光點，很快停住、慢慢熄滅。",
-    s: { ...BLACK_BG, font: "Noto Sans TC", weight: 700, size: 16, anim: "slide", karaoke: true, cover: true, eq: true,
+    s: { ...BLACK_BG, font: "Noto Sans TC", weight: 700, size: 16, anim: "slide", cover: true, eq: true,
          fxParticles: true, fxPulse: true, beatAmt: 70 } },
   { id: "spectrum", group: "beat", name: "頻譜", desc: "歌詞後面有淡淡的頻譜條在跳，邊緣帶一點封面色的光。",
     s: { ...BLACK_BG, font: "LXGW WenKai TC", weight: 400, size: 16, anim: "blur", cover: true,
@@ -1331,7 +1323,6 @@ function apply() {
   island.classList.toggle("peek", S.peek && S.anim === "roll");
   island.style.setProperty("--rg", S.glow ? .45 : .22);
   island.dataset.anim = S.anim;
-  island.classList.toggle("karaoke", S.karaoke);
   island.classList.toggle("show-next", S.showNext);
   island.classList.toggle("no-cover", !S.cover);
   island.classList.toggle("no-eq", !S.eq);
@@ -1358,9 +1349,9 @@ function apply() {
   }
   document.querySelectorAll("output").forEach(o => {
     const k = o.htmlFor.value, v = S[k];
-    o.textContent = k === "springBounce" && !v ? T("平滑") : ["alpha", "jump", "tilt", "beatAmt", "springBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "radius" && v >= 30 ? T("膠囊") : k === "feather" && !v ? T("關") : v + "px";
+    o.textContent = k === "springBounce" && !v ? T("平滑") : ["alpha", "jump", "tilt", "beatAmt", "springBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "typeSpeed" ? T("{n} 字/秒", { n: v }) : k === "radius" && v >= 30 ? T("膠囊") : k === "feather" && !v ? T("關") : v + "px";
   });
-  const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter", char: CHAR_MODES.includes(S.anim), fixed: S.widthMode === "fixed" };
+  const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter", char: CHAR_MODES.includes(S.anim), type: S.anim === "type", fixed: S.widthMode === "fixed" };
   document.querySelectorAll(".row[data-for]").forEach(r => {
     const ok = on[r.dataset.for];
     r.classList.toggle("off", !ok);
@@ -1386,7 +1377,8 @@ function makeLine(text, animate, idx) {
   d.className = animate ? "line cur enter" : "line cur static";
   setLang(d, text);
   const charMode = CHAR_MODES.includes(S.anim);
-  const sync = charMode && S.sync;
+  // 打字機換句時從第一個字快速打到最後一個：字在 tick() 裡照時間一個一個出現，游標才會跟著往右走
+  const typing = S.anim === "type" && animate;
   const r = rng(idx * 977 + 13);
   const sp = a => (r() - .5) * 2 * a;
   const k = S.tilt / 100, j = S.jump / 100;
@@ -1407,13 +1399,14 @@ function makeLine(text, animate, idx) {
       Object.assign(v, { "--cf": `"${f[0]}"`, "--cw": f[1], "--cs": .9 + r() * .28, "--cb": pp[0], "--cc": pp[1],
         "--r0": sp(16 * k) + "deg", "--y0": sp(4 * k) + "px" });
     }
-    if (charMode && !sync) { v["--d"] = animate ? i * 55 + "ms" : "0ms"; s.classList.add("on"); }
+    if (charMode && !typing) { v["--d"] = animate ? i * 55 + "ms" : "0ms"; s.classList.add("on"); }
     for (const key in v) s.style.setProperty(key, v[key]);
     d.appendChild(s);
     return s;
   });
   const caret = document.createElement("span");
   caret.className = "caret"; d.appendChild(caret);
+  if (typing) { d._t0 = performance.now(); d._step = 1000 / S.typeSpeed; }
   return d;
 }
 function buildRoll(slot) {
@@ -1546,8 +1539,8 @@ let lastNow = "", lastRemain = "";
 function fmt(s) { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 $("tEnd").textContent = fmt(DUR);
 
-// 歌詞只有每句開始的時間，逐字填色要估這句真的唱多久：中日韓一個字、英文一個音節約 0.3 秒，
-// 最長不超過到下一句的 95%。原本是平均攤到整段，所以後面有長間奏的句子會落後、句子擠在一起時會超前
+// 歌詞只有每句開始的時間，捲動模式的長句要跟著演唱進度往左捲，所以估這句真的唱多久：中日韓一個字、英文一個音節約 0.3 秒，
+// 最長不超過到下一句的 95%。平均攤到整段的話，後面有長間奏的句子會捲太慢
 let durKey = "", durVal = 1;
 function singDur(i, slot) {
   const key = i + "|" + LRC.length + "|" + slot;
@@ -1568,19 +1561,14 @@ function tick(now) {
   const i = lineAt(tl);
   if (i !== cur) showLine(i);
 
-  const start = LRC[i][0], end = i + 1 < LRC.length ? LRC[i + 1][0] : DUR, ct = LRC[i][2];
+  const start = LRC[i][0], end = i + 1 < LRC.length ? LRC[i + 1][0] : DUR;
   const p = Math.min(1, Math.max(0, (tl - start) / singDur(i, end - start)));
-  const sync = S.sync && CHAR_MODES.includes(S.anim);
-  if (S.karaoke || sync) {
-    document.querySelectorAll(".line.cur, .rl.cur").forEach(line => {
-      const chs = line._chs, n = chs.length;
-      for (let k = 0; k < n; k++) {
-        const v = ct ? (tl - ct[k]) / Math.max(.05, (k + 1 < ct.length ? ct[k + 1] : Math.min(end, ct[k] + .4)) - ct[k]) : p * n - k;
-        if (S.karaoke) chs[k].style.setProperty("--cp", Math.max(0, Math.min(1, v)));
-        if (sync && v > 0 && !chs[k].classList.contains("on")) chs[k].classList.add("on");
-      }
-    });
-  }
+  document.querySelectorAll(".line.cur").forEach(line => {
+    if (!line._t0) return;
+    const chs = line._chs, n = Math.min(chs.length, Math.floor((now - line._t0) / line._step) + 1);
+    for (let k = 0; k < n; k++) chs[k].classList.add("on");
+    if (n >= chs.length) line._t0 = 0;
+  });
   rhythm(dt, now);
   document.querySelectorAll(".rl.cur").forEach(rl => {
     rl._rin.style.transform = rl._dist ? `translateX(${(-rl._dist * Math.max(0, Math.min(1, (p - .15) / .7))).toFixed(1)}px)` : "";
@@ -1941,14 +1929,14 @@ function usePreset(id) {
 }
 
 ["font", "weight", "size", "anim", "jump", "tilt", "colorMode", "hi", "fg", "material", "bg", "alpha", "blur", "radius",
- "karaoke", "sync", "showNext", "cover", "eq", "stroke", "glow",
+ "typeSpeed", "showNext", "cover", "eq", "stroke", "glow",
  "feather", "hollow", "fxParticles", "widthMode", "width", "peek", "springBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
   const el = $(k);
   el.addEventListener("input", () => {
     S[k] = el.type === "checkbox" ? el.checked : (el.type === "range" || k === "weight") ? Number(el.value) : el.value;
     allPresetBtns().forEach(b => b.setAttribute("aria-pressed", "false"));
     apply();
-    if (["anim", "sync", "jump", "tilt", "peek"].includes(k)) showLine(cur);
+    if (["anim", "jump", "tilt", "peek"].includes(k)) showLine(cur);
   });
 });
 
@@ -2758,7 +2746,7 @@ async function fetchLyrics(info) {
 }
 function spLyrStatus() {
   $("spLyr").textContent = spOn() && spTrack ? T("現在：{s}｜歌詞：{k}", { s: `${spTrack.name} · ${spTrack.artist}`, k: T({
-    loading: "搜尋中…", word: "找到了，有逐字時間", line: "找到了，只有每句的時間（逐字填色是估的）", inst: "純音樂", none: "LRCLIB 找不到這首",
+    loading: "搜尋中…", word: "找到了，有逐字時間", line: "找到了，只有每句的時間", inst: "純音樂", none: "LRCLIB 找不到這首",
   }[spTrack.lyrics] || "搜尋中…") }) : "";
 }
 
@@ -2790,7 +2778,7 @@ $("seek").addEventListener("keydown", e => {
   const d = e.key === "ArrowRight" ? 5 : e.key === "ArrowLeft" ? -5 : 0;
   if (d) { e.preventDefault(); seekTo(t + d, true); }
 });
-// 歌詞時間微調：字填得比唱的晚就往「提早」拉
+// 歌詞時間微調：歌詞比唱的晚出現就往「提早」拉
 function renderOffset() {
   $("lyrOff").value = lyrOffset;
   const a = Math.abs(lyrOffset).toFixed(1);
@@ -2895,6 +2883,7 @@ usePreset(PRESETS.some(p => p.id === hp) ? hp : "classic");
 if (!PRESETS.some(p => p.id === hp) && savedStyle && typeof savedStyle === "object" && !Array.isArray(savedStyle)) {
   for (const k in S) delete S[k];
   Object.assign(S, BASE, PRESETS[0].s, savedStyle);
+  delete S.karaoke; delete S.sync;   // 逐字填色和「唱到才出現」已經拿掉（只有每句時間，怎麼估都會忽快忽慢）
   allPresetBtns().forEach(b => b.setAttribute("aria-pressed", PRESETS.some(p => p.id === b.dataset.id && Object.entries({ ...BASE, ...p.s }).every(([k, v]) => S[k] === v))));
   apply();
 }
