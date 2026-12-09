@@ -276,6 +276,10 @@
   .x-lyric .line { font-size: calc(var(--size) * 1.35); }
   .x-lyric .next-line { font-size: calc(var(--size) * .85); }
   .x-bar { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 11px; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .seek { flex: 1; padding: 7px 0; cursor: pointer; touch-action: none; }
+  .seek:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; border-radius: 4px; }
+  .seek .track { transition: height .15s ease; }
+  .seek:hover .track, .seek.drag .track { height: 6px; }
   .track { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 45%, transparent); overflow: hidden; }
   .track div { height: 100%; width: 100%; transform: scaleX(0); transform-origin: 0 50%; background: var(--hi); }
   .x-ctrl { display: flex; justify-content: center; gap: 22px; margin-top: 6px; }
@@ -626,7 +630,7 @@
         <div class="lyric" data-slot></div>
         <div class="next-line" data-next></div>
       </div>
-      <div class="x-bar"><span id="tNow">0:00</span><div class="track"><div id="prog"></div></div><span id="tEnd">0:00</span></div>
+      <div class="x-bar"><span id="tNow">0:00</span><div class="seek" id="seek" role="slider" tabindex="0" aria-label="播放進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="track"><div id="prog"></div></div></div><span id="tEnd">0:00</span></div>
       <div class="x-ctrl">
         <button id="bPrev" aria-label="上一句"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
         <button id="bPlay" aria-label="暫停"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
@@ -805,6 +809,9 @@
       <p class="sp-status" id="spStatus" data-dyn role="status">還沒連接，現在播的是示範歌曲。</p>
       <div class="sp-row"><label for="spClient">Client ID</label><input id="spClient" class="sp-input" autocomplete="off" spellcheck="false" placeholder="貼上 Spotify 開發者後台的 Client ID"></div>
       <div class="btns"><button class="sound-btn" id="spConnect" type="button">連接 Spotify</button><button class="sound-btn" id="spDisconnect" type="button" hidden>中斷連接</button></div>
+      <p class="note" id="spLyr" data-dyn aria-live="polite"></p>
+      <div class="row"><label for="lyrOff">歌詞時間</label><input type="range" id="lyrOff" min="-2" max="2" step="0.1"><output id="lyrOffOut" data-dyn></output></div>
+      <p class="note">字填得比唱的慢就往右拉（提早），比唱的快就往左拉（延後）。只影響 Spotify 的歌。</p>
       <details class="sp-help">
         <summary>第一次用：怎麼拿到 Client ID</summary>
         <ol data-en="&lt;li&gt;Open the &lt;a href=&quot;https://developer.spotify.com/dashboard&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Spotify developer dashboard&lt;/a&gt;, log in with your Spotify account and press &lt;b&gt;Create app&lt;/b&gt;.&lt;/li&gt;&lt;li&gt;Any name and description will do. Set &lt;b&gt;Redirect URI&lt;/b&gt; to the address below, exactly.&lt;/li&gt;&lt;li&gt;Under &lt;b&gt;Which API/SDKs are you planning to use?&lt;/b&gt; tick &lt;b&gt;Web API&lt;/b&gt;, accept the terms and save.&lt;/li&gt;&lt;li&gt;Open the app's &lt;b&gt;Settings&lt;/b&gt;, paste its &lt;b&gt;Client ID&lt;/b&gt; above and press “Connect Spotify”.&lt;/li&gt;&lt;li&gt;To share it with friends, add their Spotify email addresses under &lt;b&gt;User Management&lt;/b&gt; (5 people at most, you included).&lt;/li&gt;">
@@ -857,6 +864,12 @@
 </main>
 
 <script>
+// 存在這個瀏覽器的 localStorage；可能被停用，所以每次都包 try/catch
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("lyricIsland." + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("lyricIsland." + k, JSON.stringify(v)); } catch {} },
+};
+
 // ---------- 介面語言：中文／English ----------
 // 介面文字用中文寫在 HTML 和程式裡，英文版查這張表；{a} 這種是要代入的值
 const EN = {
@@ -958,6 +971,12 @@ Object.assign(EN, {
 });
 // 日期：中文寫成「12/10（四）」，英文寫成「Thu 12/10」
 const dateShort = d => UI_LANG === "en" ? `${WK_EN[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}` : `${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`;
+Object.assign(EN, {
+  "播放進度": "Playback position", "歌詞時間": "Lyric timing", "提早 {s} 秒": "{s} s earlier", "延後 {s} 秒": "{s} s later", "不調整": "No offset",
+  "字填得比唱的慢就往右拉（提早），比唱的快就往左拉（延後）。只影響 Spotify 的歌。": "If the fill trails the singing, slide right (earlier); if it runs ahead, slide left (later). Only affects Spotify songs.",
+  "現在：{s}｜歌詞：{k}": "Now: {s} | Lyrics: {k}", "搜尋中…": "searching…", "找到了，有逐字時間": "found, with word timing",
+  "找到了，只有每句的時間（逐字填色是估的）": "found, line timing only (the karaoke fill is estimated)", "純音樂": "instrumental", "LRCLIB 找不到這首": "LRCLIB doesn't have this song",
+});
 const WK_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let UI_LANG = (() => { try { const v = JSON.parse(localStorage.getItem("lyricIsland.lang")); if (v === "zh" || v === "en") return v; } catch {} return /^zh/i.test(navigator.language || "zh") ? "zh" : "en"; })();
 function T(zh, vars) {
@@ -1527,21 +1546,36 @@ let lastNow = "", lastRemain = "";
 function fmt(s) { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 $("tEnd").textContent = fmt(DUR);
 
+// 歌詞只有每句開始的時間，逐字填色要估這句真的唱多久：中日韓一個字、英文一個音節約 0.3 秒，
+// 最長不超過到下一句的 95%。原本是平均攤到整段，所以後面有長間奏的句子會落後、句子擠在一起時會超前
+let durKey = "", durVal = 1;
+function singDur(i, slot) {
+  const key = i + "|" + LRC.length + "|" + slot;
+  if (key === durKey) return durVal;
+  const text = LRC[i][1], cjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g;
+  const units = (text.match(cjk) || []).length + (text.replace(cjk, " ").match(/[aeiouy]+/gi) || []).length;
+  durKey = key;
+  durVal = Math.max(.5, Math.min(slot * .95, units ? units * .3 + .2 : slot * .85));
+  return durVal;
+}
+let lyrOffset = (() => { const v = +store.get("lyricOffset", 0); return isFinite(v) ? Math.max(-2, Math.min(2, v)) : 0; })();
+
 function tick(now) {
   const dt = (now - last) / 1000; last = now;
   if (idle) { rhythm(dt, now); requestAnimationFrame(tick); return; }
   if (playing) { t += dt; if (t >= DUR) t = spTrack ? DUR - .01 : t - DUR; }
-  const i = lineAt(t);
+  const tl = t + (spTrack ? lyrOffset : 0);   // Spotify 的歌可以微調歌詞時間
+  const i = lineAt(tl);
   if (i !== cur) showLine(i);
 
-  const start = LRC[i][0], end = i + 1 < LRC.length ? LRC[i + 1][0] : DUR;
-  const p = Math.min(1, (t - start) / ((end - start) * 0.85));
+  const start = LRC[i][0], end = i + 1 < LRC.length ? LRC[i + 1][0] : DUR, ct = LRC[i][2];
+  const p = Math.min(1, Math.max(0, (tl - start) / singDur(i, end - start)));
   const sync = S.sync && CHAR_MODES.includes(S.anim);
   if (S.karaoke || sync) {
     document.querySelectorAll(".line.cur, .rl.cur").forEach(line => {
       const chs = line._chs, n = chs.length;
       for (let k = 0; k < n; k++) {
-        const v = p * n - k;
+        const v = ct ? (tl - ct[k]) / Math.max(.05, (k + 1 < ct.length ? ct[k + 1] : Math.min(end, ct[k] + .4)) - ct[k]) : p * n - k;
         if (S.karaoke) chs[k].style.setProperty("--cp", Math.max(0, Math.min(1, v)));
         if (sync && v > 0 && !chs[k].classList.contains("on")) chs[k].classList.add("on");
       }
@@ -1555,7 +1589,7 @@ function tick(now) {
   const rm = "-" + fmt(DUR - t), tn = fmt(t);
   if (rm !== lastRemain) $("remain").textContent = lastRemain = rm;
   $("prog").style.transform = `scaleX(${(t / DUR).toFixed(4)})`;
-  if (tn !== lastNow) $("tNow").textContent = lastNow = tn;
+  if (tn !== lastNow) { $("tNow").textContent = lastNow = tn; $("seek").setAttribute("aria-valuenow", Math.round(t / DUR * 100)); $("seek").setAttribute("aria-valuetext", tn); }
   requestAnimationFrame(tick);
 }
 
@@ -1866,7 +1900,7 @@ $("tryOpen").addEventListener("click", () => {
 island.addEventListener("mouseenter", () => { if (!drag?.moved) setOpen(true); });
 island.addEventListener("mouseleave", () => { if (!pinned) setOpen(false); });
 island.addEventListener("click", e => {
-  if (justDragged || e.target.closest("button")) return;
+  if (justDragged || e.target.closest("button, .x-bar")) return;
   pinned = !pinned; setOpen(pinned || island.matches(":hover"));
 });
 island.addEventListener("keydown", e => {
@@ -1939,11 +1973,6 @@ document.fonts.addEventListener("loadingdone", fit);
 setInterval(() => { if (performance.now() < sizingUntil) return; fit(); autoColor(); }, 400);
 
 // ================= 新功能：沒播歌時選專輯、行程、捷徑 =================
-// 存在這個瀏覽器的 localStorage；可能被停用，所以每次都包 try/catch
-const store = {
-  get(k, d) { try { const v = localStorage.getItem("lyricIsland." + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("lyricIsland." + k, JSON.stringify(v)); } catch {} },
-};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad2 = n => String(n).padStart(2, "0");
 const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -2407,7 +2436,7 @@ $("posSel").addEventListener("change", () => { const p = POS_PRESETS[$("posSel")
 // 拖曳：按住移動超過 6px 才算拖曳（不然就是一般的點一下）；拖的時候島收合，中心跟著游標
 let drag = null, justDragged = false;
 island.addEventListener("pointerdown", e => {
-  if (e.button !== 0 || e.target.closest("button, a, input, select, textarea")) return;
+  if (e.button !== 0 || e.target.closest("button, a, input, select, textarea, .seek")) return;
   drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false };
 });
 window.addEventListener("pointermove", e => {
@@ -2461,7 +2490,7 @@ window.addEventListener("pointercancel", endDrag);
 // ---------- 連動 Spotify ----------
 // 用 Spotify 的 PKCE 登入（純前端、不需要伺服器）。每 3 秒問一次「現在在播什麼」，
 // 換歌時到 LRCLIB 抓有時間軸的歌詞，兩次詢問之間用本機時間推進，差太多再對齊。
-const SP_DEFAULT_CLIENT = "";   // 填入你的 Client ID 後，加進名單的朋友就不用自己貼
+const SP_DEFAULT_CLIENT = "d9d3c0b8b08f459d83232e2b04ee24f4";   // 加進這個 app 的 User Management 的人不用自己貼 Client ID
 const SP_SCOPES = "user-read-currently-playing user-read-playback-state user-modify-playback-state user-read-recently-played";
 const SP_TOKEN_URL = "https://accounts.spotify.com/api/token";
 const spRedirect = () => location.origin + location.pathname;
@@ -2537,7 +2566,7 @@ async function spApi(path, opt = {}) {
   const tk = await spToken();
   if (!tk) throw new Error("no-token");
   const r = await fetch("https://api.spotify.com/v1" + path, { ...opt,
-    headers: { Authorization: "Bearer " + tk, ...(opt.body ? { "Content-Type": "application/json" } : {}) } });
+    headers: { Authorization: "Bearer " + tk, ...(opt.body ? { "Content-Type": "application/json" } : {}), ...(opt.headers || {}) } });
   if (r.status === 401) { sp.exp = 0; spSave(); }
   return r;
 }
@@ -2547,7 +2576,7 @@ function spLogout(msg) {
   clearTimeout(spTimer);
   spTrack = null; spRecent = []; spUser = "";
   desk.classList.remove("has-art");
-  renderAlbums(); spRenderStatus();
+  renderAlbums(); spRenderStatus(); spLyrStatus();
   if (msg) spMsg(msg);
   playAlbum(0);
 }
@@ -2613,15 +2642,18 @@ async function spLoadTrack(item, pos) {
   const info = {
     id: item.id || item.uri, name: item.name || "", album: (item.album && item.album.name) || "", dur: (item.duration_ms || 0) / 1000,
     artist: (item.artists || []).map(a => a.name).join("、"), first: ((item.artists || [])[0] || {}).name || "",
-    art: pickImg(item.album && item.album.images), lyrics: false,
+    art: pickImg(item.album && item.album.images), lyrics: "loading", tid: item.id || "",
   };
   spTrack = info;
   // 歌詞還沒抓到前先顯示歌名
   spShowTrack(info, [[0, `${info.name} · ${info.first}`]], pos);
   artColor(info.art).then(c => { if (c && spTrack === info) { COVER_RGB = c; apply(); } });
-  const lrc = await fetchLyrics(info);
+  spLyrStatus();
+  const res = await fetchLyrics(info);
   if (spTrack !== info) return;
-  if (lrc) { info.lyrics = true; spShowTrack(info, lrc, t); }
+  info.lyrics = res ? res.kind : "none";
+  if (res) spShowTrack(info, res.lrc, t);
+  spLyrStatus();
 }
 // 從封面挑一個夠鮮豔的顏色給光和光暈用（圖片不給讀就用預設色）
 function artColor(url) {
@@ -2647,15 +2679,33 @@ function artColor(url) {
   });
 }
 
-// 歌詞：LRCLIB 先用歌名、歌手、專輯、長度精確找，找不到再搜尋，挑長度最接近的
+// 歌詞：LRCLIB 先用歌名、歌手、專輯、長度精確找，找不到再搜尋，挑長度最接近的。
+// Spotify 會依瀏覽器的語言把日文歌的歌名、歌手換成中文或英文，LRCLIB 大多存原文，所以找不到時再用日文、英文的名稱各試一次
 const lyricCache = new Map();
 function parseLRC(txt) {
   const out = [];
   for (const line of String(txt || "").split(/\r?\n/)) {
     const tags = [...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
     if (!tags.length) continue;
-    const text = line.replace(/\[[^\]]*\]/g, "").trim() || "♪";
-    for (const m of tags) out.push([+m[1] * 60 + +m[2], text]);
+    const t0 = +tags[0][1] * 60 + +tags[0][2], body = line.replace(/\[[^\]]*\]/g, "");
+    // 有逐字時間（<mm:ss.xx>）的歌詞：記下每個字開始唱的時間
+    const words = [...body.matchAll(/<(\d+):(\d+(?:\.\d+)?)>([^<]*)/g)];
+    let chars, ct = null;
+    if (words.length && tags.length === 1) {
+      const pre = [...body.slice(0, body.indexOf("<"))];
+      chars = [...pre]; ct = pre.map(() => t0);
+      words.forEach((w, wi) => {
+        const st = +w[1] * 60 + +w[2], cs = [...w[3]];
+        const nx = words[wi + 1] ? +words[wi + 1][1] * 60 + +words[wi + 1][2] : st + .3 * cs.length;
+        cs.forEach((c, ci) => { chars.push(c); ct.push(st + (nx - st) * ci / Math.max(1, cs.length)); });
+      });
+    } else chars = [...body.replace(/<[^>]*>/g, "")];
+    let x = 0, y = chars.length;
+    while (x < y && /\s/.test(chars[x])) x++;
+    while (y > x && /\s/.test(chars[y - 1])) y--;
+    const text = chars.slice(x, y).join("") || "♪";
+    if (ct) ct = text === "♪" ? null : ct.slice(x, y);
+    for (const m of tags) out.push([+m[1] * 60 + +m[2], text, ct]);
   }
   out.sort((a, b) => a[0] - b[0]);
   const res = out.filter((l, i) => !(l[1] === "♪" && i && out[i - 1][1] === "♪"));
@@ -2663,24 +2713,91 @@ function parseLRC(txt) {
   if (res[0][0] > .05) res.unshift([0, "♪"]);
   return res;
 }
+const cleanTitle = s => String(s || "")
+  .replace(/\s*[-–—]\s*(\d{4}\s*)?(remaster|live|mono|stereo|single|radio|version|edit|acoustic|instrumental).*$/i, "")
+  .replace(/\s*[（(\[][^)）\]]*(feat\.?|ft\.|with |remaster|version|ver\.|tv size|from )[^)）\]]*[)）\]]/ig, "").trim();
+const normT = s => cleanTitle(s).toLowerCase().replace(/[\s\p{P}]/gu, "");
+async function lrclib(path, params) {
+  try { const r = await fetch(`https://lrclib.net/api/${path}?` + new URLSearchParams(params)); return r.ok ? await r.json() : null; } catch { return null; }
+}
+const bestOf = (list, dur, tol = 4) => (Array.isArray(list) ? list : []).filter(x => x && (x.syncedLyrics || x.instrumental) && Math.abs((x.duration || 0) - dur) <= tol)
+  .sort((a, b) => Math.abs(a.duration - dur) - Math.abs(b.duration - dur))[0] || null;
+async function nameVariants(info) {
+  const out = [];
+  for (const lang of ["ja", "en"]) {
+    try {
+      const r = await spApi(`/tracks/${encodeURIComponent(info.tid)}`, { headers: { "Accept-Language": lang } });
+      if (!r.ok) continue;
+      const j = await r.json();
+      out.push({ name: j.name || "", artist: ((j.artists || [])[0] || {}).name || "", album: (j.album || {}).name || "" });
+    } catch {}
+  }
+  return out;
+}
 async function fetchLyrics(info) {
   if (lyricCache.has(info.id)) return lyricCache.get(info.id);
-  let lrc = null;
-  try {
-    let r = await fetch("https://lrclib.net/api/get?" + new URLSearchParams({ track_name: info.name, artist_name: info.first, album_name: info.album, duration: Math.round(info.dur) }));
-    let j = r.ok ? await r.json() : null;
-    if (!j || (!j.syncedLyrics && !j.instrumental)) {
-      r = await fetch("https://lrclib.net/api/search?" + new URLSearchParams({ track_name: info.name, artist_name: info.first }));
-      const list = r.ok ? await r.json() : [];
-      j = (Array.isArray(list) ? list : []).filter(x => x.syncedLyrics && Math.abs((x.duration || 0) - info.dur) < 8)
-        .sort((a, b) => Math.abs(a.duration - info.dur) - Math.abs(b.duration - info.dur))[0] || null;
-    }
-    if (j && j.instrumental) lrc = [[0, T("♪ 純音樂")]];
-    else if (j && j.syncedLyrics) lrc = parseLRC(j.syncedLyrics);
-  } catch {}
-  lyricCache.set(info.id, lrc);
-  return lrc;
+  const tried = new Set();
+  const tryVariant = async v => {
+    const key = v.name + "|" + v.artist;
+    if (!v.name || tried.has(key)) return null;
+    tried.add(key);
+    const x = await lrclib("get", { track_name: v.name, artist_name: v.artist, album_name: v.album, duration: Math.round(info.dur) });
+    if (x && (x.syncedLyrics || x.instrumental)) return x;
+    return bestOf(await lrclib("search", { track_name: cleanTitle(v.name), artist_name: v.artist }), info.dur)
+      || bestOf(await lrclib("search", { q: `${cleanTitle(v.name)} ${v.artist}` }), info.dur);
+  };
+  let j = await tryVariant({ name: info.name, artist: info.first, album: info.album });
+  if (!j && info.tid) for (const v of await nameVariants(info)) if ((j = await tryVariant(v))) break;
+  // 最後只用歌名找：歌名要完全一樣、長度差 2 秒內，才不會抓到別首同名的歌
+  if (!j) j = bestOf((await lrclib("search", { q: cleanTitle(info.name) }) || []).filter(x => normT(x.trackName) === normT(info.name)), info.dur, 2);
+  let res = null;
+  if (j && j.instrumental) res = { lrc: [[0, T("♪ 純音樂")]], kind: "inst" };
+  else if (j && j.syncedLyrics) { const lrc = parseLRC(j.syncedLyrics); if (lrc) res = { lrc, kind: lrc.some(l => l[2]) ? "word" : "line" }; }
+  lyricCache.set(info.id, res);
+  return res;
 }
+function spLyrStatus() {
+  $("spLyr").textContent = spOn() && spTrack ? T("現在：{s}｜歌詞：{k}", { s: `${spTrack.name} · ${spTrack.artist}`, k: T({
+    loading: "搜尋中…", word: "找到了，有逐字時間", line: "找到了，只有每句的時間（逐字填色是估的）", inst: "純音樂", none: "LRCLIB 找不到這首",
+  }[spTrack.lyrics] || "搜尋中…") }) : "";
+}
+
+// 拖進度條：放開時叫 Spotify 跳過去；剛跳完的幾秒不要被舊的進度拉回去
+let seeking = false, seekHold = 0;
+const seekFrac = e => { const r = $("seek").getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+function seekTo(sec, commit) {
+  t = Math.min(Math.max(0, sec), DUR - .05); lastStep = -1;
+  if (commit && spOn() && spTrack) spSeek(Math.round(t * 1000));
+}
+async function spSeek(ms) {
+  seekHold = performance.now() + 2500;
+  try {
+    const r = await spApi(`/me/player/seek?position_ms=${ms}`, { method: "PUT" });
+    if (r.status === 403) showNotice("Spotify", T("用這裡控制播放需要 Premium"));
+  } catch {}
+  setTimeout(spPoll, 700);
+}
+$("seek").addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  e.stopPropagation(); seeking = true; $("seek").classList.add("drag");
+  try { $("seek").setPointerCapture(e.pointerId); } catch {}
+  seekTo(seekFrac(e) * DUR);
+});
+$("seek").addEventListener("pointermove", e => { if (seeking) seekTo(seekFrac(e) * DUR); });
+$("seek").addEventListener("pointerup", e => { if (!seeking) return; seeking = false; $("seek").classList.remove("drag"); seekTo(seekFrac(e) * DUR, true); });
+$("seek").addEventListener("pointercancel", () => { seeking = false; $("seek").classList.remove("drag"); });
+$("seek").addEventListener("keydown", e => {
+  const d = e.key === "ArrowRight" ? 5 : e.key === "ArrowLeft" ? -5 : 0;
+  if (d) { e.preventDefault(); seekTo(t + d, true); }
+});
+// 歌詞時間微調：字填得比唱的晚就往「提早」拉
+function renderOffset() {
+  $("lyrOff").value = lyrOffset;
+  const a = Math.abs(lyrOffset).toFixed(1);
+  $("lyrOffOut").textContent = lyrOffset > 0 ? T("提早 {s} 秒", { s: a }) : lyrOffset < 0 ? T("延後 {s} 秒", { s: a }) : T("不調整");
+}
+$("lyrOff").addEventListener("input", () => { lyrOffset = +$("lyrOff").value; store.set("lyricOffset", lyrOffset); renderOffset(); });
+renderOffset();
 
 // 每 3 秒問一次現在在播什麼；分頁在背景時改成 15 秒；快播完時提早問，換歌比較即時
 async function spPoll() {
@@ -2702,7 +2819,7 @@ function spApply(j, lat = 0) {
   const item = j && j.item;
   if (!item || j.currently_playing_type !== "track") {
     // 沒在播、或在播廣告／Podcast：顯示沒播歌的樣子
-    spTrack = null; playing = false;
+    spTrack = null; playing = false; spLyrStatus();
     if (!idle) stopPlayback();
     return;
   }
@@ -2718,7 +2835,7 @@ function spApply(j, lat = 0) {
     spTrack = null;   // 重新畫一次歌詞
   }
   if (!spTrack || spTrack.id !== (item.id || item.uri)) spLoadTrack(item, pos);
-  else if (Math.abs(t - pos) > .4) t = Math.min(pos, DUR - .01);
+  else if (!seeking && performance.now() > seekHold && Math.abs(t - pos) > .4) t = Math.min(pos, DUR - .01);
   setPlayIcon();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && spOn()) spPoll(); });
@@ -2748,7 +2865,7 @@ function applyUILang() {
   $("stopNow").textContent = T(idle ? "開始播放" : "停止播放");
   $("copy").textContent = T("複製設定");
   setPlayIcon(); apply();
-  renderCal(); renderLinks(); renderLinkEditor(); renderAlbums(); spRenderStatus();
+  renderCal(); renderLinks(); renderLinkEditor(); renderAlbums(); spRenderStatus(); spLyrStatus(); renderOffset();
   if (idle) renderIdle();
   fit();
 }
