@@ -167,11 +167,14 @@
   .layer { position: absolute; inset: 0; transition: opacity .3s ease, filter .3s ease; }
 
   /* ---------- 節奏效果（數值由 JS 每一格畫面寫進 --kick、--bass、--amt） ---------- */
+  /* 島內呼吸光：兩團封面色的柔光在島裡慢慢飄，亮度跟著音樂的整體能量慢慢起伏，不會每一拍閃一下 */
   .island .ambient {
-    position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-    background: radial-gradient(55% 130% at var(--ambX, 50%) 125%, rgba(var(--glowRGB), .9) 0%, transparent 70%);
+    position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .6s ease;
+    background:
+      radial-gradient(48% 120% at var(--ambX, 30%) var(--ambY, 70%), rgba(var(--ambA1, 111,163,192), .9), transparent 72%),
+      radial-gradient(44% 110% at var(--ambX2, 72%) var(--ambY2, 35%), rgba(var(--ambA2, 111,163,192), .75), transparent 72%);
   }
-  .fx-ambient .ambient { opacity: calc(.05 + var(--bass, 0) * .42 * var(--amt, 0)); }
+  .fx-ambient .ambient { opacity: var(--ambO, .2); transition: none; }
   .island .spec { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
   .fx-spectrum .spec { display: block; }
   .fx-hop .lyric { transform: translateY(calc(var(--hop, 0) * -1px)); }
@@ -1054,7 +1057,10 @@ function autoColor() {
   if (S.glow && S.anim !== "roll") fx.push(`drop-shadow(0 0 6px ${darkText ? "rgba(255,255,255,.5)" : rgba(hex2rgb(hi), .4)})`);
   island.style.setProperty("--fx", fx.length ? fx.join(" ") : "drop-shadow(0 0 0 transparent)");
 
-  auto = { hi, fg, tintA };
+  // 頻譜條跟著文字顏色走：島後面亮（深色字）就用深色條，島後面暗就用淺色條，不會白底白條看不到
+  const hiDark = lum(hex2rgb(/^#[0-9a-f]{6}$/i.test(hi) ? hi : "#ffffff")) < .35;
+  const specRGB = S.glowColor === "cover" ? hsl2rgb(rgb2hsl(COVER_RGB)[0], .55, hiDark ? .3 : .74) : hex2rgb(/^#[0-9a-f]{6}$/i.test(hi) ? hi : "#ffffff");
+  auto = { hi, fg, tintA, spec: rgba(specRGB, hiDark ? .3 : .24) };
   const mode = { mono: "黑白", analog: "同色系", custom: "自己選的顏色" }[S.colorMode];
   const boosted = Math.round(tintA * 100) > S.alpha ? `，底色自動加到 ${Math.round(tintA * 100)}%` : "";
   $("readout").innerHTML = `島後面的顏色 <i style="background:${rgb2hex(avg)}"></i>亮度 ${Math.round(lum(avg) * 100)}%，`
@@ -1092,6 +1098,10 @@ function apply() {
   island.classList.toggle("beat-eq", anyBeat());
   const cov = hsl2rgb(rgb2hsl(COVER_RGB)[0], .45, .72);
   desk.style.setProperty("--glowRGB", (S.glowColor === "cover" ? cov : [255, 255, 255]).map(Math.round).join(","));
+  // 呼吸光一律用封面的顏色：一團原色、一團色相偏一點，白光在黑底上看起來像起霧
+  const hue = rgb2hsl(COVER_RGB)[0];
+  desk.style.setProperty("--ambA1", hsl2rgb(hue, .6, .55).map(Math.round).join(","));
+  desk.style.setProperty("--ambA2", hsl2rgb(hue + 38, .55, .5).map(Math.round).join(","));
   if (!S.fxPulse) island.style.scale = "";
   if (!S.fxRim) island.style.setProperty("--rimSh", "0 0 0 transparent");
   island.style.setProperty("--featherSh", "0 0 0 transparent");
@@ -1334,6 +1344,7 @@ const anyBeat = () => S.fxPulse || S.fxRim || S.fxRipple || S.fxSpectrum || S.fx
 const R = { kick: 0, snare: 0, hat: 0, bass: 0 };
 const NB = 28, barH = new Array(NB).fill(0);
 const bump = { x: 0, v: 0 };
+let ambE = 0;
 let beatOn = true;
 let lastStep = -1, fake = null;
 
@@ -1392,7 +1403,16 @@ function rhythm(dt, now) {
   st2.setProperty("--bass", R.bass.toFixed(3));
   st2.setProperty("--amt", amt);
   st2.setProperty("--gk", anyBeat() ? (R.kick * amt).toFixed(3) : 0);
-  st2.setProperty("--ambX", (50 + 28 * Math.sin(now / 2300)).toFixed(1) + "%");
+  if (S.fxAmbient) {
+    // 亮度慢慢跟上音樂能量（約 1.5 秒），再疊一個 4～5 秒的呼吸；兩團光沿著很慢的軌跡飄
+    ambE += (R.bass - ambE) * Math.min(1, dt / 1.5);
+    const ph = now / 1000;
+    st2.setProperty("--ambX", (30 + 18 * Math.sin(ph * .31)).toFixed(1) + "%");
+    st2.setProperty("--ambY", (65 + 25 * Math.sin(ph * .23 + 1)).toFixed(1) + "%");
+    st2.setProperty("--ambX2", (70 + 18 * Math.sin(ph * .27 + 2)).toFixed(1) + "%");
+    st2.setProperty("--ambY2", (40 + 25 * Math.sin(ph * .19 + 3)).toFixed(1) + "%");
+    st2.setProperty("--ambO", (.18 + (.22 * ambE + .07 * (1 + Math.sin(ph * 1.35))) * (.4 + .6 * amt)).toFixed(3));
+  }
   if (S.fxPulse) st2.scale = (1 + bump.x * amt).toFixed(4);
   st2.setProperty("--hop", (S.fxHop ? bump.x * 110 * amt : 0).toFixed(2));
   if (S.fxRim) {
@@ -1422,7 +1442,7 @@ function drawSpec() {
   const g = c.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   const pad = Math.min(H / 2, 18), gap = 3, bw = (W - pad * 2 - gap * (NB - 1)) / NB;
-  g.fillStyle = `rgba(${desk.style.getPropertyValue("--glowRGB")},.2)`;
+  g.fillStyle = auto.spec || "rgba(255,255,255,.22)";
   for (let b = 0; b < NB; b++) {
     const h = Math.max(2, barH[b] * H * .78);
     g.beginPath(); g.roundRect(pad + b * (bw + gap), H - h, bw, h + 4, Math.min(3, bw / 2)); g.fill();
