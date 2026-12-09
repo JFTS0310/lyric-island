@@ -63,10 +63,13 @@
     --blur: 16px;
     --radius: 999px;
     --fx: drop-shadow(0 0 0 transparent);
-    position: absolute; top: 12px; left: 50%; z-index: 2;
-    transform: translateX(-50%);
+    /* 位置用錨點表示（見 applyPos）：靠左時錨在島的左邊、置中錨在中間、靠右錨在右邊；
+       在上半部錨在上緣往下長，在下半部錨在下緣往上長 */
+    position: absolute; top: var(--ay, 12px); left: var(--ax, 50%); z-index: 2;
+    transform: translate(var(--tx, -50%), var(--ty, 0%));
     width: 280px; height: 38px;
-    transform-origin: 50% 0;
+    transform-origin: var(--oxp, 50%) var(--oyp, 0%);
+    touch-action: none; -webkit-user-select: none; user-select: none;
     background: var(--tint);
     border-radius: min(var(--radius), 30px);
     color: var(--hi);
@@ -90,7 +93,7 @@
   /* 漸進式模糊：三層由外到內、越靠近島越模糊越暗，每層用柔邊圓角遮罩淡出，看不到邊界 */
   .halo { position: absolute; inset: 0; pointer-events: none; display: none; z-index: 1; }
   .halo.on { display: block; }
-  .halo i { position: absolute; left: 50%; display: block; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+  .halo i { position: absolute; display: block; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
   #fxc { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 
   /* 上深下玻璃：上半部幾乎不透明的黑，往下漸漸變成透出桌布的玻璃，下緣有一道反光 */
@@ -166,7 +169,7 @@
   /* ---------- 節奏效果（數值由 JS 每一格畫面寫進 --kick、--bass、--amt） ---------- */
   .island .ambient {
     position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-    background: radial-gradient(55% 130% at var(--ax, 50%) 125%, rgba(var(--glowRGB), .9) 0%, transparent 70%);
+    background: radial-gradient(55% 130% at var(--ambX, 50%) 125%, rgba(var(--glowRGB), .9) 0%, transparent 70%);
   }
   .fx-ambient .ambient { opacity: calc(.05 + var(--bass, 0) * .42 * var(--amt, 0)); }
   .island .spec { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
@@ -174,9 +177,9 @@
   .fx-hop .lyric { transform: translateY(calc(var(--hop, 0) * -1px)); }
   .beat-eq .eq i { animation: none; transform: scaleY(var(--h, .2)); }
   .ripple {
-    position: absolute; z-index: 1; top: 12px; left: 50%; pointer-events: none;
+    position: absolute; z-index: 1; pointer-events: none;
     border: 1.5px solid rgba(var(--glowRGB), .75);
-    transform: translateX(-50%); box-shadow: 0 0 8px rgba(var(--glowRGB), .3);
+    box-shadow: 0 0 8px rgba(var(--glowRGB), .3);
   }
   @keyframes ripple {
     from { opacity: var(--ro, .7); transform: translateX(-50%) scale(1); }
@@ -186,13 +189,14 @@
   .island .compact { display: flex; align-items: center; gap: 10px; padding: 0 14px;
     transition: opacity .3s ease .14s, transform var(--dW, .5s) var(--eW, ease) .06s; }
   .island .expanded {
-    inset: 0 auto auto 50%; width: var(--openW, 100%); height: var(--openH, 100%); translate: -50% 0; transform-origin: 50% 0;
+    inset: auto; left: var(--oxp, 50%); top: var(--oyp, 0%); width: var(--openW, 100%); height: var(--openH, 100%);
+    translate: var(--tx, -50%) var(--ty, 0%); transform-origin: var(--oxp, 50%) var(--oyp, 0%);
     overflow: hidden; border-radius: inherit; padding: 16px 20px 14px;
     opacity: 0; transform: scale(.94); pointer-events: none;
     transition: opacity .14s ease, transform .22s ease;
   }
   .island .expanded > * { transition: opacity .1s ease, transform .18s ease; }
-  .island:not(.open) .expanded > * { opacity: 0; transform: translateY(-6px); }
+  .island:not(.open) .expanded > * { opacity: 0; transform: translateY(calc(var(--dirY, 1) * -6px)); }
   .x-lyric { --n: 1; } .x-bar { --n: 2; } .x-ctrl { --n: 3; }
   [data-anim="scatter"]:not(.open) .expanded { visibility: hidden; }
   .island.open .compact { opacity: 0; transform: scale(.96); pointer-events: none;
@@ -297,7 +301,7 @@
   [data-anim="bounce"].island.kick:not(.open) { animation: kick .5s cubic-bezier(.34,1.7,.5,1); }
   @keyframes popIn { from { transform: scale(.6); opacity: 0; } }
   @keyframes popOut { to { transform: scale(.9); opacity: 0; } }
-  @keyframes kick { 30% { transform: translateX(-50%) scale(1.06, .92); } }
+  @keyframes kick { 30% { transform: translate(var(--tx, -50%), var(--ty, 0%)) scale(1.06, .92); } }
 
   [data-anim="none"] .line.leave { display: none; }
 
@@ -482,14 +486,23 @@
 
   /* ---------- 左右兩顆小圓：行程、捷徑 ---------- */
   .sat {
-    position: absolute; top: 12px; z-index: 2; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+    position: absolute; z-index: 2; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+    /* 跟著島的錨點走；--sk、--so 由 applyPos 依島靠左、置中、靠右排好 */
+    left: calc(var(--ax, 50%) + var(--txn, -.5) * var(--iw, 280px) + var(--sk, 0) * var(--iw, 280px) + var(--so, 0px));
+    top: calc(var(--ay, 12px) + var(--tyn, 0) * 38px);
     display: grid; place-items: center; color: var(--satHi, #fff); background: var(--satTint, rgba(0,0,0,.3));
     backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1px rgba(255,255,255,.35), 0 6px 18px rgba(0,0,0,.2);
-    transition: left var(--dW, .5s) var(--eW, ease), opacity .2s ease, transform .25s cubic-bezier(.3,1.4,.5,1);
+    transition: left var(--dW, .5s) var(--eW, ease), top var(--dH, .5s) var(--eH, ease), opacity .2s ease, transform .25s cubic-bezier(.3,1.4,.5,1);
   }
-  .sat-r { left: min(calc(100% - 46px), calc(50% + var(--iw, 280px) / 2 + 8px)); }
-  .sat-l { left: max(8px, calc(50% - var(--iw, 280px) / 2 - 46px)); }
+  .desk.dragging .island { cursor: grabbing; }
+  .desk.dragging .sat { transition: opacity .2s ease, transform .25s ease; }
+  /* 島在下半部時：桌面拉高一點讓島有空間往上展開，換桌布的按鈕移到上面 */
+  .desk.isl-bottom { height: clamp(340px, 50vh, 420px); }
+  .desk.isl-bottom .wallbar { bottom: auto; top: 12px; }
+  .desk.isl-bottom .desk-hint { bottom: auto; top: 58px; }
+  .pos-row { display: grid; grid-template-columns: 6.5em 1fr; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+  .pos-row label { color: var(--muted); }
   .sat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .sat:hover { transform: scale(1.08); }
   .sat:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -508,7 +521,7 @@
     padding: 14px 14px 12px; border-radius: 22px; color: #f2f3f6; font-size: 14px; line-height: 1.5;
     background: rgba(24, 26, 32, .84); backdrop-filter: blur(26px) saturate(1.3); -webkit-backdrop-filter: blur(26px) saturate(1.3);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 20px 50px rgba(0,0,0,.35);
-    transform-origin: var(--ox, 50%) 0; opacity: 0; transform: translateY(-10px) scale(.94); visibility: hidden; pointer-events: none;
+    transform-origin: var(--ox, 50%) var(--oy, 0); opacity: 0; transform: translateY(-10px) scale(.94); visibility: hidden; pointer-events: none;
     transition: opacity .16s ease, transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s linear .3s;
   }
   .panel.on { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity .16s ease, transform .3s cubic-bezier(.2,.9,.3,1); }
@@ -618,7 +631,7 @@
   <button class="sat sat-r" id="satLinks" type="button" aria-label="捷徑選單" aria-expanded="false" aria-controls="pnLinks">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.6"/><rect x="14" y="4" width="6" height="6" rx="1.6"/><rect x="4" y="14" width="6" height="6" rx="1.6"/><rect x="14" y="14" width="6" height="6" rx="1.6"/></svg>
   </button>
-  <p class="desk-hint">滑鼠移到島上會展開；按 ■ 停止可以看沒播歌的樣子</p>
+  <p class="desk-hint">滑鼠移到島上會展開，按住可以拖到別的位置；按 ■ 停止可以看沒播歌的樣子</p>
   <div class="wallbar" id="wallbar" role="group" aria-label="測試桌布"></div>
 </section>
 
@@ -627,7 +640,7 @@
   <div class="lk-grid" id="lkGrid"></div>
 </div>
 <div class="panel" id="pnCal" role="dialog" aria-label="行程">
-  <div class="pn-head"><b>行程</b><span id="calToday"></span><button class="pn-btn" type="button" data-goto="calSettings">讓 Claude 幫你排</button></div>
+  <div class="pn-head"><b>行程</b><span id="calToday"></span><button class="pn-btn" type="button" data-goto="calSettings">設定</button></div>
   <form class="cal-add" id="calQuick"><input id="calInput" autocomplete="off" aria-label="新增行程" placeholder="例如：明天 14:00 電子學考試"><button>加入</button></form>
   <p class="cal-parse" id="calParse" aria-live="polite"></p>
   <div id="calList"></div>
@@ -764,6 +777,14 @@
       <label class="check"><input type="checkbox" id="modLinks"> 右邊的捷徑選單</label>
       <p class="note">播歌時展開島按 ■，或按下面的按鈕，就能看到沒播歌時的樣子。</p>
       <button class="sound-btn" id="stopNow" type="button">停止播放</button>
+      <h3 style="margin-top:10px">島的位置</h3>
+      <div class="pos-row"><label for="posSel">位置</label>
+        <select id="posSel">
+          <option value="tc">上方置中</option><option value="tl">左上角</option><option value="tr">右上角</option>
+          <option value="bc">下方置中（工作列上面）</option><option value="bl">左下角</option><option value="br">右下角</option>
+          <option value="custom" disabled>自己拖的位置</option>
+        </select></div>
+      <p class="note">也可以直接按住島拖到任何地方，放開時靠近邊緣或正中間會自動吸過去。島在左邊時往右長、在右邊時往左長、在下半部時往上展開，兩顆小圓也會跟著排到有空間的那一邊。</p>
     </div>
     <div class="group" id="linkSettings">
       <h3>捷徑選單</h3>
@@ -771,14 +792,8 @@
       <div class="btns"><button class="sound-btn" id="lkAdd" type="button">新增一個</button><button class="sound-btn" id="lkReset" type="button">恢復預設</button></div>
       <p class="note">程式也可以放：網址填 spotify: 、vscode: 、ms-word: 這類開頭，電腦有裝那個程式才打得開。</p>
     </div>
-    <div class="group wide" id="calSettings">
-      <h3>行程 × Claude</h3>
-      <p class="note">1. 按「複製給 Claude 的說明」，貼到 Claude，在最後面寫下你要做的事。<br>2. 把 Claude 的回覆整段貼到下面，按「匯入」。想請 Claude 重新排，先按「複製目前的行程」一起貼給它，匯入時勾「取代現有的行程」。</p>
-      <div class="btns"><button class="sound-btn" id="copyPrompt" type="button">複製給 Claude 的說明</button><button class="sound-btn" id="copyEvents" type="button">複製目前的行程</button></div>
-      <textarea id="calPaste" rows="5" aria-label="貼上 Claude 的回覆" placeholder="把 Claude 的回覆整段貼在這裡"></textarea>
-      <label class="check" style="margin-top:8px"><input type="checkbox" id="calReplace"> 匯入時取代現有的行程</label>
-      <div class="btns"><button class="sound-btn" id="calImport" type="button">匯入</button><span class="note" id="calMsg" role="status"></span></div>
-      <h3 style="margin-top:6px">提醒</h3>
+    <div class="group" id="calSettings">
+      <h3>行程</h3>
       <label class="check"><input type="checkbox" id="calRemind"> 時間到時島會跳出來提醒</label>
       <label class="check"><input type="checkbox" id="calEarly"> 提前 10 分鐘也提醒</label>
       <div class="btns"><button class="sound-btn" id="testNotice" type="button">試一次提醒</button><button class="sound-btn" id="calClear" type="button">清空所有行程</button></div>
@@ -1377,7 +1392,7 @@ function rhythm(dt, now) {
   st2.setProperty("--bass", R.bass.toFixed(3));
   st2.setProperty("--amt", amt);
   st2.setProperty("--gk", anyBeat() ? (R.kick * amt).toFixed(3) : 0);
-  st2.setProperty("--ax", (50 + 28 * Math.sin(now / 2300)).toFixed(1) + "%");
+  st2.setProperty("--ambX", (50 + 28 * Math.sin(now / 2300)).toFixed(1) + "%");
   if (S.fxPulse) st2.scale = (1 + bump.x * amt).toFixed(4);
   st2.setProperty("--hop", (S.fxHop ? bump.x * 110 * amt : 0).toFixed(2));
   if (S.fxRim) {
@@ -1430,7 +1445,7 @@ function haloMask(w, h, r, e) {
 }
 function syncHalo() {
   const F = S.feather, W = island.offsetWidth, H = island.offsetHeight, sc = island.style.scale || 1;
-  const sig = [W, H, sc, F, haloKey, performance.now() > sizingUntil].join();
+  const sig = [W, H, sc, F, haloKey, performance.now() > sizingUntil, island.offsetLeft, island.offsetTop, POS.h, POS.v].join();
   if (sig === haloSig) return;
   haloSig = sig;
   const r = Math.min(parseFloat(getComputedStyle(island).borderTopLeftRadius) || 0, H / 2);
@@ -1440,8 +1455,10 @@ function syncHalo() {
   if (redo) haloKey = key;
   [...$("halo").children].forEach((el, i) => {
     const L = HALO[i], e = Math.max(2, F * L.ext), w = W + e * 2, h = H + e * 2, st = el.style;
-    st.width = w + "px"; st.height = h + "px"; st.top = (12 - e) + "px";
-    st.transform = `translateX(-50%) scale(${sc})`; st.transformOrigin = `50% ${e}px`;
+    const fx = { l: 0, c: .5, r: 1 }[POS.h], fy = POS.v === "t" ? 0 : 1;
+    st.width = w + "px"; st.height = h + "px";
+    st.left = island.offsetLeft - fx * W - e + "px"; st.top = island.offsetTop - fy * H - e + "px";
+    st.transform = `scale(${sc})`; st.transformOrigin = `${fx * W + e}px ${fy * H + e}px`;
     if (redo) {
       const m = haloMask(Math.round(w), Math.round(h), r, e);
       st.webkitMaskImage = m; st.maskImage = m;
@@ -1478,7 +1495,8 @@ function spawnParticles(n, power) {
   for (let i = 0; i < n && parts.length < 400; i++) {
     let p = edgePoint(Math.random() * P, x0, y0, W, H, r);
     // 島的上面就是螢幕頂端，往上的點大多改成從其他地方噴
-    for (let k = 0; k < 3 && p[3] < -.5 && Math.random() < .75; k++) p = edgePoint(Math.random() * P, x0, y0, W, H, r);
+    const edge = POS.v === "t" ? 1 : -1;
+    for (let k = 0; k < 3 && p[3] * edge < -.5 && Math.random() < .75; k++) p = edgePoint(Math.random() * P, x0, y0, W, H, r);
     const [x, y, nx, ny] = p;
     const tj = (Math.random() - .5) * 46;
     const sp = (35 + Math.random() * 85) * power;
@@ -1512,13 +1530,14 @@ function stepParticles(dt) {
 function spawnRipple(e) {
   const r = document.createElement("div");
   r.className = "ripple";
-  const W = island.offsetWidth, H = island.offsetHeight, rad = Math.min(parseFloat(getComputedStyle(island).borderTopLeftRadius) || 0, H / 2);
+  const ir = island.getBoundingClientRect(), dr = desk.getBoundingClientRect(), x = ir.left - dr.left, y = ir.top - dr.top;
+  const W = ir.width, H = ir.height, rad = Math.min(parseFloat(getComputedStyle(island).borderTopLeftRadius) || 0, H / 2);
   const amt = S.beatAmt / 100, d = 10 + 16 * e * amt, o = .2 + .5 * e * amt;
   // 四邊往外擴一樣的距離、線條粗細不變，不會像直接放大那樣上下被拉成橢圓
   desk.appendChild(r);
   r.animate([
-    { width: W + "px", height: H + "px", top: "12px", borderRadius: rad + "px", opacity: o },
-    { width: W + 2 * d + "px", height: H + 2 * d + "px", top: 12 - d + "px", borderRadius: rad + d + "px", opacity: 0 },
+    { left: x + "px", top: y + "px", width: W + "px", height: H + "px", borderRadius: rad + "px", opacity: o },
+    { left: x - d + "px", top: y - d + "px", width: W + 2 * d + "px", height: H + 2 * d + "px", borderRadius: rad + d + "px", opacity: 0 },
   ], { duration: 800, easing: "cubic-bezier(.15, .7, .3, 1)", fill: "forwards" });
   setTimeout(() => r.remove(), 950);
 }
@@ -1598,10 +1617,10 @@ $("tryOpen").addEventListener("click", () => {
     tryTimer = setTimeout(() => { if (!pinned && !island.matches(":hover")) setOpen(false); }, 1600);
   }, wasOpen ? 700 : 0);
 });
-island.addEventListener("mouseenter", () => setOpen(true));
+island.addEventListener("mouseenter", () => { if (!drag?.moved) setOpen(true); });
 island.addEventListener("mouseleave", () => { if (!pinned) setOpen(false); });
 island.addEventListener("click", e => {
-  if (e.target.closest("button")) return;
+  if (justDragged || e.target.closest("button")) return;
   pinned = !pinned; setOpen(pinned || island.matches(":hover"));
 });
 island.addEventListener("keydown", e => {
@@ -1664,7 +1683,7 @@ function setWall(id) {
 $("copy").addEventListener("click", () => {
   navigator.clipboard.writeText(JSON.stringify(S, null, 2)).then(() => { $("copy").textContent = "已複製"; setTimeout(() => $("copy").textContent = "複製設定", 1500); });
 });
-window.addEventListener("resize", () => { drawWall(); fit(); });
+window.addEventListener("resize", () => { applyPos(); drawWall(); fit(); });
 document.fonts.addEventListener("loadingdone", fit);
 // 島會伸縮，背後的顏色也會跟著變，所以定時重新取樣（正式程式會改成擷取螢幕畫面）
 setInterval(() => { if (performance.now() < sizingUntil) return; fit(); autoColor(); }, 400);
@@ -1867,55 +1886,42 @@ $("calQuick").addEventListener("submit", e => {
   saveEvents();
 });
 
-// Claude 的「端口」：照固定格式回一段 JSON，貼回來就匯入
-function promptText() {
-  const d = new Date();
-  return `請幫我把下面要做的事整理成行程。今天是 ${ymd(d)}（星期${WK[d.getDay()]}）。
-只輸出一個 JSON 陣列，不要加其他說明。每一筆的格式：
-{"date": "YYYY-MM-DD", "time": "HH:MM", "title": "要做的事（20 字以內）", "note": "補充，可省略"}
-沒有固定時間的事，time 填 ""。比較大的事可以拆成好幾筆，分散到不同天，不要排在已經過去的日期。
-
-我要做的事：
-`;
-}
-function parseImport(text) {
-  let items = null;
-  const a = text.indexOf("["), b = text.lastIndexOf("]");
-  if (a >= 0 && b > a) { try { items = JSON.parse(text.slice(a, b + 1)); } catch { items = null; } }
-  if (!Array.isArray(items)) {
-    // 不是 JSON 的話，逐行當成「明天 14:00 某某事」來讀，只收有日期或時間的行
-    items = text.split(/\n+/).map(l => l.replace(/^\s*(?:[-*•]|\d+[.)、])\s+/, ""))
-      .filter(l => /\d|今天|明天|後天|週|周|星期|禮拜/.test(l)).map(parseQuick).filter(Boolean);
-  }
-  return items.filter(x => x && typeof x === "object" && String(x.title || "").trim()).map(x => ({
+// 給 Claude Code 的匯入口（畫面上沒有按鈕）：開啟 #add=<資料> 或 #replace=<資料> 的連結就會匯入。
+// 資料是 JSON 陣列 [{"date":"YYYY-MM-DD","time":"HH:MM","title":"…","note":"…"}]，用 base64url 或 URL 編碼。
+// 產生連結：node scripts/island-link.mjs events.json，說明在 CLAUDE.md
+function parseImport(items) {
+  return (Array.isArray(items) ? items : []).filter(x => x && typeof x === "object" && String(x.title || "").trim()).map(x => ({
     id: uid(), date: validDate(x.date) || todayStr(), time: validTime(x.time), title: String(x.title).trim().slice(0, 60),
-    note: x.note ? String(x.note).trim().slice(0, 120) : "", done: false,
+    note: x.note ? String(x.note).trim().slice(0, 120) : "", done: !!x.done,
   }));
 }
-async function copyText(btn, text) {
-  const old = btn.textContent;
-  try { await navigator.clipboard.writeText(text); btn.textContent = "已複製"; }
-  catch { $("calPaste").value = text; $("calPaste").select(); $("calMsg").textContent = "瀏覽器不讓我複製，內容放在上面的框框裡，請自己複製。"; }
-  setTimeout(() => { btn.textContent = old; }, 1500);
+function decodePayload(raw) {
+  const tries = [
+    () => decodeURIComponent(raw),
+    () => {
+      const b = raw.replace(/-/g, "+").replace(/_/g, "/"), bin = atob(b + "===".slice((b.length + 3) % 4));
+      return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+    },
+  ];
+  for (const f of tries) { try { const v = JSON.parse(f()); if (Array.isArray(v)) return v; } catch {} }
+  return null;
 }
-$("copyPrompt").addEventListener("click", e => copyText(e.currentTarget, promptText()));
-$("copyEvents").addEventListener("click", e => {
-  const td = todayStr();
-  const list = events.filter(x => x.date >= td || !x.done).sort(sortEv)
-    .map(({ date, time, title, note, done }) => ({ date, time, title, ...(note ? { note } : {}), ...(done ? { done } : {}) }));
-  copyText(e.currentTarget, "這是我目前的行程：\n" + JSON.stringify(list, null, 1));
-});
-$("calImport").addEventListener("click", () => {
-  const items = parseImport($("calPaste").value);
-  if (!items.length) { $("calMsg").textContent = "找不到可以匯入的行程，確認貼上的內容裡有 [ ] 包起來的那段。"; return; }
-  if ($("calReplace").checked) events = [];
+function importFromHash() {
+  const m = location.hash.match(/^#(add|replace)=(.+)$/);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  const list = decodePayload(m[2]);
+  if (!list) { showNotice("行程", "連結裡的行程讀不出來"); return; }
+  const items = parseImport(list);
+  if (m[1] === "replace") events = [];
   const key = x => x.date + x.time + x.title, have = new Set(events.map(key));
   const fresh = items.filter(x => !have.has(key(x)));
   events.push(...fresh);
   saveEvents();
-  $("calPaste").value = "";
-  $("calMsg").textContent = `加入了 ${fresh.length} 筆${items.length > fresh.length ? `，${items.length - fresh.length} 筆重複的略過` : ""}。按左邊的小圓可以看。`;
-});
+  showNotice("行程", m[1] === "replace" ? `換成新的 ${fresh.length} 筆` : `加入了 ${fresh.length} 筆`);
+}
+window.addEventListener("hashchange", importFromHash);
+setTimeout(importFromHash, 700);
 let clearArm = 0;
 $("calClear").addEventListener("click", () => {
   const b = $("calClear");
@@ -2023,10 +2029,16 @@ function togglePanel(pid, sat) {
   const pn = $(pid), wasOn = pn.classList.contains("on");
   closePanels();
   if (wasOn) return;
-  const r = sat.getBoundingClientRect(), W = Math.min(360, window.innerWidth - 16);
+  const r = sat.getBoundingClientRect(), W = Math.min(360, window.innerWidth - 16), vh = window.innerHeight;
   const left = Math.max(8, Math.min(window.innerWidth - W - 8, r.left + r.width / 2 - W / 2));
-  pn.style.left = left + "px"; pn.style.top = r.bottom + 10 + "px";
+  // 島在下半部、或下面空間不夠時，面板往上開
+  const below = vh - r.bottom - 18, above = r.top - 18, up = POS.v === "b" || (below < 260 && above > below);
+  pn.style.left = left + "px";
+  pn.style.top = up ? "auto" : r.bottom + 10 + "px";
+  pn.style.bottom = up ? vh - r.top + 10 + "px" : "auto";
+  pn.style.maxHeight = Math.min(540, up ? above : below) + "px";
   pn.style.setProperty("--ox", r.left + r.width / 2 - left + "px");
+  pn.style.setProperty("--oy", up ? "100%" : "0");
   pn.classList.add("on"); sat.setAttribute("aria-expanded", "true");
 }
 $("satLinks").addEventListener("click", () => togglePanel("pnLinks", $("satLinks")));
@@ -2048,9 +2060,120 @@ function applyMods() {
   if (!M.modCal || !M.modLinks) closePanels();
   MOD_KEYS.forEach(k => { $(k).checked = M[k]; });
   $("calRemind").disabled = $("calEarly").disabled = !M.modCal;
+  applyPos();
   if (idle) { renderIdle(); fit(); }
 }
 MOD_KEYS.forEach(k => $(k).addEventListener("change", () => { M[k] = $(k).checked; store.set("mods", M); applyMods(); }));
+
+// ---------- 島的位置：可以拖曳，排版不假設島在正中間 ----------
+// h：l 靠左（x＝離左邊 px）、c 置中（x＝在畫面寬度的比例）、r 靠右（x＝離右邊 px）
+// v：t 上半部（y＝離上緣 px，往下展開）、b 下半部（y＝離下緣 px，往上展開）
+const TASKBAR = 44;
+const POS_PRESETS = {
+  tc: { h: "c", x: .5, v: "t", y: 12 }, tl: { h: "l", x: 12, v: "t", y: 12 }, tr: { h: "r", x: 12, v: "t", y: 12 },
+  bc: { h: "c", x: .5, v: "b", y: TASKBAR + 12 }, bl: { h: "l", x: 12, v: "b", y: TASKBAR + 12 }, br: { h: "r", x: 12, v: "b", y: TASKBAR + 12 },
+};
+let POS = (() => {
+  const p = store.get("pos", null);
+  return p && "lcr".includes(p.h) && "tb".includes(p.v) && isFinite(p.x) && isFinite(p.y) && p.h && p.v ? p : { ...POS_PRESETS.tc };
+})();
+function applyPos() {
+  const H0 = desk.clientHeight;
+  desk.classList.toggle("isl-bottom", POS.v === "b");
+  const W = desk.clientWidth, H = desk.clientHeight, half = Math.min(window.innerWidth * .9, 640) / 2;
+  let ax = POS.h === "l" ? POS.x : POS.h === "r" ? W - POS.x : POS.x * W;
+  // 置中的島展開後最寬 640，錨點離邊緣至少要留半個島的寬度；畫面太窄時就乾脆放正中間
+  if (POS.h === "c") ax = Math.min(Math.max(ax, Math.min(W / 2, half + 8)), Math.max(W / 2, W - half - 8));
+  else ax = Math.min(Math.max(ax, 8), W - 8);
+  const ay = Math.min(Math.max(POS.v === "t" ? POS.y : H - POS.y, 8), H - 8);
+  const f = { l: 0, c: -.5, r: -1 }[POS.h], g = POS.v === "t" ? 0 : -1, ds = desk.style;
+  ds.setProperty("--ax", ax + "px"); ds.setProperty("--ay", ay + "px");
+  ds.setProperty("--tx", f * 100 + "%"); ds.setProperty("--ty", g * 100 + "%");
+  ds.setProperty("--txn", f); ds.setProperty("--tyn", g);
+  ds.setProperty("--oxp", -f * 100 + "%"); ds.setProperty("--oyp", -g * 100 + "%");
+  ds.setProperty("--dirY", g ? -1 : 1);
+  // 小圓：島置中時一左一右；靠左時兩顆都排在右邊，靠右時都排在左邊
+  const vis = ["satCal", "satLinks"].filter(id => !$(id).hidden);
+  vis.forEach((id, i) => {
+    let k, o;
+    if (POS.h === "c") { const left = id === "satCal"; k = left ? 0 : 1; o = left ? -46 : 8; }
+    else if (POS.h === "l") { k = 1; o = 8 + 46 * i; }
+    else { k = 0; o = -46 * (vis.length - i); }
+    $(id).style.setProperty("--sk", k); $(id).style.setProperty("--so", o + "px");
+  });
+  document.documentElement.style.scrollPaddingTop = desk.offsetHeight + 12 + "px";
+  if (desk.clientHeight !== H0) drawWall();
+  const key = Object.keys(POS_PRESETS).find(k => { const q = POS_PRESETS[k]; return q.h === POS.h && q.v === POS.v && q.x === POS.x && q.y === POS.y; });
+  $("posSel").value = key || "custom";
+}
+// 換位置：先記下舊的位置，換好後用 translate 從舊位置滑過去（FLIP），錨點換邊也不會跳
+function movePos(np) {
+  const els = [island, $("satCal"), $("satLinks")], before = els.map(el => el.getBoundingClientRect());
+  desk.classList.add("dragging");
+  POS = np; store.set("pos", POS); applyPos();
+  els.forEach((el, i) => {
+    if (el.hidden) return;
+    const a = el.getBoundingClientRect(), dx = before[i].left - a.left, dy = before[i].top - a.top;
+    if (Math.abs(dx) + Math.abs(dy) > 1) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { duration: 420, easing: "cubic-bezier(.2, .9, .3, 1)" });
+  });
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (!drag) desk.classList.remove("dragging"); }));
+  autoColor();
+}
+$("posSel").addEventListener("change", () => { const p = POS_PRESETS[$("posSel").value]; if (p) movePos({ ...p }); });
+
+// 拖曳：按住移動超過 6px 才算拖曳（不然就是一般的點一下）；拖的時候島收合，中心跟著游標
+let drag = null, justDragged = false;
+island.addEventListener("pointerdown", e => {
+  if (e.button !== 0 || e.target.closest("button, a, input, select, textarea")) return;
+  drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false };
+});
+window.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+    drag.moved = true; pinned = false; closePanels();
+    desk.classList.add("dragging");
+    try { island.setPointerCapture(drag.id); } catch {}
+    setOpen(false);
+  }
+  e.preventDefault();
+  const dr = desk.getBoundingClientRect(), W = dr.width, H = dr.height;
+  const iw = parseFloat(getComputedStyle(desk).getPropertyValue("--iw")) || 280, ih = island.offsetHeight;
+  const cx = Math.min(Math.max(e.clientX - dr.left, iw / 2 + 8), W - iw / 2 - 8);
+  const top = Math.min(Math.max(e.clientY - dr.top - ih / 2, 8), H - ih - 8);
+  POS = { h: "c", x: cx / W, v: "t", y: top };
+  const ds = desk.style;
+  ds.setProperty("--ax", cx + "px"); ds.setProperty("--ay", top + "px");
+  ds.setProperty("--tx", "-50%"); ds.setProperty("--ty", "0%"); ds.setProperty("--txn", -.5); ds.setProperty("--tyn", 0);
+  ds.setProperty("--oxp", "50%"); ds.setProperty("--oyp", "0%"); ds.setProperty("--dirY", 1);
+  ["satCal", "satLinks"].forEach(id => { $(id).style.setProperty("--sk", id === "satCal" ? 0 : 1); $(id).style.setProperty("--so", id === "satCal" ? "-46px" : "8px"); });
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const moved = drag.moved;
+  drag = null;
+  if (!moved) return;
+  justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+  // 放開的位置決定錨點：左三分之一靠左、右三分之一靠右、中間置中；上半部往下長、下半部往上長。靠近邊緣或正中間就吸過去
+  const dr = desk.getBoundingClientRect(), W = dr.width, H = dr.height, b = island.getBoundingClientRect();
+  const L = b.left - dr.left, R = dr.right - b.right, cx = L + b.width / 2, T = b.top - dr.top, B = dr.bottom - b.bottom;
+  const SNAP = 40, np = {};
+  if (cx < W / 3) Object.assign(np, { h: "l", x: L < SNAP ? 12 : Math.round(L) });
+  else if (cx > W * 2 / 3) Object.assign(np, { h: "r", x: R < SNAP ? 12 : Math.round(R) });
+  else Object.assign(np, { h: "c", x: Math.abs(cx - W / 2) < SNAP ? .5 : cx / W });
+  if (T + b.height / 2 < H / 2) Object.assign(np, { v: "t", y: T < SNAP ? 12 : Math.round(T) });
+  else {
+    // 島在下半部時桌面會拉高，量一下拉高多少，讓島留在放開的地方
+    desk.classList.add("isl-bottom");
+    const grow = desk.clientHeight - H;
+    desk.classList.toggle("isl-bottom", POS.v === "b");
+    Object.assign(np, { v: "b", y: B < TASKBAR + SNAP ? TASKBAR + 12 : Math.max(TASKBAR + 8, Math.round(B + grow)) });
+  }
+  movePos(np);
+  desk.classList.remove("dragging");
+}
+window.addEventListener("pointerup", endDrag);
+window.addEventListener("pointercancel", endDrag);
 
 renderLinks(); renderLinkEditor(); renderCal(); applyMods();
 
