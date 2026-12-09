@@ -23,6 +23,13 @@
 
 **不要把使用者的行程寫進 repo 或 commit**，這個 repo 是公開的。
 
+## Spotify
+
+- 純前端 PKCE 登入（`spLogin()`、`spHandleCallback()`），Redirect URI 是網站網址本身（`location.origin + location.pathname`）
+- 預設 Client ID 放在 `SP_DEFAULT_CLIENT`；Spotify 開發模式一個 Client ID 最多 5 個人，擁有者要 Premium
+- `spPoll()` 每 3 秒讀 `/me/player/currently-playing`，換歌時 `fetchLyrics()` 從 LRCLIB 抓有時間軸的歌詞
+- Spotify 的 audio-features 新 app 拿不到，節奏效果還是模擬鼓點
+
 ## 程式在哪
 - 示範專輯和歌詞：`ALBUMS`
 - 行程：`events`、`parseImport()`、`importFromHash()`、提醒 `checkReminders()`

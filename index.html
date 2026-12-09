@@ -215,6 +215,7 @@
     background: conic-gradient(from 210deg at 35% 40%, var(--c1, #6fa3c0), var(--c2, #2b4a6b), var(--c3, #a9c8d8), var(--c4, #3d6b86), var(--c1, #6fa3c0));
   }
   .no-cover .compact .cover { display: none; }
+  .desk.has-art .cover { background: var(--art) center / cover no-repeat, #333; }
 
   .lyric { position: relative; flex: 1; min-width: 0; height: calc(var(--size) * 1.5); }
   .line {
@@ -569,6 +570,18 @@
   .lk-row button { border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--muted); cursor: pointer; font-size: 16px; }
   .lk-row button:hover { color: #c0392b; border-color: #c0392b; }
   .lead a { color: var(--focus); }
+  .sp-status { margin: 0 0 10px; font-size: 13px; line-height: 1.6; }
+  .sp-status.ok::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #1db954; }
+  .sp-row { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+  .sp-row label { color: var(--muted); }
+  .sp-input { width: 100%; font: 13px/1.4 ui-monospace, Consolas, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+  .sp-help { margin: 4px 0 8px; font-size: 13px; }
+  .sp-help summary { cursor: pointer; color: var(--muted); }
+  .sp-help ol { margin: 8px 0 0; padding-left: 1.4em; line-height: 1.8; }
+  .sp-help code { font-size: 12px; padding: 1px 5px; border-radius: 4px; background: #f0f1f4; overflow-wrap: anywhere; }
+  .sp-copy { font: inherit; font-size: 12px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; cursor: pointer; }
+  .sp-help a { color: var(--focus); }
+  .al i.art { background: var(--art) center / cover no-repeat, #333; }
   @media (max-width: 600px) {
     .group textarea, .lk-row input, .cal-add input { font-size: 16px; }
     .lk-row { grid-template-columns: 6em minmax(0, 1fr) 34px; }
@@ -619,7 +632,7 @@
     </div>
     <div class="layer expanded idlel" id="idleX">
       <div class="ix-head"><b>沒有在播放</b><span id="ixClock"></span></div>
-      <div class="ix-sec ix-albums" id="ixAlbums"><p class="ix-lab">選一張專輯</p><div class="al-row" id="alRow"></div></div>
+      <div class="ix-sec ix-albums" id="ixAlbums"><p class="ix-lab" id="alLab">選一張專輯</p><div class="al-row" id="alRow"></div></div>
       <div class="ix-sec ix-events" id="ixEvents"><p class="ix-lab">今天</p><div id="ixList"></div></div>
       <div class="ix-sec ix-empty" id="ixEmpty"><button class="ix-resume" id="ixResume" type="button">繼續播放</button></div>
     </div>
@@ -773,6 +786,23 @@
 
   <h2 id="features">新功能（都可以關掉）</h2>
   <div class="tune">
+    <div class="group wide" id="spSettings">
+      <h3>連動 Spotify</h3>
+      <p class="sp-status" id="spStatus" role="status">還沒連接，現在播的是示範歌曲。</p>
+      <div class="sp-row"><label for="spClient">Client ID</label><input id="spClient" class="sp-input" autocomplete="off" spellcheck="false" placeholder="貼上 Spotify 開發者後台的 Client ID"></div>
+      <div class="btns"><button class="sound-btn" id="spConnect" type="button">連接 Spotify</button><button class="sound-btn" id="spDisconnect" type="button" hidden>中斷連接</button></div>
+      <details class="sp-help">
+        <summary>第一次用：怎麼拿到 Client ID</summary>
+        <ol>
+          <li>到 <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify 開發者後台</a> 用自己的 Spotify 帳號登入，按 <b>Create app</b>。</li>
+          <li>名稱、說明隨便填；<b>Redirect URI</b> 一字不差填：<code id="spRedirect"></code> <button class="sp-copy" id="spCopyRedirect" type="button">複製</button></li>
+          <li><b>Which API/SDKs are you planning to use?</b> 勾 <b>Web API</b>，同意條款後存檔。</li>
+          <li>打開這個 app 的 <b>Settings</b>，把 <b>Client ID</b> 貼到上面，按「連接 Spotify」。</li>
+          <li>要給朋友用：在 app 的 <b>User Management</b> 加入朋友的 Spotify 帳號 email（連自己最多 5 個人）。</li>
+        </ol>
+      </details>
+      <p class="note">Spotify 規定開發中的 app 擁有者要有 Premium；暫停、切歌、選專輯這些控制也需要 Premium。歌詞來自社群整理的 LRCLIB，找不到的歌只會顯示歌名。節奏效果目前還是模擬的鼓點，沒有跟著真的歌。</p>
+    </div>
     <div class="group">
       <h3>功能開關</h3>
       <label class="check"><input type="checkbox" id="modAlbums"> 沒播歌時，展開島可以選專輯</label>
@@ -1304,7 +1334,7 @@ $("tEnd").textContent = fmt(DUR);
 function tick(now) {
   const dt = (now - last) / 1000; last = now;
   if (idle) { rhythm(dt, now); requestAnimationFrame(tick); return; }
-  if (playing) { t += dt; if (t >= DUR) t -= DUR; }
+  if (playing) { t += dt; if (t >= DUR) t = spTrack ? DUR - .01 : t - DUR; }
   const i = lineAt(t);
   if (i !== cur) showLine(i);
 
@@ -1653,9 +1683,12 @@ function setPlayIcon() {
   $("bPlay").setAttribute("aria-label", playing ? "暫停" : "播放");
   $("playIcon").innerHTML = playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
 }
-$("bPlay").addEventListener("click", () => { playing = !playing; setPlayIcon(); });
-$("bNext").addEventListener("click", () => { t = LRC[(cur + 1) % LRC.length][0] + .01; });
-$("bPrev").addEventListener("click", () => { t = LRC[Math.max(0, cur - 1)][0] + .01; });
+$("bPlay").addEventListener("click", () => {
+  playing = !playing; setPlayIcon();
+  if (spOn()) spControl(playing ? "play" : "pause");
+});
+$("bNext").addEventListener("click", () => { if (spOn()) spControl("next"); else t = LRC[(cur + 1) % LRC.length][0] + .01; });
+$("bPrev").addEventListener("click", () => { if (spOn()) spControl("prev"); else t = LRC[Math.max(0, cur - 1)][0] + .01; });
 
 const presetBox = $("presets"), presetBoxSp = $("presetsSpecial"), presetBoxBeat = $("presetsBeat"), presetBoxRoll = $("presetsRoll");
 const allPresetBtns = () => document.querySelectorAll(".preset");
@@ -1753,22 +1786,42 @@ function stopPlayback() {
   $("stopNow").textContent = "開始播放";
   renderIdle(); fit();
 }
-$("alRow").innerHTML = ALBUMS.map((A, i) => `<button class="al" type="button" data-i="${i}" aria-label="播放 ${A.title}">`
-  + `<i style="--a1:${A.cover[0]};--a2:${A.cover[1]};--a3:${A.cover[2]};--a4:${A.cover[3]}"></i><b>${A.title}</b><span>${A.artist}</span></button>`).join("");
-$("alRow").addEventListener("click", e => { const b = e.target.closest(".al"); if (b) playAlbum(+b.dataset.i); });
-$("bStop").addEventListener("click", stopPlayback);
-$("ixResume").addEventListener("click", () => playAlbum(albumIdx));
-$("stopNow").addEventListener("click", () => { if (idle) playAlbum(albumIdx); else stopPlayback(); });
+// 沒播歌時的專輯：連到 Spotify 時是最近聽過的專輯，沒連時是示範專輯
+function renderAlbums() {
+  const sp = spOn() && spRecent.length;
+  $("alLab").textContent = sp ? "最近聽過" : "選一張專輯";
+  $("alRow").innerHTML = sp
+    ? spRecent.map((A, i) => `<button class="al" type="button" data-s="${i}" aria-label="播放 ${esc(A.title)}">`
+      + `<i class="art" style="--art:url('${cssUrl(A.art)}')"></i><b>${esc(A.title)}</b><span>${esc(A.artist)}</span></button>`).join("")
+    : ALBUMS.map((A, i) => `<button class="al" type="button" data-i="${i}" aria-label="播放 ${A.title}">`
+      + `<i style="--a1:${A.cover[0]};--a2:${A.cover[1]};--a3:${A.cover[2]};--a4:${A.cover[3]}"></i><b>${A.title}</b><span>${A.artist}</span></button>`).join("");
+}
+$("alRow").addEventListener("click", e => {
+  const b = e.target.closest(".al");
+  if (!b) return;
+  if (b.dataset.s != null) spPlayAlbum(spRecent[+b.dataset.s]); else playAlbum(+b.dataset.i);
+});
+function stopButton() {
+  if (spOn()) { spStopped = true; spControl("pause"); }
+  stopPlayback();
+}
+function resumeButton() {
+  if (spOn()) { spStopped = false; spControl("play"); } else playAlbum(albumIdx);
+}
+$("bStop").addEventListener("click", stopButton);
+$("ixResume").addEventListener("click", resumeButton);
+$("stopNow").addEventListener("click", () => { if (idle) resumeButton(); else stopButton(); });
 
 function renderIdle() {
   const now = new Date(), nx = M.modCal ? nextToday() : null;
   $("icText").textContent = nx ? nx.title : "沒有在播放";
   $("icTime").textContent = nx ? (nx.time || "今天") : hm(now);
   $("ixClock").textContent = `${now.getMonth() + 1}/${now.getDate()}（${WK[now.getDay()]}）${hm(now)}`;
-  $("ixAlbums").hidden = !M.modAlbums;
+  // 連到 Spotify 但還沒有最近聽過的專輯時，改成一顆「繼續播放」
+  $("ixAlbums").hidden = !M.modAlbums || (spOn() && !spRecent.length);
   $("ixEvents").hidden = !M.modCal;
-  $("ixEmpty").hidden = M.modAlbums;
-  $("ixResume").textContent = `繼續播放「${ALBUMS[albumIdx].title}」`;
+  $("ixEmpty").hidden = !$("ixAlbums").hidden;
+  $("ixResume").textContent = spOn() ? "在 Spotify 繼續播放" : `繼續播放「${ALBUMS[albumIdx].title}」`;
   if (M.modCal) {
     const list = todayEvents().filter(e => !e.done).slice(0, 3);
     $("ixList").innerHTML = list.length
@@ -2195,7 +2248,293 @@ function endDrag(e) {
 window.addEventListener("pointerup", endDrag);
 window.addEventListener("pointercancel", endDrag);
 
-renderLinks(); renderLinkEditor(); renderCal(); applyMods();
+// ---------- 連動 Spotify ----------
+// 用 Spotify 的 PKCE 登入（純前端、不需要伺服器）。每 3 秒問一次「現在在播什麼」，
+// 換歌時到 LRCLIB 抓有時間軸的歌詞，兩次詢問之間用本機時間推進，差太多再對齊。
+const SP_DEFAULT_CLIENT = "";   // 填入你的 Client ID 後，加進名單的朋友就不用自己貼
+const SP_SCOPES = "user-read-currently-playing user-read-playback-state user-modify-playback-state user-read-recently-played";
+const SP_TOKEN_URL = "https://accounts.spotify.com/api/token";
+const spRedirect = () => location.origin + location.pathname;
+let sp = store.get("spotify", {}) || {};
+let spTrack = null, spRecent = [], spStopped = false, spPausedSince = 0, spTimer = 0, spRefreshing = null, spUser = "";
+const spSave = () => store.set("spotify", sp);
+const spOn = () => !!(sp && sp.access);
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const cssUrl = u => /^https:\/\/[\w.-]+\//.test(u || "") ? String(u).replace(/['"\\()\s]/g, "") : "";
+const spMsg = (text, ok) => { $("spStatus").textContent = text; $("spStatus").classList.toggle("ok", !!ok); };
+
+function spRenderStatus() {
+  $("spClient").value = sp.clientId || SP_DEFAULT_CLIENT;
+  $("spDisconnect").hidden = !spOn();
+  $("spConnect").textContent = spOn() ? "重新連接" : "連接 Spotify";
+  $("spRedirect").textContent = spRedirect();
+  if (spOn()) spMsg(`已連接${spUser ? "：" + spUser : ""}。島上顯示的是你 Spotify 正在播的歌。`, true);
+  else spMsg("還沒連接，現在播的是示範歌曲。");
+}
+async function spLogin() {
+  const cid = $("spClient").value.trim() || SP_DEFAULT_CLIENT;
+  if (!/^[0-9a-f]{32}$/i.test(cid)) { spMsg("Client ID 應該是 32 個英文字母和數字，再確認一下有沒有貼完整。"); return; }
+  if (!window.isSecureContext || !crypto.subtle) { spMsg("這個網址不能登入 Spotify，請用 https 開的網站（GitHub Pages）。"); return; }
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
+  try { sessionStorage.setItem("lyricIsland.pkce", JSON.stringify({ verifier, state, cid })); } catch { spMsg("瀏覽器不讓網站暫存資料，沒辦法登入。"); return; }
+  sp.clientId = cid; spSave();
+  location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    response_type: "code", client_id: cid, scope: SP_SCOPES, redirect_uri: spRedirect(),
+    code_challenge_method: "S256", code_challenge: challenge, state,
+  });
+}
+// Spotify 登入完會帶著 ?code=… 回到這頁
+async function spHandleCallback() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("code") && !q.has("error")) return;
+  let pk = null;
+  try { pk = JSON.parse(sessionStorage.getItem("lyricIsland.pkce")); sessionStorage.removeItem("lyricIsland.pkce"); } catch {}
+  history.replaceState(null, "", location.pathname + location.hash);
+  if (q.get("error") || !pk || q.get("state") !== pk.state) {
+    spMsg(q.get("error") === "access_denied" ? "你在 Spotify 按了取消，沒有連接。" : "連接失敗，請再按一次「連接 Spotify」。");
+    return;
+  }
+  try {
+    const r = await fetch(SP_TOKEN_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: spRedirect(), client_id: pk.cid, code_verifier: pk.verifier }) });
+    if (!r.ok) { spMsg(`連接失敗（${r.status}）。確認後台的 Redirect URI 和下面寫的一字不差。`); return; }
+    spSetToken(await r.json(), pk.cid);
+  } catch { spMsg("連不到 Spotify，檢查一下網路再試一次。"); }
+}
+function spSetToken(j, cid) {
+  sp = { clientId: cid || sp.clientId, access: j.access_token, refresh: j.refresh_token || sp.refresh, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000 };
+  spSave();
+}
+async function spToken() {
+  if (!spOn()) return null;
+  if (Date.now() < sp.exp) return sp.access;
+  if (!sp.refresh) { spLogout("登入過期了，請重新連接。"); return null; }
+  // 好幾個請求同時發現過期時，只換一次新的
+  spRefreshing ||= (async () => {
+    try {
+      const r = await fetch(SP_TOKEN_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: sp.refresh, client_id: sp.clientId }) });
+      if (r.ok) spSetToken(await r.json());
+      else if (r.status === 400 || r.status === 401) spLogout("登入過期了，請重新連接。");
+    } catch {}
+  })().finally(() => { spRefreshing = null; });
+  await spRefreshing;
+  return spOn() && Date.now() < sp.exp ? sp.access : null;
+}
+async function spApi(path, opt = {}) {
+  const tk = await spToken();
+  if (!tk) throw new Error("no-token");
+  const r = await fetch("https://api.spotify.com/v1" + path, { ...opt,
+    headers: { Authorization: "Bearer " + tk, ...(opt.body ? { "Content-Type": "application/json" } : {}) } });
+  if (r.status === 401) { sp.exp = 0; spSave(); }
+  return r;
+}
+function spLogout(msg) {
+  sp = { clientId: sp.clientId };
+  spSave();
+  clearTimeout(spTimer);
+  spTrack = null; spRecent = []; spUser = "";
+  desk.classList.remove("has-art");
+  renderAlbums(); spRenderStatus();
+  if (msg) spMsg(msg);
+  playAlbum(0);
+}
+
+async function spControl(cmd) {
+  const [method, path] = { play: ["PUT", "/me/player/play"], pause: ["PUT", "/me/player/pause"], next: ["POST", "/me/player/next"], prev: ["POST", "/me/player/previous"] }[cmd];
+  try {
+    const r = await spApi(path, { method });
+    if (r.status === 403) showNotice("Spotify", "用這裡控制播放需要 Premium");
+    else if (r.status === 404) showNotice("Spotify", "找不到播放中的裝置，先在 Spotify 播一下");
+  } catch {}
+  setTimeout(spPoll, 450);
+}
+async function spPlayAlbum(a) {
+  if (!a) return;
+  try {
+    const r = await spApi("/me/player/play", { method: "PUT", body: JSON.stringify({ context_uri: a.uri }) });
+    if (r.status === 404) {
+      // 沒有開著的 Spotify：直接叫電腦上的 Spotify 打開這張專輯
+      showNotice("Spotify", "幫你在 Spotify 打開這張專輯，按播放就會接上");
+      const l = document.createElement("a"); l.href = a.uri; l.click();
+    } else if (r.status === 403) showNotice("Spotify", "用這裡選專輯播放需要 Premium");
+    else { spStopped = false; setTimeout(spPoll, 600); }
+  } catch {}
+}
+
+const pickImg = (imgs, want = 300) => {
+  const l = (imgs || []).filter(i => i && i.url).sort((a, b) => (a.width || 0) - (b.width || 0));
+  return (l.find(i => (i.width || 0) >= want) || l[l.length - 1] || {}).url || "";
+};
+async function spLoadRecent() {
+  try {
+    const r = await spApi("/me/player/recently-played?limit=40");
+    if (!r.ok) return;
+    const seen = new Set();
+    spRecent = [];
+    for (const it of (await r.json()).items || []) {
+      const a = it.track && it.track.album;
+      if (!a || !a.uri || seen.has(a.uri)) continue;
+      seen.add(a.uri);
+      spRecent.push({ uri: a.uri, title: a.name || "", artist: (a.artists || []).map(x => x.name).join("、"), art: pickImg(a.images, 64) });
+      if (spRecent.length >= 4) break;
+    }
+    renderAlbums();
+    if (idle) { renderIdle(); fit(); }
+  } catch {}
+}
+
+// 換歌
+function spShowTrack(info, lines, pos) {
+  LRC = lines; DUR = info.dur; t = Math.min(pos, DUR - .01); cur = -1; lastRoll = -1; lastStep = -1;
+  document.querySelectorAll("[data-slot]").forEach(sl => sl.replaceChildren());
+  document.querySelectorAll("[data-next]").forEach(n => { n.textContent = ""; });
+  document.querySelectorAll("[data-title]").forEach(b => { b.textContent = info.name; });
+  $("xArtist").textContent = `${info.artist} · ${info.album}`;
+  $("tEnd").textContent = fmt(DUR);
+  const u = cssUrl(info.art);
+  desk.classList.toggle("has-art", !!u);
+  if (u) desk.style.setProperty("--art", `url('${u}')`);
+}
+async function spLoadTrack(item, pos) {
+  const info = {
+    id: item.id || item.uri, name: item.name || "", album: (item.album && item.album.name) || "", dur: (item.duration_ms || 0) / 1000,
+    artist: (item.artists || []).map(a => a.name).join("、"), first: ((item.artists || [])[0] || {}).name || "",
+    art: pickImg(item.album && item.album.images), lyrics: false,
+  };
+  spTrack = info;
+  // 歌詞還沒抓到前先顯示歌名
+  spShowTrack(info, [[0, `${info.name} · ${info.first}`]], pos);
+  artColor(info.art).then(c => { if (c && spTrack === info) { COVER_RGB = c; apply(); } });
+  const lrc = await fetchLyrics(info);
+  if (spTrack !== info) return;
+  if (lrc) { info.lyrics = true; spShowTrack(info, lrc, t); }
+}
+// 從封面挑一個夠鮮豔的顏色給光和光暈用（圖片不給讀就用預設色）
+function artColor(url) {
+  return new Promise(res => {
+    if (!cssUrl(url)) return res(null);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas"); c.width = c.height = 12;
+        const g = c.getContext("2d"); g.drawImage(img, 0, 0, 12, 12);
+        const d = g.getImageData(0, 0, 12, 12).data;
+        let best = null, bs = -1;
+        for (let i = 0; i < d.length; i += 4) {
+          const rgb = [d[i], d[i + 1], d[i + 2]], [, s, l] = rgb2hsl(rgb), score = s * (1 - Math.abs(l - .55) * 1.6);
+          if (score > bs) { bs = score; best = rgb; }
+        }
+        res(best);
+      } catch { res(null); }
+    };
+    img.onerror = () => res(null);
+    img.src = url;
+  });
+}
+
+// 歌詞：LRCLIB 先用歌名、歌手、專輯、長度精確找，找不到再搜尋，挑長度最接近的
+const lyricCache = new Map();
+function parseLRC(txt) {
+  const out = [];
+  for (const line of String(txt || "").split(/\r?\n/)) {
+    const tags = [...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+    if (!tags.length) continue;
+    const text = line.replace(/\[[^\]]*\]/g, "").trim() || "♪";
+    for (const m of tags) out.push([+m[1] * 60 + +m[2], text]);
+  }
+  out.sort((a, b) => a[0] - b[0]);
+  const res = out.filter((l, i) => !(l[1] === "♪" && i && out[i - 1][1] === "♪"));
+  if (!res.length) return null;
+  if (res[0][0] > .05) res.unshift([0, "♪"]);
+  return res;
+}
+async function fetchLyrics(info) {
+  if (lyricCache.has(info.id)) return lyricCache.get(info.id);
+  let lrc = null;
+  try {
+    let r = await fetch("https://lrclib.net/api/get?" + new URLSearchParams({ track_name: info.name, artist_name: info.first, album_name: info.album, duration: Math.round(info.dur) }));
+    let j = r.ok ? await r.json() : null;
+    if (!j || (!j.syncedLyrics && !j.instrumental)) {
+      r = await fetch("https://lrclib.net/api/search?" + new URLSearchParams({ track_name: info.name, artist_name: info.first }));
+      const list = r.ok ? await r.json() : [];
+      j = (Array.isArray(list) ? list : []).filter(x => x.syncedLyrics && Math.abs((x.duration || 0) - info.dur) < 8)
+        .sort((a, b) => Math.abs(a.duration - info.dur) - Math.abs(b.duration - info.dur))[0] || null;
+    }
+    if (j && j.instrumental) lrc = [[0, "♪ 純音樂"]];
+    else if (j && j.syncedLyrics) lrc = parseLRC(j.syncedLyrics);
+  } catch {}
+  lyricCache.set(info.id, lrc);
+  return lrc;
+}
+
+// 每 3 秒問一次現在在播什麼；分頁在背景時改成 15 秒；快播完時提早問，換歌比較即時
+async function spPoll() {
+  clearTimeout(spTimer);
+  if (!spOn()) return;
+  let delay = document.hidden ? 15000 : 3000;
+  try {
+    const t0 = performance.now();
+    const r = await spApi("/me/player/currently-playing");
+    if (r.status === 204) spApply(null);
+    else if (r.ok) spApply(await r.json(), (performance.now() - t0) / 2000);
+    else if (r.status === 429) delay = 20000;
+    else if (r.status === 403) { spMsg("Spotify 拒絕了這個帳號：確認帳號有加進 app 的 User Management，而且 app 擁有者有 Premium。"); delay = 30000; }
+  } catch (e) { if (e.message === "no-token") return; delay = 8000; }
+  if (spTrack && playing && !idle) delay = Math.min(delay, Math.max(600, (DUR - t) * 1000 + 300));
+  spTimer = setTimeout(spPoll, delay);
+}
+function spApply(j, lat = 0) {
+  const item = j && j.item;
+  if (!item || j.currently_playing_type !== "track") {
+    // 沒在播、或在播廣告／Podcast：顯示沒播歌的樣子
+    spTrack = null; playing = false;
+    if (!idle) stopPlayback();
+    return;
+  }
+  const pos = (j.progress_ms || 0) / 1000 + (j.is_playing ? lat : 0);
+  const sameTrack = spTrack && spTrack.id === (item.id || item.uri);
+  playing = !!j.is_playing;
+  if (playing) { spPausedSince = 0; spStopped = false; } else spPausedSince ||= Date.now();
+  // 暫停超過一分鐘、或按了 ■，就換成沒播歌的樣子；一開始播又回來
+  const wantIdle = !playing && (spStopped || Date.now() - spPausedSince > 60000);
+  if (wantIdle) { if (!idle) stopPlayback(); if (!sameTrack) spTrack = null; return; }
+  if (idle) {
+    idle = false; island.classList.remove("idle"); $("stopNow").textContent = "停止播放";
+    spTrack = null;   // 重新畫一次歌詞
+  }
+  if (!spTrack || spTrack.id !== (item.id || item.uri)) spLoadTrack(item, pos);
+  else if (Math.abs(t - pos) > .4) t = Math.min(pos, DUR - .01);
+  setPlayIcon();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && spOn()) spPoll(); });
+
+$("spConnect").addEventListener("click", spLogin);
+$("spDisconnect").addEventListener("click", () => spLogout("已中斷連接，換回示範歌曲。"));
+$("spCopyRedirect").addEventListener("click", async e => {
+  const b = e.currentTarget;
+  try { await navigator.clipboard.writeText(spRedirect()); b.textContent = "已複製"; } catch { b.textContent = "請手動選取"; }
+  setTimeout(() => { b.textContent = "複製"; }, 1500);
+});
+async function spInit() {
+  await spHandleCallback();
+  spRenderStatus();
+  if (!spOn()) return;
+  stopPlayback();   // 等 Spotify 回報之前先顯示沒播歌，不要先播示範歌
+  spPoll();
+  spLoadRecent();
+  try {
+    const r = await spApi("/me");
+    if (r.ok) { spUser = (await r.json()).display_name || ""; spRenderStatus(); }
+    else if (r.status === 403) spMsg("Spotify 拒絕了這個帳號：確認帳號有加進 app 的 User Management，而且 app 擁有者有 Premium。");
+  } catch {}
+}
+
+renderLinks(); renderLinkEditor(); renderCal(); renderAlbums(); applyMods();
+spInit();
 
 // 截圖用網址參數：#樣式[-open]、?t=秒、still、freeze=毫秒、font=字體、wp=桌布
 const qs = new URLSearchParams(location.search);
