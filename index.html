@@ -2382,7 +2382,8 @@ function fit() {
   const live = island.querySelector(".compact .line.cur"), cl = island.querySelector(".compact .lyric");
   let w = meas.offsetWidth;
   // offsetWidth 不受 transform 影響，飛行中的字不會把島撐大；字已經縮過時換回原本大小的寬度
-  if (live) w = Math.max(w, live._chs.reduce((a, c) => a + c.offsetWidth + (S.anim === "collage" ? 2 : 0), 0) / (cl._fs || 1));
+  // 用小數的實際寬度：offsetWidth 每個字四捨五入，長句加總誤差大，縮放比例會在兩個值之間來回跳（字一直變大變小）
+  if (live) w = Math.max(w, live._chs.reduce((a, c) => a + c.getBoundingClientRect().width / (parseFloat(getComputedStyle(c).scale) || 1) + (S.anim === "collage" ? 2 : 0), 0) / (cl._fs || 1));
   const mainNat = w;
   if (S.showNext) {
     const nx = LRC[(cur + 1) % LRC.length][1];
@@ -2449,8 +2450,10 @@ function fit() {
     const sideW = tier === "l" ? (island.querySelector(".compact .side")?.offsetWidth || 0) + 10 : 0;
     const avail = Math.min(fixed ? S.width : w0, maxW) - chrome0 - (S.cover && tier !== "s" ? cv + 10 : 0) - sideW;
     const floor = Math.max(.6, Math.min(1, 11 / S.size));
-    const fs = roll || mainNat <= avail ? 1 : Math.max(floor, (avail - 2) / mainNat);
-    cl._fs = fs; cl.style.setProperty("--fs", fs.toFixed(3));
+    let fs = roll || mainNat <= avail ? 1 : Math.max(floor, (avail - 2) / mainNat);
+    // 差不到 2% 就不改，量的誤差不會讓字來回縮放
+    if (cl._fs && Math.abs(fs - cl._fs) < .02 && cl._line === cur) fs = cl._fs;
+    cl._fs = fs; cl._line = cur; cl.style.setProperty("--fs", fs.toFixed(3));
     cl._dist = 0;
     cl.classList.toggle("pan", cl._dist > 0);
   }
