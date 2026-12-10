@@ -276,7 +276,7 @@ class Api:
         if hit and (hit.get("lrc") or time.time() - hit.get("at", 0) < 7 * 86400):
             return hit if hit.get("lrc") else None
         res = None
-        for wait in (0, 4, 10):
+        for wait in (0, 5, 15, 30):   # QQ 一下查太多次會擋，通常等 5～15 秒就好
             time.sleep(wait)
             try:
                 res = qrc.find(info.get("title", ""), info.get("artist", ""), float(info.get("dur") or 0),

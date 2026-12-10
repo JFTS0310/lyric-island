@@ -30,6 +30,8 @@ class MediaWatcher:
         self._timeline = None      # (position 秒, 更新時間, 是否在播, 長度)
         self._thumbs = {}          # 歌曲 id → 封面 data URL
         self._session = None
+        self._cur_app = None       # 現在顯示的是哪個播放器（source_app_user_model_id）
+        self._cur_idle_since = 0.0 # 它從什麼時候開始沒在播
         self.loop = asyncio.new_event_loop()
         threading.Thread(target=self._run, name="media", daemon=True).start()
 
@@ -77,20 +79,37 @@ class MediaWatcher:
                 await asyncio.sleep(2)
             await asyncio.sleep(self.interval)
 
-    @staticmethod
-    def _pick(mgr):
-        # 有好幾個在播的時候：Spotify 在播優先，其次任何在播的，再來是 Spotify，最後是 Windows 認為的「目前」
+    def _pick(self, mgr):
+        """選要顯示哪個播放器。
+        平常照順序：Spotify 在播 → 任何在播的 → Spotify → Windows 認為的「目前」。
+        但已經在顯示的那個會黏住：YouTube 換影片、緩衝、廣告時會有一兩秒回報沒在播，
+        這時不要跳去別的暫停中的播放器（不然歌詞會在兩首歌之間來回換）。
+        只有別的播放器真的在播、而且現在這個已經停了 3 秒以上，才換過去。"""
         sessions = list(mgr.get_sessions())
         def playing(s):
             info = s.get_playback_info()
             return info is not None and info.playback_status == Status.PLAYING
         def spotify(s):
             return "spotify" in (s.source_app_user_model_id or "").lower()
+        cur = next((x for x in sessions if x.source_app_user_model_id == self._cur_app), None)
+        if cur is not None:
+            if playing(cur):
+                self._cur_idle_since = 0.0
+                return cur
+            now = time.monotonic()
+            self._cur_idle_since = self._cur_idle_since or now
+            others = [x for x in sessions if x is not cur and playing(x)]
+            if not others or now - self._cur_idle_since < 3:
+                return cur
+        pick = None
         for test in (lambda s: spotify(s) and playing(s), playing, spotify):
-            for s in sessions:
-                if test(s):
-                    return s
-        return mgr.get_current_session()
+            pick = next((x for x in sessions if test(x)), None)
+            if pick:
+                break
+        pick = pick or mgr.get_current_session()
+        self._cur_app = pick.source_app_user_model_id if pick else None
+        self._cur_idle_since = 0.0
+        return pick
 
     async def _poll(self, mgr):
         s = self._pick(mgr)
