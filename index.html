@@ -118,10 +118,16 @@
   .roll {
     position: absolute; left: 0; right: 0; top: calc(var(--peek, 0px) * -1); bottom: calc(var(--peek, 0px) * -1);
   }
-  .peek .roll {
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 calc(var(--peek) * 1.1), #000 calc(100% - var(--peek) * 1.1), transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0, #000 calc(var(--peek) * 1.1), #000 calc(100% - var(--peek) * 1.1), transparent 100%);
+  /* 露出前後句時最外緣淡出；左右各放寬 18px，目前這句的光暈才不會被遮罩切出一條直線 */
+  .peek .roll, .x-lyric .roll {
+    --fade: min(var(--peek, 0px) * .3, 9px);
+    left: -18px; right: -18px;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%);
   }
+  .peek .roll .rl, .x-lyric .roll .rl { left: 18px; right: 18px; }
+  /* 展開時歌詞上下就是歌名和進度條，只在自己的範圍裡淡出，不蓋過去 */
+  .x-lyric .roll { --fade: calc(var(--size) * .75); top: 0; bottom: 0; }
   .rl {
     --gap: calc(var(--size) * 1.5 * 1.08);
     position: absolute; left: 0; right: 0; top: 50%;
@@ -787,6 +793,7 @@
           <option value="fixed">固定寬度</option>
         </select><span></span></div>
       <div class="row" data-for="fixed"><label for="width">固定寬度</label><input type="range" id="width" min="200" max="640" step="10"><output for="width"></output></div>
+      <div class="row"><label for="height">島的高度</label><input type="range" id="height" min="36" max="130" step="2"><output for="height"></output></div>
       <p class="readout" id="tierInfo" data-dyn></p>
       <div class="row"><label for="springBounce">展開彈性</label><input type="range" id="springBounce" min="0" max="70"><output for="springBounce"></output></div>
       <div class="row"><label for="springDur">展開時間</label><input type="range" id="springDur" min="300" max="900" step="20"><output for="springDur"></output></div>
@@ -949,7 +956,7 @@ const EN = {
   "粗細": "Weight", "一般": "Regular", "中等": "Medium", "粗": "Bold", "特粗": "Black", "字級": "Size", "換句動畫": "Line change",
   "往上滑": "Slide up", "模糊淡入": "Blur in", "逐字浮現": "Letter by letter", "彈跳": "Bounce", "不要動畫": "None", "往上捲動（前後句淡出）": "Scroll up (neighbors fade)",
   "打字機": "Typewriter", "跳字歸位": "Hop into place", "剪報拼貼": "Ransom-note collage", "毛筆書寫": "Brush writing",
-  "島的寬度": "Island width", "跟著歌詞長度": "Fit each line", "固定寬度": "Fixed width", "展開彈性": "Expand bounce", "展開時間": "Expand time", "試一次展開": "Try expanding",
+  "島的寬度": "Island width", "跟著歌詞長度": "Fit each line", "固定寬度": "Fixed width", "島的高度": "Island height", "自動": "Auto", "展開彈性": "Expand bounce", "展開時間": "Expand time", "試一次展開": "Try expanding",
   "跳出距離": "Hop distance", "歪斜程度": "Tilt", "平滑": "Smooth", "膠囊": "Pill", "關": "Off",
   "目前版型：{t}。小於 280 是窄、280～440 是中、440 以上是寬。": "Current layout: {t}. Under 280 is narrow, 280–440 medium, over 440 wide.",
   "窄（只有歌詞，置中）": "narrow (lyrics only, centered)", "中（封面＋歌詞）": "medium (cover + lyrics)", "寬（封面＋歌詞＋歌名、剩餘時間）": "wide (cover + lyrics + title and time left)",
@@ -1107,7 +1114,7 @@ const ALBUMS = [
 
 const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass", bg: "#000000", alpha: 22, blur: 18, radius: 30,
   jump: 30, tilt: 40, typeSpeed: 15, showNext: false, cover: false, eq: false, stroke: false, glow: false,
-  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, springBounce: 0, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
+  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, springBounce: 0, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
 const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
 const PRESETS = [
   { id: "classic", name: "經典膠囊", desc: "跟著字長伸縮，換句時往上滑。",
@@ -1422,7 +1429,7 @@ function apply() {
   }
   document.querySelectorAll("output").forEach(o => {
     const k = o.htmlFor.value, v = S[k];
-    o.textContent = k === "springBounce" && !v ? T("平滑") : ["alpha", "jump", "tilt", "beatAmt", "springBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "typeSpeed" ? T("{n} 字/秒", { n: v }) : k === "radius" && v >= 30 ? T("膠囊") : k === "feather" && !v ? T("關") : v + "px";
+    o.textContent = k === "springBounce" && !v ? T("平滑") : ["alpha", "jump", "tilt", "beatAmt", "springBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "typeSpeed" ? T("{n} 字/秒", { n: v }) : k === "radius" && v >= 30 ? T("膠囊") : k === "feather" && !v ? T("關") : k === "height" && v <= 36 ? T("自動") : v + "px";
   });
   const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter", char: CHAR_MODES.includes(S.anim), type: S.anim === "type", fixed: S.widthMode === "fixed" };
   document.querySelectorAll(".row[data-for]").forEach(r => {
@@ -1503,9 +1510,9 @@ function placeRoll(box, i, jump) {
     const k = j - i, a = Math.abs(k), st = rl.style;
     st.setProperty("--k", k);
     st.setProperty("--sc", a === 0 ? 1 : a === 1 ? .9 : .84);
-    const show = S.peek || box.closest(".x-lyric");
-    st.setProperty("--op", a === 0 ? 1 : !show ? 0 : a === 1 ? .38 : a === 2 ? .12 : 0);
-    st.setProperty("--bl", (a === 0 ? 0 : a === 1 ? 1.4 : 2.6) + "px");
+    const big = box.closest(".x-lyric"), show = S.peek || big;
+    st.setProperty("--op", a === 0 ? 1 : !show ? 0 : big ? (a === 1 ? .38 : a === 2 ? .12 : 0) : a === 1 ? .6 : a === 2 ? .3 : 0);
+    st.setProperty("--bl", (a === 0 ? 0 : big ? (a === 1 ? 1.4 : 2.6) : a === 1 ? .3 : .8) + "px");
     st.setProperty("--dl", (k > 0 ? k * 70 : 0) + "ms");
     rl.classList.toggle("cur", k === 0);
   });
@@ -1568,6 +1575,13 @@ function fit() {
     meas.textContent = nx;
     w = Math.max(w, meas.offsetWidth);
   }
+  // 捲動模式露出前後句：前後句（縮成 90%）比較長時也要放得下
+  if (S.anim === "roll" && S.peek) for (const l of [LRC[cur - 1], LRC[cur + 1]]) {
+    if (!l) continue;
+    meas.style.font = `${S.weight} ${S.size}px ${fontStack(lineLang(l[1]))}`;
+    meas.textContent = l[1];
+    w = Math.max(w, meas.offsetWidth * .9);
+  }
   w += 28 + (S.cover ? 34 : 0) + (S.eq ? 28 : 0) + 6 + (S.anim === "type" ? S.size * .75 : 0);
   w = Math.max(w, 120);
   const maxW = Math.min(window.innerWidth * .9, 640);
@@ -1576,10 +1590,11 @@ function fit() {
   const tier = !fixed ? "m" : Math.min(w, maxW) < 280 ? "s" : Math.min(w, maxW) < 440 ? "m" : "l";
   ["s", "m", "l"].forEach(x => island.classList.toggle("tier-" + x, x === tier));
   const roll = S.anim === "roll";
-  const peek = roll && S.peek ? S.size * 1.5 * .42 : 0;
-  island.style.setProperty("--peek", peek + "px");
-  let h = Math.max(38, S.size * 1.5 + 14 + peek * 2);
-  if (S.showNext && !roll) h = S.size * 1.5 + S.size * .72 * 1.5 + 16;
+  // 上下露出前後句：自動高度時上下各留將近一行；自己調高度時照調的，越高露出越多
+  const lh = S.size * 1.5, pk = roll && S.peek;
+  const need = S.showNext && !roll ? lh + S.size * .72 * 1.5 : lh;
+  let h = S.height > 36 ? Math.max(S.height, need + 6) : S.showNext && !roll ? need + 16 : Math.max(38, lh + 14 + (pk ? lh * 1.8 : 0));
+  island.style.setProperty("--peek", (pk ? Math.max(0, (h - lh) / 2 - 2) : 0) + "px");
   // 展開後的尺寸一直先算好，展開內容照這個大小排版，島變大時內容不會跟著一直重排
   const ow = Math.min(Math.max(400, Math.min(w + 60, maxW)), maxW), oh = 158 + S.size * 3.3 + (roll ? S.size * 1.35 * 1.5 * 1.4 : 0);
   island.style.setProperty("--openW", ow + "px");
@@ -2036,7 +2051,7 @@ function usePreset(id) {
 
 ["font", "weight", "size", "anim", "jump", "tilt", "colorMode", "hi", "fg", "material", "bg", "alpha", "blur", "radius",
  "typeSpeed", "showNext", "cover", "eq", "stroke", "glow",
- "feather", "hollow", "fxParticles", "widthMode", "width", "peek", "springBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
+ "feather", "hollow", "fxParticles", "widthMode", "width", "height", "peek", "springBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
   const el = $(k);
   el.addEventListener("input", () => {
     S[k] = el.type === "checkbox" ? el.checked : (el.type === "range" || k === "weight") ? Number(el.value) : el.value;
