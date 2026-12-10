@@ -28,7 +28,7 @@ from PIL import Image, ImageDraw
 
 import winutil
 import wvhost
-from backdrop import Backdrop
+from backdrop import Backdrop, grab
 from media import MediaWatcher
 
 SITE = "https://jfts0310.github.io/lyric-island/"
@@ -177,6 +177,25 @@ class Api:
         self._host.call(self._cover).result(3)
         self._refresh()
         return [(x - self._area[0]) / self._win.ratio, (y - self._area[1]) / self._win.ratio]
+
+    def cursor(self):
+        """游標在視窗裡的位置（網頁像素）。兩側的歌詞不收滑鼠，網頁看不到滑鼠在哪，要靠這個讓開。"""
+        x, y = winutil.cursor()
+        return [(x - self._area[0]) / self._win.ratio, (y - self._area[1]) / self._win.ratio]
+
+    def side_lum(self, rects):
+        """兩側歌詞那兩塊（網頁像素）後面的平均亮度 0～1。毛玻璃關掉時島的視窗截得到自己的字，回 None（固定白字黑暈）。"""
+        if not cfg["glass"]:
+            return None
+        out = []
+        for r in rects:
+            x0, y0 = self._area[0] + int(r[0] * self._win.ratio), self._area[1] + int(r[1] * self._win.ratio)
+            w, h = max(1, int((r[2] - r[0]) * self._win.ratio)), max(1, int((r[3] - r[1]) * self._win.ratio))
+            img = grab(x0, y0, w, h).resize((max(1, w // 16), max(1, h // 16)))
+            px = list(img.getdata())
+            lin = lambda v: v / 3294.6 if v <= 10.0164 else ((v / 255 + .055) / 1.055) ** 2.4   # sRGB 轉線性（跟網頁的 lum 一樣）
+            out.append(sum(.2126 * lin(a) + .7152 * lin(b) + .0722 * lin(c) for a, b, c in px) / len(px))
+        return out
 
     def panel(self, seq, on):
         """小圓的面板開了或關了。開著時視窗拿得到鍵盤焦點（行程要打字）；
