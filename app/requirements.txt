@@ -1,9 +1,9 @@
-pywebview>=6
-qtpy
-PySide6
-pyaudiowpatch
+pythonnet
+pywebview>=6      # 只借用裡面附的 WebView2 DLL
 winsdk
-numpy
 pystray
 pillow
 pyinstaller
+# 節奏效果（目前關掉）才需要：
+pyaudiowpatch
+numpy

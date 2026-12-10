@@ -54,7 +54,7 @@ def grab(x, y, w, h):
 class Backdrop:
     def __init__(self):
         self.lock = threading.Condition()
-        self.target = None      # (hwnd, [x0, y0, x1, y1]（實際像素、相對視窗）, 模糊半徑（實際像素）, ratio)
+        self.target = None      # (hwnd, [x0, y0, x1, y1]（實際像素、相對視窗）, 模糊半徑（實際像素）, 飽和度, ratio)
         self.frame = None       # {"v", "url", "rect"（網頁像素、相對視窗）}；字和底色深淺由網頁從圖上島的位置取色
         self.v = 0
         self._last = None
@@ -78,8 +78,8 @@ class Backdrop:
     def _run(self):
         changed_at = 0.0
         while True:
-            # 島後面最近 3 秒有變化就每 0.05 秒截一次（跟得上），一直沒變就放慢到 0.15 秒（省電）
-            time.sleep(0.05 if time.monotonic() - changed_at < 3 else 0.15)
+            # 島後面最近 3 秒有變化就每 0.03 秒截一次（跟得上），一直沒變就放慢到 0.15 秒（省電）
+            time.sleep(0.03 if time.monotonic() - changed_at < 3 else 0.15)
             with self.lock:
                 tg = self.target
             if not tg or self.paused:
@@ -91,7 +91,7 @@ class Backdrop:
                 log.info("backdrop failed: %s", e)
                 time.sleep(1)
 
-    def _capture(self, hwnd, shape, blur_px, ratio):
+    def _capture(self, hwnd, shape, blur_px, sat, ratio):
         r = wt.RECT()
         u.GetWindowRect(wt.HWND(hwnd), ctypes.byref(r))
         # 所有螢幕合起來的範圍（島可能被拖到第二個螢幕，座標可能是負的）
@@ -110,7 +110,7 @@ class Backdrop:
             return False
         self._last = key
         out = small.filter(ImageFilter.GaussianBlur(max(1.0, blur_px / SCALE)))
-        out = ImageEnhance.Color(out).enhance(1.25)
+        out = ImageEnhance.Color(out).enhance(sat)
         buf = io.BytesIO()
         out.save(buf, "JPEG", quality=80)
         url = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()

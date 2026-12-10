@@ -16,6 +16,8 @@
   @property --hi   { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
   @property --fg   { syntax: "<color>"; inherits: true; initial-value: #999999; }
   @property --tint { syntax: "<color>"; inherits: true; initial-value: rgba(0,0,0,.2); }
+  /* 電腦版毛玻璃的圖，一秒換好幾十次：不往下繼承，換圖時裡面的字才不用跟著重算樣式 */
+  @property --bd   { syntax: "*"; inherits: false; }
 
   /* 設定面板是淺色版，強制表單元件用淺色外觀，深色模式下選單才不會變成白底白字 */
   :root, :root[data-theme] { color-scheme: light !important; }
@@ -608,21 +610,27 @@
 
   /* ---------- 電腦程式模式（?app）：只剩島，背景透明，其他都藏起來 ---------- */
   html.app, html.app body { background: transparent !important; overflow: hidden; }
-  html.app main, html.app .panel, html.app .wallbar, html.app .desk-hint, html.app #wall, html.app .sat, html.app #bStop { display: none !important; }
+  html.app main, html.app .wallbar, html.app .desk-hint, html.app #wall, html.app #bStop { display: none !important; }
+  /* 舊版程式只收得到島那一塊的滑鼠，小圓和面板就不顯示 */
+  html.app:not(.app-sats) .sat, html.app:not(.app-sats) .panel { display: none !important; }
   html.app .desk { position: fixed; inset: 0; height: auto; background: none; box-shadow: none; overflow: visible; }
   html.app .desk::after { display: none; }
-  html.app .island.app-hide { opacity: 0; pointer-events: none; }
-  /* 程式的視窗是透明的，網頁每畫一格整個視窗都要重新複製一次，很耗 CPU：
-     等化器改成程式每秒畫 12 次（appEq），不用 CSS 動畫一秒畫 60 次 */
-  html.app .eq i { animation: none; transform: scaleY(.45); }
+  html.app .island.app-hide, html.app .island.app-hide ~ .sat { opacity: 0; pointer-events: none; }
   html.app .island.app-hide * { animation-play-state: paused !important; }
-  /* 程式的毛玻璃：程式截島後面的畫面、模糊好傳過來，對齊螢幕位置鋪在底色下面 */
-  /* 程式的視窗只在島周圍一小圈收畫面，陰影縮小才不會被切出方形的邊 */
+  html.app .island, html.app .sat, html.app .panel { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  /* 視窗只在島、小圓、面板周圍一小圈收畫面，陰影縮小才不會被切出方形的邊 */
   html.app .island.glass {
     box-shadow: inset 0 0 0 1px rgba(255,255,255,var(--rim, .22)), inset 0 1px 1px rgba(255,255,255,var(--rimTop, .45)),
       inset 0 -1px 1px rgba(255,255,255,.08), var(--rimSh, 0 0 0 transparent), 0 3px 9px rgba(0,0,0,.16);
   }
   html.app .island.solid { box-shadow: var(--rimSh, 0 0 0 transparent), var(--featherSh, 0 0 0 transparent), 0 3px 9px rgba(0,0,0,.16); }
+  html.app .island.darkglass {
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 -1px 1px rgba(255,255,255,.5), inset 0 -14px 16px -14px rgba(255,255,255,.3),
+      inset 1px 0 0 rgba(255,170,170,.10), inset -1px 0 0 rgba(160,190,255,.12), var(--rimSh, 0 0 0 transparent), 0 3px 9px rgba(0,0,0,.25);
+  }
+  html.app .sat { box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1px rgba(255,255,255,.35), 0 2px 7px rgba(0,0,0,.16); }
+  html.app .sat[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px var(--satHi, #fff), 0 2px 7px rgba(0,0,0,.16); }
+  html.app .panel { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 4px 12px rgba(0,0,0,.3); background: rgba(24, 26, 32, .97); }
   /* 島後面一直在變，顏色跟得快一點 */
   html.app .island {
     transition:
@@ -631,7 +639,16 @@
       border-radius var(--dH, .4s) var(--eH, ease),
       --hi .2s ease, --fg .2s ease, --tint .2s ease;
   }
-  html.app .island.has-bd { background: linear-gradient(var(--tint), var(--tint)), var(--bd) var(--bdX, 0) var(--bdY, 0) / var(--bdW, 100%) var(--bdH, 100%) no-repeat; }
+  /* 毛玻璃：網頁看不到桌面，由程式截後面的畫面、模糊好傳過來（--bd），對齊螢幕位置墊在各材質原本的底色下面。
+     沒有毛玻璃時（關掉、或第一張圖還沒到）上深下玻璃的下半部改成不透，才不會直接看到後面的字 */
+  html.app .island.darkglass { background: linear-gradient(180deg, rgba(0,0,0,.97) 0%, rgba(0,0,0,.95) 42%, rgba(16,16,19,.93) 76%, rgba(40,40,46,.92) 100%); }
+  html.app.bd-on .island.glass, html.app.bd-on .island.darkglass, html.app.bd-on .sat, html.app.bd-on .panel {
+    background: var(--over), var(--bd) var(--bdX, 0) var(--bdY, 0) / var(--bdW, 100%) var(--bdH, 100%) no-repeat;
+  }
+  html.app .island.glass { --over: linear-gradient(var(--tint), var(--tint)), linear-gradient(var(--briL, transparent), var(--briL, transparent)); }
+  html.app .island.darkglass { --over: linear-gradient(180deg, rgba(0,0,0,.95) 0%, rgba(0,0,0,.86) 42%, rgba(10,10,12,.5) 76%, rgba(28,28,32,.24) 100%); }
+  html.app .sat { --over: linear-gradient(var(--satTint), var(--satTint)); }
+  html.app .panel { --over: linear-gradient(rgba(24, 26, 32, .84), rgba(24, 26, 32, .84)); }
 </style>
 </head>
 <body>
@@ -1315,6 +1332,7 @@ function autoColor() {
     island.style.setProperty("--rimTop", darkText ? .8 : .45);
     island.style.setProperty("--spec", darkText ? .35 : .16);
     island.style.setProperty("--bri", bri);
+    island.style.setProperty("--briL", bri < 1 ? `rgba(0,0,0,${(1 - bri).toFixed(2)})` : `rgba(255,255,255,${(bri - 1).toFixed(2)})`);
   }
   island.style.setProperty("--tint", rgba(tint, tintA));
 
@@ -1609,16 +1627,25 @@ function singDur(i, slot) {
 }
 let lyrOffset = (() => { const v = +store.get("lyricOffset", 0); return isFinite(v) ? Math.max(-2, Math.min(2, v)) : 0; })();
 
+const LEAD = { none: .2, bounce: .35, slide: .4, blur: .45, stagger: .5, type: .45, collage: .5, scatter: .6, brush: .6, roll: .5 };
+// 程式整天開著，用不到每格畫面都算的時候就放慢：藏起來時一秒看幾次；收起來、又不是逐字打或捲動的樣式時，只要趕得上換句就好
+const nextFrame = f => {
+  const ms = !APP ? 0 : island.classList.contains("app-hide") ? 150
+    : island.classList.contains("open") || S.anim === "type" || S.anim === "roll" || S.feather > 0 || anyBeat() ? 0 : 40;
+  ms ? setTimeout(() => f(performance.now()), ms) : requestAnimationFrame(f);
+};
 function tick(now) {
   const dt = (now - last) / 1000; last = now;
-  if (idle) { rhythm(dt, now); requestAnimationFrame(tick); return; }
+  if (idle) { rhythm(dt, now); nextFrame(tick); return; }
   if (playing) { t += dt; if (t >= DUR) t = spTrack ? DUR - .01 : t - DUR; }
-  const tl = t + (spTrack ? lyrOffset : 0);   // Spotify 的歌可以微調歌詞時間
+  // 歌詞的時間是開始唱的那一刻，但字要先跑完進場動畫才看得到，所以提早換句，唱到時字已經在了；逐字出現的動畫比較久，提早多一點
+  const lead = LEAD[S.anim] ?? .35;
+  const tl = t + lead + (spTrack ? lyrOffset : 0);   // 真的歌可以再微調歌詞時間
   const i = lineAt(tl);
   if (i !== cur) showLine(i);
 
   const start = LRC[i][0], end = i + 1 < LRC.length ? LRC[i + 1][0] : DUR;
-  const p = Math.min(1, Math.max(0, (tl - start) / singDur(i, end - start)));
+  const p = Math.min(1, Math.max(0, (tl - lead - start) / singDur(i, end - start)));
   document.querySelectorAll(".line.cur").forEach(line => {
     if (!line._t0) return;
     const chs = line._chs, n = Math.min(chs.length, Math.floor((now - line._t0) / line._step) + 1);
@@ -1632,10 +1659,10 @@ function tick(now) {
   // 時間文字只在秒數變的時候才改，進度條用 transform，每格畫面不用重新排版
   const rm = "-" + fmt(DUR - t), tn = fmt(t);
   if (rm !== lastRemain) $("remain").textContent = lastRemain = rm;
-  // 程式：進度條只有展開時看得到，收起來就不要每格畫面更新（透明視窗每畫一格都很耗 CPU）
+  // 程式：進度條只有展開時看得到，收起來就不用每格畫面更新
   if (!APP || island.classList.contains("open")) $("prog").style.transform = `scaleX(${(t / DUR).toFixed(4)})`;
   if (tn !== lastNow) { $("tNow").textContent = lastNow = tn; $("seek").setAttribute("aria-valuenow", Math.round(t / DUR * 100)); $("seek").setAttribute("aria-valuetext", tn); }
-  requestAnimationFrame(tick);
+  nextFrame(tick);
 }
 
 // ---------- 節奏 ----------
@@ -2047,8 +2074,17 @@ const hm = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 const todayStr = () => ymd(new Date());
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 
-const M = Object.assign({ modAlbums: true, modCal: true, modLinks: true, calRemind: true, calEarly: true }, store.get("mods", {}));
-if (APP) Object.assign(M, { modAlbums: false, modCal: false, modLinks: false });
+const M = {};
+// 電腦程式收得到小圓和面板的滑鼠（舊版只有島那一塊）
+const APP_SATS = APP && !!window.pywebview?.api?.regions;
+if (APP_SATS) document.documentElement.classList.add("app-sats");
+function loadMods() {
+  Object.assign(M, { modAlbums: true, modCal: true, modLinks: true, calRemind: true, calEarly: true }, store.get("mods", {}));
+  // 程式跟著電腦上的播放器走，不能選示範專輯
+  if (APP) M.modAlbums = false;
+  if (APP && !APP_SATS) M.modCal = M.modLinks = false;
+}
+loadMods();
 
 // ---------- 換專輯、停止播放 ----------
 let albumIdx = 0;
@@ -2101,7 +2137,8 @@ function stopButton() {
   stopPlayback();
 }
 function resumeButton() {
-  if (spOn()) { spStopped = false; spControl("play"); } else playAlbum(albumIdx);
+  if (APP) appCall("control", "play");
+  else if (spOn()) { spStopped = false; spControl("play"); } else playAlbum(albumIdx);
 }
 $("bStop").addEventListener("click", stopButton);
 $("ixResume").addEventListener("click", resumeButton);
@@ -2116,7 +2153,7 @@ function renderIdle() {
   $("ixAlbums").hidden = !M.modAlbums || (spOn() && !spRecent.length);
   $("ixEvents").hidden = !M.modCal;
   $("ixEmpty").hidden = !$("ixAlbums").hidden;
-  $("ixResume").textContent = spOn() ? T("在 Spotify 繼續播放") : T("繼續播放「{t}」", { t: ALBUMS[albumIdx].title });
+  $("ixResume").textContent = APP ? T("繼續播放") : spOn() ? T("在 Spotify 繼續播放") : T("繼續播放「{t}」", { t: ALBUMS[albumIdx].title });
   if (M.modCal) {
     const list = todayEvents().filter(e => !e.done).slice(0, 3);
     $("ixList").innerHTML = list.length
@@ -2160,15 +2197,18 @@ function fitAlt() {
 }
 
 // ---------- 行程 ----------
-let events = store.get("events", []);
-if (!Array.isArray(events)) events = [];
+let events = [];
 const validDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? v.trim() : null;
 const validTime = v => {
   const m = typeof v === "string" && v.trim().match(/^(\d{1,2}):(\d{2})$/);
   return m && +m[1] < 24 && +m[2] < 60 ? pad2(+m[1]) + ":" + m[2] : "";
 };
-events = events.filter(e => e && typeof e === "object" && validDate(e.date) && String(e.title || "").trim())
-  .map(e => ({ id: String(e.id || uid()), date: validDate(e.date), time: validTime(e.time), title: String(e.title), note: String(e.note || ""), done: !!e.done }));
+function loadEvents() {
+  const v = store.get("events", []);
+  events = (Array.isArray(v) ? v : []).filter(e => e && typeof e === "object" && validDate(e.date) && String(e.title || "").trim())
+    .map(e => ({ id: String(e.id || uid()), date: validDate(e.date), time: validTime(e.time), title: String(e.title), note: String(e.note || ""), done: !!e.done }));
+}
+loadEvents();
 const sortEv = (a, b) => (a.date + (a.time || "99:99")).localeCompare(b.date + (b.time || "99:99"));
 const todayEvents = () => { const d = todayStr(); return events.filter(e => e.date === d).sort(sortEv); };
 function nextToday() {
@@ -2320,6 +2360,7 @@ let noticeTimer = 0;
 function showNotice(when, text) {
   $("ntTime").textContent = when; $("ntText").textContent = text;
   noticeOn = true; island.classList.add("notice");
+  if (APP) appHide();
   useSpring("open"); fit();
   if (!island.classList.contains("open")) setTimeout(() => spawnRipple(.9), 260);
   clearTimeout(noticeTimer);
@@ -2358,9 +2399,12 @@ const DEFAULT_LINKS = [
   { name: "約用系統", url: "https://asst.thu.edu.tw/", color: "#8a5cd6" },
 ];
 const PALETTE = ["#2f6fdf", "#d9534f", "#1f9d6b", "#8a5cd6", "#e08a1e", "#14a3b8", "#c2417d", "#5f6b7a"];
-let links = store.get("links", null);
-if (!Array.isArray(links)) links = DEFAULT_LINKS.map(l => ({ ...l }));
-links = links.filter(l => l && typeof l === "object").map(l => ({ name: String(l.name || ""), url: String(l.url || ""), color: String(l.color || "") }));
+let links = [];
+function loadLinks() {
+  const v = store.get("links", null);
+  links = (Array.isArray(v) ? v : DEFAULT_LINKS).filter(l => l && typeof l === "object").map(l => ({ name: String(l.name || ""), url: String(l.url || ""), color: String(l.color || "") }));
+}
+loadLinks();
 // 網址沒寫開頭就當成 https；擋掉 javascript: 這類會在頁面裡執行程式的寫法
 const safeUrl = u => {
   const v = String(u || "").trim();
@@ -2405,6 +2449,7 @@ $("lkReset").addEventListener("click", () => { links = DEFAULT_LINKS.map(l => ({
 function closePanels() {
   document.querySelectorAll(".panel.on").forEach(p => p.classList.remove("on"));
   document.querySelectorAll(".sat").forEach(b => b.setAttribute("aria-expanded", "false"));
+  if (APP_SATS) queueMicrotask(appPanel);
 }
 function togglePanel(pid, sat) {
   const pn = $(pid), wasOn = pn.classList.contains("on");
@@ -2421,16 +2466,38 @@ function togglePanel(pid, sat) {
   pn.style.setProperty("--ox", r.left + r.width / 2 - left + "px");
   pn.style.setProperty("--oy", up ? "100%" : "0");
   pn.classList.add("on"); sat.setAttribute("aria-expanded", "true");
+  if (APP_SATS) queueMicrotask(appPanel);
+}
+// 告訴程式現在開著哪個面板：開著時程式讓視窗拿得到鍵盤焦點（行程要打字），使用者去點別的視窗時會回 "outside"
+let appPanelNow = null, appPanelSeq = 0;
+async function appPanel() {
+  const pn = document.querySelector(".panel.on");
+  if (pn === appPanelNow) return;
+  appKick(600);
+  appPanelNow = pn;
+  const seq = appPanelSeq = Math.max(appPanelSeq + 1, Date.now());
+  if (!pn) { appCall("panel", seq, null); return; }
+  // 行程的清單會越加越長，直接留最高的高度
+  const x = pn.offsetLeft, y = pn.offsetTop, h = pn.id === "pnCal" ? parseFloat(pn.style.maxHeight) : pn.offsetHeight;
+  if (pn.id === "pnCal") $("calInput").focus({ preventScroll: true });
+  const r = await appCall("panel", seq, [x, y, x + pn.offsetWidth, y + h]);
+  if (r === "outside" && seq === appPanelSeq) closePanels();
 }
 $("satLinks").addEventListener("click", () => togglePanel("pnLinks", $("satLinks")));
 $("satCal").addEventListener("click", () => { renderCal(); togglePanel("pnCal", $("satCal")); });
-$("lkGrid").addEventListener("click", e => { if (e.target.closest(".lk")) setTimeout(closePanels, 150); });
+$("lkGrid").addEventListener("click", e => {
+  const a = e.target.closest(".lk");
+  if (!a) return;
+  if (APP) { e.preventDefault(); appCall("open_link", a.href); }
+  setTimeout(closePanels, 150);
+});
 document.addEventListener("pointerdown", e => { if (!e.target.closest(".panel, .sat")) closePanels(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePanels(); });
 window.addEventListener("resize", closePanels);
 document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => {
+  if (APP) appCall("settings", b.dataset.goto);
   closePanels();
-  $(b.dataset.goto).scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!APP) $(b.dataset.goto).scrollIntoView({ behavior: "smooth", block: "start" });
 }));
 
 // ---------- 功能開關 ----------
@@ -2445,6 +2512,25 @@ function applyMods() {
   if (idle) { renderIdle(); fit(); }
 }
 MOD_KEYS.forEach(k => $(k).addEventListener("change", () => { M[k] = $(k).checked; store.set("mods", M); applyMods(); }));
+
+// 行程、捷徑、開關、語言在別的視窗改了（程式的島和設定視窗、或網站開了兩個分頁）就重新讀，才不會用舊的蓋掉新的
+const SYNC = {
+  events: () => { loadEvents(); renderCal(); },
+  links: () => { loadLinks(); renderLinks(); if (!$("lkEdit").contains(document.activeElement)) renderLinkEditor(); },
+  mods: () => { loadMods(); applyMods(); },
+  lang: () => { UI_LANG = store.get("lang", UI_LANG); applyUILang(); },
+};
+const syncRaw = {};
+function syncStores(first) {
+  for (const k in SYNC) {
+    const raw = localStorage.getItem("lyricIsland." + k) || "";
+    if (raw === syncRaw[k]) continue;
+    syncRaw[k] = raw;
+    if (first !== true) SYNC[k]();
+  }
+}
+syncStores(true);
+window.addEventListener("storage", () => syncStores());
 
 // ---------- 島的位置：可以拖曳，排版不假設島在正中間 ----------
 // h：l 靠左（x＝離左邊 px）、c 置中（x＝在畫面寬度的比例）、r 靠右（x＝離右邊 px）
@@ -2520,7 +2606,9 @@ window.addEventListener("pointermove", e => {
       const ow = parseFloat(island.style.getPropertyValue("--openW")) || b.width, oh = parseFloat(island.style.getPropertyValue("--openH")) || b.height;
       setOpen(false);
       const d = drag;
-      appCall("drag", [cx - ow / 2, b.top, cx + ow / 2, b.top + oh]).finally(() => { if (drag === d) drag = null; });
+      const iw = parseFloat(desk.style.getPropertyValue("--iw")) || b.width;
+      const half = Math.max(ow / 2, APP_SATS ? iw / 2 + (M.modCal || M.modLinks ? 50 : 0) : 0);
+      appCall("drag", [cx - half, b.top, cx + half, b.top + oh]).finally(() => { if (drag === d) drag = null; });
       return;
     }
     desk.classList.add("dragging");
@@ -3045,7 +3133,7 @@ async function appMedia() {
     if (!r) return;
     appCfg = r.cfg || appCfg;
     // 系統匣把毛玻璃關掉：改回深色底
-    if (appCfg.glass === false && BD.on) { BD.on = false; BD.lum = -1; island.classList.remove("has-bd"); autoColor(); }
+    if (appCfg.glass === false && BD.on) { bdOff(); autoColor(); }
     const m = r.track;
     if (!m) { spTrack = null; playing = false; if (!idle) stopPlayback(); }
     else {
@@ -3060,8 +3148,12 @@ async function appMedia() {
         setPlayIcon();
       }
     }
-    island.classList.toggle("app-hide", idle && !!appCfg.hideIdle);
+    appHide();
   } catch {} finally { appBusy.media = false; }
+}
+// 沒在播放時藏起來（系統匣可以關）；行程提醒跳出來、面板開著時還是要看得到
+function appHide() {
+  island.classList.toggle("app-hide", idle && !!appCfg.hideIdle && !noticeOn && !document.querySelector(".panel.on"));
 }
 // 設定視窗（一般網頁模式）改了樣式會存進 localStorage，島這邊每秒看一次有沒有變
 let appStyleKey = "";
@@ -3083,47 +3175,87 @@ function appSyncStyle() {
   const off = +store.get("lyricOffset", 0);
   if (isFinite(off)) lyrOffset = Math.max(-2, Math.min(2, off));
 }
-// 告訴程式島現在佔哪一塊（展開時用展開後的大小），四捨五入到 8px，島跟著節奏縮放時不用一直改
-let regKey = "";
-function appRegion() {
-  let r = null;
-  if (!island.classList.contains("app-hide")) {
-    const b = island.getBoundingClientRect();
-    let x0 = b.left, y0 = b.top, x1 = b.right, y1 = b.bottom;
-    if (island.classList.contains("open")) {
-      const ow = parseFloat(island.style.getPropertyValue("--openW")) || b.width, oh = parseFloat(island.style.getPropertyValue("--openH")) || b.height;
-      const cx = (x0 + x1) / 2;
-      x0 = Math.min(x0, cx - ow / 2); x1 = Math.max(x1, cx + ow / 2); y1 = Math.max(y1, y0 + oh);
+// 告訴程式島、小圓、面板現在各佔哪一塊，四捨五入到 8px。一次只送一個，回來了再看有沒有變，才不會先送的後到
+let regKey = "", regBusy = false;
+const bdEls = [island, $("satCal"), $("satLinks"), $("pnCal"), $("pnLinks")];
+const seenAt = new Map();   // 剛藏起來的還在淡出，多留一下
+function appShapes() {
+  if (island.classList.contains("app-hide")) return [];
+  const now = performance.now(), open = island.classList.contains("open"), out = [];
+  bdEls.forEach(el => {
+    const sat = el.classList.contains("sat"), panel = el.classList.contains("panel");
+    const on = panel ? el.classList.contains("on") : sat ? !el.hidden && !open : true;
+    if (on) seenAt.set(el, now);
+    else if (!(now - (seenAt.get(el) ?? -1e9) < 260)) return;
+    let r;
+    if (panel) r = [el.offsetLeft, el.offsetTop, el.offsetLeft + el.offsetWidth, el.offsetTop + el.offsetHeight];
+    else {
+      const b = el.getBoundingClientRect();
+      r = [b.left, b.top, b.right, b.bottom];
+      if (el === island) {
+        // 展開時直接給展開後的大小，不用跟著動畫一直改
+        const cx = (b.left + b.right) / 2, v = (o, k, d) => parseFloat(o.style.getPropertyValue(k)) || d;
+        const w = open ? v(island, "--openW", b.width) : v(desk, "--iw", b.width), h = open ? v(island, "--openH", b.height) : v(desk, "--ih", b.height);
+        r = [Math.min(r[0], cx - w / 2), r[1], Math.max(r[2], cx + w / 2), Math.max(r[3], r[1] + h)];
+      }
     }
-    const m = S.fxParticles || S.fxRipple ? 34 : S.feather > 0 ? 24 : 16;
-    const f = v => Math.floor(v / 8) * 8, c = v => Math.ceil(v / 8) * 8;
-    r = [f(Math.max(0, x0 - m)), f(Math.max(0, y0 - m)), c(x1 + m), c(y1 + m)];
+    out.push({ el, r });
+  });
+  return out;
+}
+function appRegion() {
+  const shapes = appShapes(), f = v => Math.floor(v / 8) * 8, c = v => Math.ceil(v / 8) * 8;
+  // 島的字會飛出去（跳字歸位）或有粒子、羽化時，周圍多留一點
+  const mi = S.fxParticles || S.fxRipple ? 34 : S.feather > 0 ? 24 : S.anim === "scatter" ? Math.max(16, S.jump * .36 + 8) : 16;
+  const rects = shapes.map(({ el, r }) => {
+    const m = el === island ? mi : el.classList.contains("panel") ? 16 : 10;
+    return [f(Math.max(0, r[0] - m)), f(Math.max(0, r[1] - m)), c(r[2] + m), c(r[3] + m)];
+  });
+  const key = JSON.stringify(rects);
+  if (key !== regKey && !regBusy) {
+    regKey = key; regBusy = true;
+    (APP_SATS ? appCall("regions", rects) : appCall("region", rects[0] || null, window.devicePixelRatio || 1)).finally(() => { regBusy = false; });
   }
-  const key = JSON.stringify(r);
-  if (key !== regKey) { regKey = key; appCall("region", r, window.devicePixelRatio || 1); }
-  // 毛玻璃：程式在島後面放一塊跟島一樣形狀的模糊，網頁的 backdrop-filter 看不到桌面。實色背景不用
+  // 毛玻璃要截的範圍：島展開後的大小加上小圓、面板（四捨五入到 16px），島伸縮時不用一直改。實色背景不用
   let g = null;
-  if (!island.classList.contains("app-hide") && S.material !== "solid") {
-    // 截的範圍一直取展開後的大小（四捨五入到 16px）：展開時不用等新的圖，島伸縮時也不用一直改
-    const b = island.getBoundingClientRect(), f = v => Math.floor(v / 16) * 16, c = v => Math.ceil(v / 16) * 16;
-    const ow = parseFloat(island.style.getPropertyValue("--openW")) || b.width;
-    const oh = parseFloat(island.style.getPropertyValue("--openH")) || b.height;
-    const cx = (b.left + b.right) / 2;
-    g = [f(Math.min(b.left, cx - ow / 2)), f(b.top), c(Math.max(b.right, cx + ow / 2)), c(Math.max(b.bottom, b.top + oh)), S.blur || 18];
+  if (shapes.length && S.material !== "solid") {
+    const b = shapes[0].r, cx = (b[0] + b[2]) / 2, F = v => Math.floor(v / 16) * 16, C = v => Math.ceil(v / 16) * 16;
+    const ow = parseFloat(island.style.getPropertyValue("--openW")) || b[2] - b[0], oh = parseFloat(island.style.getPropertyValue("--openH")) || b[3] - b[1];
+    const iw = parseFloat(desk.style.getPropertyValue("--iw")) || 0;
+    const half = Math.max(ow, iw + (APP_SATS && (M.modCal || M.modLinks) ? 92 : 0)) / 2;
+    g = [cx - half, b[1], cx + half, b[1] + oh];
+    const pn = shapes.find(x => x.el.classList.contains("panel"));
+    if (pn) g = [Math.min(g[0], pn.r[0]), g[1], Math.max(g[2], pn.r[2]), Math.max(g[3], pn.r[3])];
+    g = [F(g[0]), F(g[1]), C(g[2]), C(g[3]), S.blur || 18, S.material === "darkglass" ? 1.4 : 1.2];
   }
   const gk = JSON.stringify(g);
-  if (gk !== glassKey) { glassKey = gk; appCall("glass", g); if (!g) { BD.on = false; island.classList.remove("has-bd"); } }
-  // 毛玻璃的圖跟著島的位置對齊（圖是螢幕上那一塊，島在動圖不動）
-  if (BD.on) {
-    const b = island.getBoundingClientRect(), st = island.style;
-    st.setProperty("--bdX", (BD.rect[0] - b.left).toFixed(1) + "px");
-    st.setProperty("--bdY", (BD.rect[1] - b.top).toFixed(1) + "px");
-    st.setProperty("--bdW", (BD.rect[2] - BD.rect[0]).toFixed(1) + "px");
-    st.setProperty("--bdH", (BD.rect[3] - BD.rect[1]).toFixed(1) + "px");
-  }
+  if (gk !== glassKey) { glassKey = gk; appCall("glass", g); if (!g) bdOff(); }
+  // 圖是螢幕上固定的那一塊，島和小圓在動、圖不動，所以每格照現在的位置對齊
+  if (BD.on) shapes.forEach(({ el }) => {
+    const b = el.classList.contains("panel") ? { left: el.offsetLeft, top: el.offsetTop } : el.getBoundingClientRect(), R = BD.rect;
+    const k = [BD.v, (R[0] - b.left).toFixed(1), (R[1] - b.top).toFixed(1)].join();
+    if (el._bd === k) return;
+    const st = el.style;
+    if (el._bdv !== BD.v) {
+      el._bdv = BD.v;
+      st.setProperty("--bd", `url("${BD.url}")`);
+      st.setProperty("--bdW", (R[2] - R[0]).toFixed(1) + "px"); st.setProperty("--bdH", (R[3] - R[1]).toFixed(1) + "px");
+    }
+    el._bd = k;
+    st.setProperty("--bdX", (R[0] - b.left).toFixed(1) + "px"); st.setProperty("--bdY", (R[1] - b.top).toFixed(1) + "px");
+  });
+}
+let kickUntil = 0, kicking = false;
+function appKick(ms) {
+  kickUntil = Math.max(kickUntil, performance.now() + ms);
+  if (kicking) return;
+  kicking = true;
+  const run = () => { appRegion(); if (performance.now() < kickUntil) requestAnimationFrame(run); else kicking = false; };
+  requestAnimationFrame(run);
 }
 let glassKey = "";
-const BD = { on: false, v: 0, rect: [0, 0, 0, 0], img: null, at: 0, lum: -1 };
+const BD = { on: false, v: 0, url: "", rect: [0, 0, 0, 0], img: null, at: 0, lum: -1 };
+function bdOff() { BD.on = false; BD.lum = -1; document.documentElement.classList.remove("bd-on"); }
 const bdCanvas = document.createElement("canvas"), bdCtx = bdCanvas.getContext("2d", { willReadFrequently: true });
 // 島後面的顏色：只取島現在佔的那一塊（收起或展開都照實際大小）切 8 段各取平均。
 // 截的範圍比島大很多（展開大小再多一圈），整張平均會混到旁邊、下面的視窗
@@ -3142,18 +3274,6 @@ function bdBins() {
   }
   return out;
 }
-// 等化器：跟網頁版的 CSS 動畫一樣四根各自上下（.2～1、ease-in-out 來回），只是一秒畫 12 次；暫停或島藏起來就不畫
-const EQ_DUR = [.62, .91, .74, .55], EQ_DELAY = [0, -.3, -.5, -.2];
-function appEq() {
-  if (!playing || island.classList.contains("app-hide") || !S.eq) return;
-  const now = performance.now() / 1000;
-  const h = EQ_DUR.map((d, k) => {
-    const ph = ((now - EQ_DELAY[k]) / d) % 2, x = ph < 1 ? ph : 2 - ph;
-    return (.2 + .8 * (x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2)).toFixed(3);
-  });
-  island.querySelectorAll(".eq").forEach(eq => [...eq.children].forEach((b, k) => { b.style.transform = `scaleY(${h[k]})`; }));
-}
-
 // 一直跟程式要毛玻璃的圖：程式那邊有新的一截好就回，沒有就等一下才回，所以不用自己定時
 async function appBackdrop() {
   for (;;) {
@@ -3167,9 +3287,9 @@ async function appBackdrop() {
         await img.decode().catch(() => {});
         bdCanvas.width = img.naturalWidth; bdCanvas.height = img.naturalHeight;
         bdCtx.drawImage(img, 0, 0);
-        Object.assign(BD, { on: true, v: r.v, rect: r.rect, img, at: performance.now() });
-        island.style.setProperty("--bd", `url("${r.url}")`);
-        island.classList.add("has-bd");
+        Object.assign(BD, { on: true, v: r.v, url: r.url, rect: r.rect, img, at: performance.now() });
+        appRegion();   // 先把圖放上去再換成毛玻璃的樣式
+        document.documentElement.classList.add("bd-on");
         // 島後面明暗變了才重算字和底色
         const bins = bdBins(), L = bins.reduce((a, b) => a + lum(b), 0) / bins.length;
         if (Math.abs(L - BD.lum) > .03) { BD.lum = L; autoColor(); }
@@ -3185,10 +3305,11 @@ function appInit() {
     appMedia(); setInterval(appMedia, 500);
     if (!RHYTHM_OFF) setInterval(appBeat, 33);
     appBackdrop();
-    setInterval(appEq, 1000 / 12);
-    setInterval(appSyncStyle, 1000);
-    const loop = () => { appRegion(); requestAnimationFrame(loop); };
-    requestAnimationFrame(loop);
+    setInterval(() => { appSyncStyle(); syncStores(); }, 1000);
+    // 島或小圓在動時每格對齊一次，停下來就只偶爾看一下
+    document.addEventListener("transitionrun", () => appKick(1000));
+    document.addEventListener("animationstart", () => appKick(1000));
+    setInterval(() => appKick(0), 250);
   };
   if (window.pywebview && window.pywebview.api) go(); else window.addEventListener("pywebviewready", go, { once: true });
 }

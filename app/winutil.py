@@ -11,7 +11,14 @@ user32.GetWindowLongPtrW.argtypes = [wt.HWND, ctypes.c_int]
 user32.SetWindowLongPtrW.restype = ctypes.c_ssize_t
 user32.SetWindowLongPtrW.argtypes = [wt.HWND, ctypes.c_int, ctypes.c_ssize_t]
 user32.SetWindowRgn.argtypes = [wt.HWND, wt.HRGN, wt.BOOL]
-user32.FindWindowW.restype = wt.HWND
+user32.GetForegroundWindow.restype = wt.HWND
+user32.SetForegroundWindow.argtypes = [wt.HWND]
+user32.WindowFromPoint.argtypes = [wt.POINT]
+user32.WindowFromPoint.restype = wt.HWND
+user32.GetAncestor.argtypes = [wt.HWND, wt.UINT]
+user32.GetAncestor.restype = wt.HWND
+user32.GetWindowRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
+gdi32.CombineRgn.argtypes = [wt.HRGN, wt.HRGN, wt.HRGN, ctypes.c_int]
 gdi32.CreateRectRgn.restype = wt.HRGN
 gdi32.DeleteObject.argtypes = [wt.HGDIOBJ]
 
@@ -21,28 +28,7 @@ HWND_TOPMOST = wt.HWND(-1)
 SWP_NOACTIVATE, SWP_SHOWWINDOW = 0x10, 0x40
 user32.SetWindowPos.argtypes = [wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wt.UINT]
 user32.GetCursorPos.argtypes = [ctypes.POINTER(wt.POINT)]
-SW_HIDE, SW_SHOWNOACTIVATE = 0, 4
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-
-
-def find_window(title):
-    return user32.FindWindowW(None, title) or None
-
-
-def make_overlay(hwnd):
-    """不出現在工作列、點了不會搶走焦點、永遠在最上層；一開始整個視窗都不收滑鼠，等網頁回報島的位置。"""
-    ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
-    ex = (ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST) & ~WS_EX_APPWINDOW
-    user32.ShowWindow(hwnd, SW_HIDE)
-    user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex)
-    set_region(hwnd, None)
-    user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
-
-
-def window_width(hwnd):
-    r = wt.RECT()
-    user32.GetWindowRect(hwnd, ctypes.byref(r))
-    return r.right - r.left
 
 
 def place_top_center(hwnd):
@@ -81,35 +67,89 @@ def _clamp(x, y, box, wa):
     return x, y
 
 
-def follow_cursor(hwnd, box, snap):
-    """按住滑鼠時視窗跟著游標移動，放開後回傳視窗最後的左上角。
-    box：島展開後在視窗裡的範圍（實際像素）；snap：島的中心離螢幕正中間多近就吸過去（實際像素）。"""
-    btn = 0x02 if user32.GetSystemMetrics(23) else 0x01   # 左右鍵對調時是右鍵
+def window_pos(hwnd):
     r = wt.RECT()
     user32.GetWindowRect(hwnd, ctypes.byref(r))
+    return r.left, r.top
+
+
+def move(hwnd, x, y):
+    user32.SetWindowPos(hwnd, None, int(x), int(y), 0, 0, SWP_NOACTIVATE | 0x0001 | 0x0004)   # 不改大小、前後順序
+
+
+def slide(hwnd, x, y, ms=110):
+    """從現在的位置滑過去（先快後慢）。"""
+    x0, y0 = window_pos(hwnd)
+    t0 = time.perf_counter()
+    while (x0, y0) != (x, y):
+        k = min(1, (time.perf_counter() - t0) * 1000 / ms)
+        e = 1 - (1 - k) ** 3
+        move(hwnd, round(x0 + (x - x0) * e), round(y0 + (y - y0) * e))
+        if k >= 1:
+            break
+        time.sleep(0.006)
+
+
+def fit_in_screen(hwnd, box):
+    """box（視窗裡的一塊，實際像素）有一部分在螢幕外時，把視窗滑進來；回傳原本的位置，不用移就回 None。"""
+    x, y = window_pos(hwnd)
+    to = _clamp(x, y, box, work_area(x + (box[0] + box[2]) // 2, y + 20))
+    if to == (x, y):
+        return None
+    slide(hwnd, *to)
+    return x, y
+
+
+def follow_cursor(hwnd, get_box, snap):
+    """按住滑鼠時視窗跟著游標移動，放開後回傳視窗最後的左上角。
+    get_box()：島展開後在視窗裡的範圍（實際像素）和現在的縮放，拖到縮放不同的螢幕時會變；
+    snap：島的中心離螢幕正中間多近就吸過去（實際像素）。"""
+    btn = 0x02 if user32.GetSystemMetrics(23) else 0x01   # 左右鍵對調時是右鍵
     p = wt.POINT()
     user32.GetCursorPos(ctypes.byref(p))
-    ox, oy = p.x - r.left, p.y - r.top
-    x, y, last = r.left, r.top, None
-    flags = SWP_NOACTIVATE | 0x0001 | 0x0004   # 不改大小、不改前後順序
+    x, y = window_pos(hwnd)
+    ox, oy, last = p.x - x, p.y - y, None
+    box, ratio = get_box()
     while user32.GetAsyncKeyState(btn) & 0x8000:
         user32.GetCursorPos(ctypes.byref(p))
+        box, now = get_box()
+        if now != ratio:
+            ox, oy, ratio = round(ox * now / ratio), round(oy * now / ratio), now
         x, y = _clamp(p.x - ox, p.y - oy, box, work_area(p.x, p.y))
         if (x, y) != last:
-            user32.SetWindowPos(hwnd, None, x, y, 0, 0, flags)
+            move(hwnd, x, y)
             last = (x, y)
-        time.sleep(0.008)
+        time.sleep(0.005)
     # 放開時島在螢幕正中間附近就對齊正中間，離頂端很近就貼齊頂端
-    wa = work_area(x + (box[0] + box[2]) // 2, y + box[1])
     cx = x + (box[0] + box[2]) // 2
-    tx = x + ((wa[0] + wa[2]) // 2 - cx if abs(cx - (wa[0] + wa[2]) // 2) < snap else 0)
+    wa = work_area(cx, y + box[1])
+    mid = (wa[0] + wa[2]) // 2
+    tx = x + mid - cx if abs(cx - mid) < snap else x
     ty = wa[1] if y - wa[1] < snap // 2 else y
     tx, ty = _clamp(tx, ty, box, wa)
-    for i in range(1, 7):
-        k = 1 - (1 - i / 6) ** 3
-        user32.SetWindowPos(hwnd, None, round(x + (tx - x) * k), round(y + (ty - y) * k), 0, 0, flags)
-        time.sleep(0.012)
+    slide(hwnd, tx, ty)
     return tx, ty
+
+
+def foreground():
+    return user32.GetForegroundWindow()
+
+
+def set_focusable(hwnd, on):
+    """on：視窗可以拿到鍵盤焦點（面板裡要打字），並馬上拿；off：變回點了不搶焦點。"""
+    ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+    user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & ~WS_EX_NOACTIVATE if on else ex | WS_EX_NOACTIVATE)
+    if on:
+        user32.SetForegroundWindow(hwnd)
+
+
+def clicked_outside(hwnd):
+    """滑鼠左鍵剛在這個視窗以外的地方按下。"""
+    if not user32.GetAsyncKeyState(0x02 if user32.GetSystemMetrics(23) else 0x01) & 0x8001:
+        return False
+    p = wt.POINT()
+    user32.GetCursorPos(ctypes.byref(p))
+    return user32.GetAncestor(user32.WindowFromPoint(p), 2) != hwnd
 
 
 def place_at(hwnd, x, y):
@@ -123,9 +163,14 @@ def place_at(hwnd, x, y):
     return True
 
 
-def set_region(hwnd, rect_px):
-    """視窗只保留島那一塊（實際像素、相對視窗左上角），其他地方的滑鼠會穿過去點到底下的視窗。None＝整個藏起來。"""
-    rgn = gdi32.CreateRectRgn(*rect_px) if rect_px else gdi32.CreateRectRgn(0, 0, 0, 0)
+def set_region(hwnd, rects):
+    """視窗只保留這幾塊（島、小圓、面板；實際像素、相對視窗左上角），其他地方的滑鼠會穿過去點到底下的視窗。
+    空的＝整個藏起來。"""
+    rgn = gdi32.CreateRectRgn(0, 0, 0, 0)
+    for r in rects:
+        one = gdi32.CreateRectRgn(*r)
+        gdi32.CombineRgn(rgn, rgn, one, 2)   # 聯集
+        gdi32.DeleteObject(one)
     user32.SetWindowRgn(hwnd, rgn, True)   # 成功後區域歸系統管，不用自己刪
 
 
