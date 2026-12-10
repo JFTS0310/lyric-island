@@ -5,6 +5,8 @@
 開發時：python lyric_island.py [--local]（--local 用 repo 裡的 index.html，不用網站上的）
 """
 import ctypes
+import concurrent.futures
+import hashlib
 import json
 import logging
 import os
@@ -55,6 +57,9 @@ def save_cfg():
 
 
 HOST = "jfts0310.github.io"
+FONT_HOST = "fonts.lyricisland.example"     # 存到電腦的字體用這個網址供應（見 Api.fonts）
+FONT_DIR = os.path.join(DATA, "fonts")
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 OFFLINE = f"https://{HOST}/index.html"   # 沒網路時：同一個網域，內容改由 exe 附的 index.html 供應（見 wvhost.map_folder）
 
 
@@ -65,6 +70,25 @@ def site_up(timeout=4):
     except OSError as e:
         log.warning("site unreachable: %s", e)
         return False
+
+
+def _fetch(url):
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=20) as r:
+                return r.read()
+        except OSError:
+            if i == 2:
+                raise
+            time.sleep(1 + i)
+
+
+def _save(url, path):
+    if not os.path.exists(path):
+        data = _fetch(url)
+        with open(path + ".tmp", "wb") as fh:
+            fh.write(data)
+        os.replace(path + ".tmp", path)
 
 
 # 捷徑可以開的網址種類；其他的（例如 file:、會執行程式的）不開
@@ -92,6 +116,7 @@ class Api:
         self._seq = 0                          # 面板開關的順序編號，晚到的舊呼叫不理
         self._prev = None                      # 開面板前在用的視窗
         self._open_settings = None
+        self._font_lock = threading.Lock()
 
     def _px(self, v):
         return int(round(v * self._win.ratio))
@@ -182,6 +207,37 @@ class Api:
                 return "outside"
         return None
 
+    def fonts(self, specs):
+        """把 Google Fonts 的字體（例如 "Noto+Sans+TC:wght@400;500"）存到 FONT_DIR，回傳存好的有哪些。
+        每個字體一個 css，裡面的網址改成同資料夾的檔案；字體檔已經有的就不再下載。"""
+        with self._font_lock:
+            os.makedirs(os.path.join(FONT_DIR, "f"), exist_ok=True)
+            ready, failed = [], False
+            for spec in specs:
+                name = spec.split(":")[0].replace("+", " ")
+                css_path = os.path.join(FONT_DIR, name + ".css")
+                if os.path.exists(css_path):
+                    ready.append(name)
+                    continue
+                try:
+                    css = _fetch("https://fonts.googleapis.com/css2?family=" + spec.replace(" ", "+") + "&display=swap").decode("utf-8")
+                    urls = sorted(set(re.findall(r"url\((https://fonts\.gstatic\.com/[^)]+)\)", css)))
+                    local = {u: "f/" + hashlib.sha1(u.encode()).hexdigest()[:20] + os.path.splitext(u)[1] for u in urls}
+                    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+                        list(ex.map(lambda u: _save(u, os.path.join(FONT_DIR, local[u])), urls))
+                    for u, f in local.items():
+                        css = css.replace(u, f)
+                    with open(css_path + ".tmp", "w", encoding="utf-8") as fh:
+                        fh.write(css)
+                    os.replace(css_path + ".tmp", css_path)
+                    ready.append(name)
+                except Exception as e:  # noqa: BLE001
+                    log.warning("font %s failed: %s", name, e)
+                    failed = True
+            size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(FONT_DIR) for f in fs)
+            n = sum(1 for f in os.listdir(FONT_DIR) if f.endswith(".css"))
+            return {"ready": ready, "failed": failed, "count": n, "mb": round(size / 2 ** 20, 1)}
+
     def open_link(self, url):
         self._prev = None   # 焦點要給瀏覽器，關面板時不要搶回來
         return open_external(url)
@@ -235,6 +291,8 @@ def main():
     api._cover()
     island._on_screen = on_screen
     api._refresh()
+    os.makedirs(FONT_DIR, exist_ok=True)
+    island.map_folder(FONT_HOST, FONT_DIR)
     if not online:
         island.map_folder(HOST, RES)
     island.load(island_url())
@@ -245,8 +303,9 @@ def main():
         # 在主執行緒跑
         w = settings["win"]
         if w is None:
-            w = settings["win"] = wvhost.Window(host, "歌詞靈動島 設定", (1100, 860), on_external=open_external,
-                                                on_closed=lambda: settings.update(win=None))
+            w = settings["win"] = wvhost.Window(host, "歌詞靈動島 設定", (1100, 860), api=api, trusted=origin,
+                                                on_external=open_external, on_closed=lambda: settings.update(win=None))
+            w.map_folder(FONT_HOST, FONT_DIR)
             # 第一次載入完再捲到指定的區塊
             first = [goto(section)]
             w.core.NavigationCompleted += lambda *_: first and w.js(first.pop())

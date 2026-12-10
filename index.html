@@ -777,6 +777,10 @@
           <option value="Microsoft JhengHei">微軟正黑體</option>
         </select><span></span></div>
       <p class="readout" id="fontInfo" data-dyn></p>
+      <div class="app-only" hidden>
+        <label class="check"><input type="checkbox" id="localFonts"> 字體存到電腦</label>
+        <p class="note" id="localFontsInfo" data-dyn>沒網路時字體也正常。只存目前樣式用到的（大約 5～35 MB），換字體時自動補。</p>
+      </div>
       <div class="row"><label for="weight">粗細</label>
         <select id="weight">
           <option value="400">一般</option><option value="500">中等</option>
@@ -834,7 +838,7 @@
       <div class="row" data-for="solid"><label for="bg">實色顏色</label><input type="color" id="bg"><span></span></div>
       <div class="row"><label for="alpha">底色濃度</label><input type="range" id="alpha" min="0" max="100"><output for="alpha"></output></div>
       <div class="row"><label for="blur">模糊</label><input type="range" id="blur" min="0" max="40"><output for="blur"></output></div>
-      <div class="row"><label for="feather">邊緣羽化</label><input type="range" id="feather" min="0" max="40"><output for="feather"></output></div>
+      <div class="row" id="featherRow"><label for="feather">邊緣羽化</label><input type="range" id="feather" min="0" max="40"><output for="feather"></output></div>
       <div class="row"><label for="radius">圓角</label><input type="range" id="radius" min="6" max="30"><output for="radius"></output></div>
     </div>
 
@@ -963,6 +967,8 @@ const EN = {
   "微調": "Fine-tune", "文字與動畫": "Text & animation", "字體": "Font",
   "思源黑體": "Noto Sans (Source Han Sans)", "思源宋體": "Noto Serif (Source Han Serif)", "昭源宋體": "Chiron Sung", "仙人掌明體": "Cactus Classical Serif",
   "霞鶩文楷": "LXGW WenKai", "霞鶩文楷 等寬": "LXGW WenKai Mono", "昭源圓體": "Chiron GoRound", "粉圓": "Huninn (rounded)", "芫荽": "Iansui (handwritten)", "微軟正黑體": "Microsoft JhengHei",
+  "字體存到電腦": "Save fonts to this computer", "沒網路時字體也正常。只存目前樣式用到的（大約 5～35 MB），換字體時自動補。": "Fonts keep working offline. Only the fonts this style uses are saved (about 5–35 MB); new ones are added when you switch fonts.",
+  "已存 {n} 個字體，共 {mb} MB": "{n} fonts saved, {mb} MB", "下載中…": "Downloading…", "下載失敗，有網路時會再試": "Download failed; will retry when online",
   "英文用 {a}，日文用 {b}": "English lines use {a}, Japanese lines use {b}", "同一個字體": "the same font",
   "粗細": "Weight", "一般": "Regular", "中等": "Medium", "粗": "Bold", "特粗": "Black", "字級": "Size", "換句動畫": "Line change",
   "往上滑": "Slide up", "模糊淡入": "Blur in", "逐字浮現": "Letter by letter", "彈跳": "Bounce", "不要動畫": "None", "往上捲動（前後句淡出）": "Scroll up (neighbors fade)",
@@ -1236,6 +1242,8 @@ const APP = new URLSearchParams(location.search).has("app");
 // 電腦版毛玻璃的狀態（一開始配色就會用到，所以放前面）
 // 程式開的設定視窗（?appset）：「位置」選單改的是程式的島，也顯示島現在在哪
 const APPSET = new URLSearchParams(location.search).has("appset");
+// 程式開的視窗（島或設定）而且程式有提供存字體的功能
+const APP_HOST = (APP || APPSET) && !!window.pywebview?.api?.fonts;
 let glassKey = "";
 const BD = { on: false, v: 0, rect: [0, 0, 0, 0], img: null, at: 0, lum: -1 };
 if (APP) island.classList.add("app-hide");   // 程式還沒告訴我們在播什麼之前先不要出現
@@ -1397,6 +1405,7 @@ function autoColor() {
 }
 
 function apply() {
+  if (APP_HOST) S.feather = 0;   // 電腦版沒有羽化（透明視窗後面沒有東西可以模糊），設定裡也藏起來
   if (RHYTHM_OFF) FX_KEYS.forEach(k => { S[k] = false; });
   const ws = FONT_W[S.font] || [400, 500, 700, 900];
   if (!ws.includes(S.weight)) S.weight = ws.reduce((a, b) => Math.abs(b - S.weight) < Math.abs(a - S.weight) ? b : a);
@@ -1450,6 +1459,7 @@ function apply() {
     if (!(k in S)) return;   // 歌詞時間這類不在樣式裡的自己管
     o.textContent = k === "springBounce" && !v ? T("平滑") : ["alpha", "jump", "tilt", "beatAmt", "springBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "typeSpeed" ? T("{n} 字/秒", { n: v }) : k === "radius" && v >= 30 ? T("膠囊") : k === "feather" && !v ? T("關") : k === "height" && v <= 36 ? T("自動") : v + "px";
   });
+  if (APP_HOST) setTimeout(syncLocalFonts, 0);
   const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter", char: CHAR_MODES.includes(S.anim), type: S.anim === "type", fixed: S.widthMode === "fixed" };
   document.querySelectorAll(".row[data-for]").forEach(r => {
     const ok = on[r.dataset.for];
@@ -2594,6 +2604,53 @@ function applyMods() {
 }
 MOD_KEYS.forEach(k => $(k).addEventListener("change", () => { M[k] = $(k).checked; store.set("mods", M); applyMods(); }));
 
+// ---------- 電腦版：字體存到電腦 ----------
+// 頁面上 Google Fonts 的網址列出每個字體要哪些粗細；勾選後把目前樣式用到的交給程式下載，
+// 程式存在 %APPDATA%\LyricIsland\fonts，用 https://fonts.lyricisland.example/ 這個本機網址供應。
+// 後載入的 @font-face 優先，所以有網路時也直接用本機的，不用等下載
+if (APP_HOST) document.querySelectorAll(".app-only").forEach(e => { e.hidden = false; });
+if (APP_HOST) { $("featherRow").hidden = true; }
+const FONT_SPECS = {};
+document.querySelectorAll('link[href*="fonts.googleapis.com/css2"]').forEach(l =>
+  new URL(l.href).searchParams.getAll("family").forEach(f => { FONT_SPECS[f.split(":")[0]] = f; }));
+function neededFonts() {
+  const P = FONT_PAIRS[S.font] || {}, out = new Set(["Inter", "Noto Sans TC", S.font, P.latin, P.ja, P.sc]);
+  if (S.anim === "collage") COLLAGE_FONTS.forEach(f => { out.add(f[0]); const q = FONT_PAIRS[f[0]] || {}; out.add(q.sc); });
+  return [...out].filter(f => FONT_SPECS[f]);
+}
+const fontsLinked = new Set();
+let fontsKey = "";
+function linkLocalFont(name) {
+  if (fontsLinked.has(name)) return;
+  fontsLinked.add(name);
+  const l = document.createElement("link");
+  l.rel = "stylesheet"; l.href = `https://fonts.lyricisland.example/${encodeURIComponent(name)}.css`;
+  document.head.append(l);
+}
+// 上次存好的一開始就接上，畫字時直接用本機的
+if (APP_HOST && store.get("localFonts", false)) (store.get("localFontsReady", []) || []).forEach(linkLocalFont);
+async function syncLocalFonts() {
+  if (!APP_HOST) return;
+  const on = store.get("localFonts", false);
+  $("localFonts").checked = on;
+  const want = on ? neededFonts() : [], key = want.join("|");
+  if (key === fontsKey) return;
+  fontsKey = key;
+  if (!on) { renderFontsInfo(null); return; }
+  $("localFontsInfo").textContent = T("下載中…");
+  const r = await appCall("fonts", want.map(f => FONT_SPECS[f]));
+  if (!r) return;
+  r.ready.forEach(linkLocalFont);
+  store.set("localFontsReady", [...new Set([...(store.get("localFontsReady", []) || []), ...r.ready])]);
+  if (fontsKey === key) renderFontsInfo(r);
+}
+function renderFontsInfo(r) {
+  $("localFontsInfo").textContent = !r ? T("沒網路時字體也正常。只存目前樣式用到的（大約 5～35 MB），換字體時自動補。")
+    : r.failed ? T("下載失敗，有網路時會再試") : T("已存 {n} 個字體，共 {mb} MB", { n: r.count, mb: r.mb });
+  if (r && r.failed) fontsKey = "";   // 下次再試
+}
+$("localFonts").addEventListener("change", () => { store.set("localFonts", $("localFonts").checked); syncLocalFonts(); });
+
 // 行程、捷徑、開關、語言在別的視窗改了（程式的島和設定視窗、或網站開了兩個分頁）就重新讀，才不會用舊的蓋掉新的
 const SYNC = {
   events: () => { loadEvents(); renderCal(); },
@@ -2609,6 +2666,7 @@ const SYNC = {
   },
   lyricOffset: () => { const v = +store.get("lyricOffset", 0); lyrOffset = isFinite(v) ? Math.max(-2, Math.min(2, v)) : 0; renderOffset(); },
   toTrad: () => { $("toTrad").checked = store.get("toTrad", true); if (spTrack && spTrack.raw) showLyrics(spTrack, spTrack.raw); },
+  localFonts: () => syncLocalFonts(),
   lang: () => { UI_LANG = store.get("lang", UI_LANG); applyUILang(); },
 };
 const syncRaw = {};
