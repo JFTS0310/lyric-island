@@ -364,7 +364,7 @@ def main():
         # 在主執行緒跑
         w = settings["win"]
         if w is None:
-            w = settings["win"] = wvhost.Window(host, "歌詞靈動島 設定", (1100, 860), api=api, trusted=origin,
+            w = settings["win"] = wvhost.Window(host, "歌詞靈動島 設定", (840, 640), api=api, trusted=origin,
                                                 on_external=open_external, on_closed=lambda: settings.update(win=None))
             w.map_folder(FONT_HOST, FONT_DIR)
             # 第一次載入完再捲到指定的區塊
