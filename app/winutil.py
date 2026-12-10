@@ -1,6 +1,5 @@
 """直接呼叫 Windows API 的部分：透明、不出現在工作列、只有島那塊收滑鼠、開機啟動、只開一個。"""
 import ctypes
-import time
 import ctypes.wintypes as wt
 import sys
 import winreg
@@ -24,20 +23,8 @@ gdi32.DeleteObject.argtypes = [wt.HGDIOBJ]
 
 GWL_EXSTYLE = -20
 WS_EX_TOOLWINDOW, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOPMOST = 0x80, 0x40000, 0x8000000, 0x8
-HWND_TOPMOST = wt.HWND(-1)
-SWP_NOACTIVATE, SWP_SHOWWINDOW = 0x10, 0x40
-user32.SetWindowPos.argtypes = [wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wt.UINT]
 user32.GetCursorPos.argtypes = [ctypes.POINTER(wt.POINT)]
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-
-
-def place_top_center(hwnd):
-    """大小不變，移到主螢幕最上面正中間（實際像素）。"""
-    r = wt.RECT()
-    user32.GetWindowRect(hwnd, ctypes.byref(r))
-    w, h = r.right - r.left, r.bottom - r.top
-    sw = user32.GetSystemMetrics(0)
-    user32.SetWindowPos(hwnd, HWND_TOPMOST, (sw - w) // 2, 0, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
 
 
 class _MONITORINFO(ctypes.Structure):
@@ -49,86 +36,19 @@ user32.MonitorFromPoint.restype = wt.HMONITOR
 user32.GetMonitorInfoW.argtypes = [wt.HMONITOR, ctypes.c_void_p]
 
 
-def work_area(x, y, nearest=True):
-    """(x, y) 那個螢幕扣掉工作列的範圍 (左, 上, 右, 下)；nearest=False 時點不在任何螢幕上就回 None。"""
-    m = user32.MonitorFromPoint(wt.POINT(int(x), int(y)), 2 if nearest else 0)
-    if not m:
-        return None
+def work_area(x, y):
+    """(x, y) 那個螢幕（不在任何螢幕上就找最近的）扣掉工作列的範圍 (左, 上, 右, 下)。"""
+    m = user32.MonitorFromPoint(wt.POINT(int(x), int(y)), 2)
     mi = _MONITORINFO(ctypes.sizeof(_MONITORINFO))
     user32.GetMonitorInfoW(m, ctypes.byref(mi))
     w = mi.rcWork
     return w.left, w.top, w.right, w.bottom
 
 
-def _clamp(x, y, box, wa):
-    """視窗左上角 (x, y) 限制在螢幕裡：box（島展開後在視窗裡的範圍）整塊要在 wa 裡面，上緣不超過螢幕頂。"""
-    x = min(max(x, wa[0] - box[0]), wa[2] - box[2])
-    y = min(max(y, wa[1]), wa[3] - box[3])
-    return x, y
-
-
-def window_pos(hwnd):
-    r = wt.RECT()
-    user32.GetWindowRect(hwnd, ctypes.byref(r))
-    return r.left, r.top
-
-
-def move(hwnd, x, y):
-    user32.SetWindowPos(hwnd, None, int(x), int(y), 0, 0, SWP_NOACTIVATE | 0x0001 | 0x0004)   # 不改大小、前後順序
-
-
-def slide(hwnd, x, y, ms=110):
-    """從現在的位置滑過去（先快後慢）。"""
-    x0, y0 = window_pos(hwnd)
-    t0 = time.perf_counter()
-    while (x0, y0) != (x, y):
-        k = min(1, (time.perf_counter() - t0) * 1000 / ms)
-        e = 1 - (1 - k) ** 3
-        move(hwnd, round(x0 + (x - x0) * e), round(y0 + (y - y0) * e))
-        if k >= 1:
-            break
-        time.sleep(0.006)
-
-
-def fit_in_screen(hwnd, box):
-    """box（視窗裡的一塊，實際像素）有一部分在螢幕外時，把視窗滑進來；回傳原本的位置，不用移就回 None。"""
-    x, y = window_pos(hwnd)
-    to = _clamp(x, y, box, work_area(x + (box[0] + box[2]) // 2, y + 20))
-    if to == (x, y):
-        return None
-    slide(hwnd, *to)
-    return x, y
-
-
-def follow_cursor(hwnd, get_box, snap):
-    """按住滑鼠時視窗跟著游標移動，放開後回傳視窗最後的左上角。
-    get_box()：島展開後在視窗裡的範圍（實際像素）和現在的縮放，拖到縮放不同的螢幕時會變；
-    snap：島的中心離螢幕正中間多近就吸過去（實際像素）。"""
-    btn = 0x02 if user32.GetSystemMetrics(23) else 0x01   # 左右鍵對調時是右鍵
+def cursor():
     p = wt.POINT()
     user32.GetCursorPos(ctypes.byref(p))
-    x, y = window_pos(hwnd)
-    ox, oy, last = p.x - x, p.y - y, None
-    box, ratio = get_box()
-    while user32.GetAsyncKeyState(btn) & 0x8000:
-        user32.GetCursorPos(ctypes.byref(p))
-        box, now = get_box()
-        if now != ratio:
-            ox, oy, ratio = round(ox * now / ratio), round(oy * now / ratio), now
-        x, y = _clamp(p.x - ox, p.y - oy, box, work_area(p.x, p.y))
-        if (x, y) != last:
-            move(hwnd, x, y)
-            last = (x, y)
-        time.sleep(0.005)
-    # 放開時島在螢幕正中間附近就對齊正中間，離頂端很近就貼齊頂端
-    cx = x + (box[0] + box[2]) // 2
-    wa = work_area(cx, y + box[1])
-    mid = (wa[0] + wa[2]) // 2
-    tx = x + mid - cx if abs(cx - mid) < snap else x
-    ty = wa[1] if y - wa[1] < snap // 2 else y
-    tx, ty = _clamp(tx, ty, box, wa)
-    slide(hwnd, tx, ty)
-    return tx, ty
+    return p.x, p.y
 
 
 def foreground():
@@ -150,17 +70,6 @@ def clicked_outside(hwnd):
     p = wt.POINT()
     user32.GetCursorPos(ctypes.byref(p))
     return user32.GetAncestor(user32.WindowFromPoint(p), 2) != hwnd
-
-
-def place_at(hwnd, x, y):
-    """移到存下來的位置；那裡已經不在任何螢幕上（例如拔掉了第二個螢幕）就回 False。"""
-    r = wt.RECT()
-    user32.GetWindowRect(hwnd, ctypes.byref(r))
-    w, h = r.right - r.left, r.bottom - r.top
-    if not work_area(x + w // 2, y + 20, nearest=False):
-        return False
-    user32.SetWindowPos(hwnd, HWND_TOPMOST, int(x), int(y), w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
-    return True
 
 
 def set_region(hwnd, rects):

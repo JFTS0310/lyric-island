@@ -32,7 +32,6 @@ from backdrop import Backdrop
 from media import MediaWatcher
 
 SITE = "https://jfts0310.github.io/lyric-island/"
-WIN_W, WIN_H = 760, 440          # 視窗大小（網頁像素）；要裝得下最寬的島、兩顆小圓和面板
 # LYRIC_DATA：開發用，換一個資料夾就可以跟平常開著的那個同時跑
 DATA = os.environ.get("LYRIC_DATA") or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
 os.makedirs(DATA, exist_ok=True)
@@ -97,13 +96,13 @@ class Api:
 
     def __init__(self, media):
         self._media, self._beat = media, None
-        self._win = None
+        self._host = self._win = None
         self._rects, self._shape = [], None    # 網頁最後一次回報的範圍（網頁像素）
         self._bd = Backdrop()
-        self._dragging = False
-        self._move_lock = threading.Lock()
+        self._area = None                      # 視窗現在蓋住的範圍（某個螢幕扣掉工作列，實際像素）
+        self._panel_lock = threading.Lock()
         self._seq = 0                          # 面板開關的順序編號，晚到的舊呼叫不理
-        self._home = self._prev = None         # 面板為了不超出螢幕把視窗移開前的位置；開面板前在用的視窗
+        self._prev = None                      # 開面板前在用的視窗
         self._open_settings = None
 
     def _px(self, v):
@@ -148,46 +147,41 @@ class Api:
         self.glass(self._shape)
         self.regions(self._rects)
 
-    def drag(self, box):
-        """網頁按住島拖曳超過一點點時呼叫：之後由程式讓視窗跟著游標，放開左鍵才回傳。
-        box：島展開後在視窗裡的範圍（網頁像素），用來讓島展開後也整個在螢幕裡。"""
-        if self._dragging:
-            return False
-        self._dragging = True
-        try:
-            with self._move_lock:
-                self._home = None
-                x, y = winutil.follow_cursor(self._win.hwnd, lambda: ([self._px(v) for v in box], self._win.ratio),
-                                             self._px(48))
-            cfg["pos"] = [x, y]
-            save_cfg()
-        finally:
-            self._dragging = False
-        return True
+    def _cover(self):
+        """把視窗蓋在上次放島的那個螢幕（沒有就主螢幕）。在主執行緒跑。"""
+        x, y = cfg.get("mon") or (0, 0)
+        left, top, right, bottom = self._area = winutil.work_area(x, y)
+        # 下緣少 1 px：剛好蓋滿整個螢幕的話，Windows 會當成全螢幕程式而影響工作列
+        self._win.place(left, top, right, bottom - 1)
 
-    def panel(self, seq, box):
-        """小圓的面板開了（box＝面板的範圍，網頁像素）或關了（None）。開著時視窗拿得到鍵盤焦點（行程要打字）；
+    def hop(self):
+        """放開拖曳時呼叫：游標在另一個螢幕就把視窗換過去，回傳游標在新視窗裡的位置（網頁像素）；同一個螢幕回 None。"""
+        x, y = winutil.cursor()
+        if winutil.work_area(x, y) == self._area:
+            return None
+        cfg["mon"] = [x, y]
+        save_cfg()
+        self._host.call(self._cover).result(3)
+        self._refresh()
+        return [(x - self._area[0]) / self._win.ratio, (y - self._area[1]) / self._win.ratio]
+
+    def panel(self, seq, on):
+        """小圓的面板開了或關了。開著時視窗拿得到鍵盤焦點（行程要打字）；
         一直等到使用者去點別的視窗才回傳 "outside"，網頁就把面板關掉。"""
         hwnd = self._win.hwnd
-        with self._move_lock:
+        with self._panel_lock:
             if seq <= self._seq:
                 return None
             self._seq = seq
-            if box:
-                if not self._win.focusable:
-                    self._prev, self._win.focusable = winutil.foreground(), True
-                    winutil.set_focusable(hwnd, True)
-                home = winutil.fit_in_screen(hwnd, [self._px(v) for v in box])
-                self._home = self._home or home
-            else:
+            if on and not self._win.focusable:
+                self._prev, self._win.focusable = winutil.foreground(), True
+                winutil.set_focusable(hwnd, True)
+            elif not on:
                 # 使用者沒有跑去別的視窗的話，把焦點還給開面板前在用的那個
                 if self._prev and winutil.foreground() == hwnd:
                     winutil.user32.SetForegroundWindow(self._prev)
                 winutil.set_focusable(hwnd, False)
                 self._prev, self._win.focusable = None, False
-                if self._home:
-                    winutil.slide(hwnd, *self._home)
-                    self._home = None
                 return None
         got = False
         winutil.clicked_outside(hwnd)   # 清掉「剛剛按過」的紀錄
@@ -241,13 +235,15 @@ def main():
         return f"{base}?app=1&v={int(time.time())}"
 
     api = Api(MediaWatcher())
-    island = wvhost.Window(host, "歌詞靈動島", (WIN_W, WIN_H), overlay=True, api=api, trusted=origin,
-                           on_external=open_external, on_dpi=lambda: host.pool.submit(api._refresh))
-    api._win = island
+    def on_screen():
+        api._cover()
+        host.pool.submit(api._refresh)
+
+    island = wvhost.Window(host, "歌詞靈動島", overlay=True, api=api, trusted=origin, on_external=open_external)
+    api._host, api._win = host, island
     winutil.set_region(island.hwnd, [])   # 網頁回報島在哪之前，整個視窗都不收滑鼠
-    pos = cfg.get("pos")
-    if not (pos and winutil.place_at(island.hwnd, *pos)):
-        winutil.place_top_center(island.hwnd)
+    api._cover()
+    island._on_screen = on_screen
     api._refresh()
     island.load(island_url())
 
@@ -305,9 +301,10 @@ def main():
         api._refresh()
 
     def to_top_center(icon, item):
-        cfg.pop("pos", None)
+        cfg.pop("mon", None)
         save_cfg()
-        winutil.place_top_center(island.hwnd)
+        host.call(on_screen)
+        island.js("movePos({ ...POS_PRESETS.tc }); 1")
 
     def toggle_hide(icon, item):
         cfg["hideIdle"] = not cfg["hideIdle"]

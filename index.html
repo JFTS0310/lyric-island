@@ -16,8 +16,6 @@
   @property --hi   { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
   @property --fg   { syntax: "<color>"; inherits: true; initial-value: #999999; }
   @property --tint { syntax: "<color>"; inherits: true; initial-value: rgba(0,0,0,.2); }
-  /* 電腦版毛玻璃的圖，一秒換好幾十次：不往下繼承，換圖時裡面的字才不用跟著重算樣式 */
-  @property --bd   { syntax: "*"; inherits: false; }
 
   /* 設定面板是淺色版，強制表單元件用淺色外觀，深色模式下選單才不會變成白底白字 */
   :root, :root[data-theme] { color-scheme: light !important; }
@@ -645,12 +643,15 @@
       border-radius var(--dH, .4s) var(--eH, ease),
       --hi .2s ease, --fg .2s ease, --tint .2s ease;
   }
-  /* 毛玻璃：網頁看不到桌面，由程式截後面的畫面、模糊好傳過來（--bd），對齊螢幕位置墊在各材質原本的底色下面。
+  /* 毛玻璃：網頁看不到桌面，由程式截後面的畫面、模糊好傳過來，畫在 .bdw 的畫布上、對齊螢幕位置，上面再蓋各材質原本的底色（--over）。
      沒有毛玻璃時（關掉、或第一張圖還沒到）上深下玻璃的下半部改成不透，才不會直接看到後面的字 */
   html.app .island.darkglass { background: linear-gradient(180deg, rgba(0,0,0,.97) 0%, rgba(0,0,0,.95) 42%, rgba(16,16,19,.93) 76%, rgba(40,40,46,.92) 100%); }
-  html.app.bd-on .island.glass, html.app.bd-on .island.darkglass, html.app.bd-on .sat, html.app.bd-on .panel {
-    background: var(--over), var(--bd) var(--bdX, 0) var(--bdY, 0) / var(--bdW, 100%) var(--bdH, 100%) no-repeat;
-  }
+  .bdw { display: none; }
+  html.app.bd-on .island.glass, html.app.bd-on .island.darkglass, html.app.bd-on .sat, html.app.bd-on .panel { background: none; }
+  html.app.bd-on .bdw { display: block; position: absolute; z-index: -1; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+  html.app.bd-on .island.solid .bdw { display: none; }
+  .bdw canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .bdw::after { content: ""; position: absolute; inset: 0; background: var(--over); }
   html.app .island.glass { --over: linear-gradient(var(--tint), var(--tint)), linear-gradient(var(--briL, transparent), var(--briL, transparent)); }
   html.app .island.darkglass { --over: linear-gradient(180deg, rgba(0,0,0,.95) 0%, rgba(0,0,0,.86) 42%, rgba(10,10,12,.5) 76%, rgba(28,28,32,.24) 100%); }
   html.app .sat { --over: linear-gradient(var(--satTint), var(--satTint)); }
@@ -1252,6 +1253,7 @@ const rgba = (c, a) => `rgba(${c.map(Math.round).join(",")},${a})`;
 // ---------- 桌布（畫在 canvas 上，才能讀出島後面的顏色） ----------
 let wallId = "dark";
 function drawWall() {
+  if (APP) return;   // 程式後面就是真的桌面
   const c = $("wall"), dpr = window.devicePixelRatio || 1, W = desk.clientWidth, H = desk.clientHeight;
   c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px";
   const g = c.getContext("2d", { willReadFrequently: true }); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2533,6 +2535,13 @@ const SYNC = {
   events: () => { loadEvents(); renderCal(); },
   links: () => { loadLinks(); renderLinks(); if (!$("lkEdit").contains(document.activeElement)) renderLinkEditor(); },
   mods: () => { loadMods(); applyMods(); },
+  // 在設定視窗的「位置」選了某個角落：程式的島也過去（自己拖的位置不跟，兩邊大小不一樣）
+  pos: () => {
+    const p = store.get("pos", null);
+    if (!APP_FULL || !p || p.x !== (p.h === "c" ? .5 : 12) || p.y !== (p.v === "t" ? 12 : 56)) return;
+    const k = p.v + p.h;
+    if (POS_PRESETS[k]) movePos({ ...POS_PRESETS[k] });
+  },
   lang: () => { UI_LANG = store.get("lang", UI_LANG); applyUILang(); },
 };
 const syncRaw = {};
@@ -2550,14 +2559,16 @@ window.addEventListener("storage", () => syncStores());
 // ---------- 島的位置：可以拖曳，排版不假設島在正中間 ----------
 // h：l 靠左（x＝離左邊 px）、c 置中（x＝在畫面寬度的比例）、r 靠右（x＝離右邊 px）
 // v：t 上半部（y＝離上緣 px，往下展開）、b 下半部（y＝離下緣 px，往上展開）
-const TASKBAR = 44;
+// 程式的視窗蓋住整個螢幕（扣掉工作列），位置和排版跟網頁版同一套；舊版程式只有一個小視窗，島固定在視窗正中間
+const APP_FULL = APP && !!window.pywebview?.api?.hop, POS_KEY = APP ? "appPos" : "pos";
+const TASKBAR = APP ? 0 : 44;
 const POS_PRESETS = {
   tc: { h: "c", x: .5, v: "t", y: 12 }, tl: { h: "l", x: 12, v: "t", y: 12 }, tr: { h: "r", x: 12, v: "t", y: 12 },
   bc: { h: "c", x: .5, v: "b", y: TASKBAR + 12 }, bl: { h: "l", x: 12, v: "b", y: TASKBAR + 12 }, br: { h: "r", x: 12, v: "b", y: TASKBAR + 12 },
 };
 let POS = (() => {
-  const p = store.get("pos", null);
-  if (APP) return { h: "c", x: .5, v: "t", y: 10 };
+  const p = store.get(POS_KEY, null);
+  if (APP && !APP_FULL) return { h: "c", x: .5, v: "t", y: 10 };
   return p && "lcr".includes(p.h) && "tb".includes(p.v) && isFinite(p.x) && isFinite(p.y) && p.h && p.v ? p : { ...POS_PRESETS.tc };
 })();
 function applyPos() {
@@ -2593,7 +2604,8 @@ function applyPos() {
 function movePos(np) {
   const els = [island, $("satCal"), $("satLinks")], before = els.map(el => el.getBoundingClientRect());
   desk.classList.add("dragging");
-  POS = np; store.set("pos", POS); applyPos();
+  POS = np; store.set(POS_KEY, POS); applyPos();
+  if (APP) appKick(700);
   els.forEach((el, i) => {
     if (el.hidden) return;
     const a = el.getBoundingClientRect(), dx = before[i].left - a.left, dy = before[i].top - a.top;
@@ -2606,9 +2618,10 @@ $("posSel").addEventListener("change", () => { const p = POS_PRESETS[$("posSel")
 
 // 拖曳：按住移動超過 6px 才算拖曳（不然就是一般的點一下）；拖的時候島收合，中心跟著游標
 let drag = null, justDragged = false;
+const dragEls = [island, $("satCal"), $("satLinks"), $("halo")];
 island.addEventListener("pointerdown", e => {
   if (e.button !== 0 || e.target.closest("button, a, input, select, textarea, .seek")) return;
-  drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, app: APP };
+  drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, app: APP && !APP_FULL };
 });
 window.addEventListener("pointermove", e => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -2616,7 +2629,7 @@ window.addEventListener("pointermove", e => {
     if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
     drag.moved = true; setPinned(false, false); closePanels();
     if (drag.app) {
-      // 程式：島在一個固定大小的視窗裡，拖曳是整個視窗跟著游標走（程式那邊一直移到放開左鍵）
+      // 舊版程式：島在一個小視窗裡，拖曳是整個視窗跟著游標走
       const b = island.getBoundingClientRect(), cx = (b.left + b.right) / 2;
       const ow = parseFloat(island.style.getPropertyValue("--openW")) || b.width, oh = parseFloat(island.style.getPropertyValue("--openH")) || b.height;
       setOpen(false);
@@ -2632,24 +2645,45 @@ window.addEventListener("pointermove", e => {
   }
   if (drag.app) return;
   e.preventDefault();
-  const dr = desk.getBoundingClientRect(), W = dr.width, H = dr.height;
-  const iw = parseFloat(getComputedStyle(desk).getPropertyValue("--iw")) || 280, ih = island.offsetHeight;
+  if (APP) appKick(300);
+  const dr = drag.dr ??= desk.getBoundingClientRect(), W = dr.width, H = dr.height;
+  const iw = parseFloat(desk.style.getPropertyValue("--iw")) || 280, ih = drag.ih ??= parseFloat(desk.style.getPropertyValue("--ih")) || island.offsetHeight;
   const cx = Math.min(Math.max(e.clientX - dr.left, iw / 2 + 8), W - iw / 2 - 8);
   const top = Math.min(Math.max(e.clientY - dr.top - ih / 2, 8), H - ih - 8);
-  POS = { h: "c", x: cx / W, v: "t", y: top };
-  const ds = desk.style;
-  ds.setProperty("--ax", cx + "px"); ds.setProperty("--ay", top + "px");
-  ds.setProperty("--tx", "-50%"); ds.setProperty("--ty", "0%"); ds.setProperty("--txn", -.5); ds.setProperty("--tyn", 0);
-  ds.setProperty("--oxp", "50%"); ds.setProperty("--oyp", "0%"); ds.setProperty("--dirY", 1);
-  ["satCal", "satLinks"].forEach(id => { $(id).style.setProperty("--sk", id === "satCal" ? 0 : 1); $(id).style.setProperty("--so", id === "satCal" ? "-46px" : "8px"); });
+  // 一開始先把錨點換成「中心、往下」，之後每格只用 translate 移動，不用一直重新排版
+  if (!drag.from) {
+    POS = { h: "c", x: cx / W, v: "t", y: top };
+    drag.from = [cx, top];
+    const ds = desk.style;
+    ds.setProperty("--ax", cx + "px"); ds.setProperty("--ay", top + "px");
+    ds.setProperty("--tx", "-50%"); ds.setProperty("--ty", "0%"); ds.setProperty("--txn", -.5); ds.setProperty("--tyn", 0);
+    ds.setProperty("--oxp", "50%"); ds.setProperty("--oyp", "0%"); ds.setProperty("--dirY", 1);
+    ["satCal", "satLinks"].forEach(id => { $(id).style.setProperty("--sk", id === "satCal" ? 0 : 1); $(id).style.setProperty("--so", id === "satCal" ? "-46px" : "8px"); });
+  }
+  drag.by = [cx - drag.from[0], top - drag.from[1]];
+  dragEls.forEach(el => { el.style.translate = `${drag.by[0]}px ${drag.by[1]}px`; });
 });
-function endDrag(e) {
+async function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
-  const moved = drag.moved, app = drag.app;
+  const { moved, app, from, by } = drag;
+  if (by) {
+    desk.style.setProperty("--ax", from[0] + by[0] + "px"); desk.style.setProperty("--ay", from[1] + by[1] + "px");
+    dragEls.forEach(el => { el.style.translate = ""; });
+  }
   drag = null;
   if (!moved) return;
   justDragged = true; setTimeout(() => { justDragged = false; }, 0);
   if (app) return;
+  if (APP) {
+    // 放開時游標在另一個螢幕：程式把視窗換到那個螢幕，回傳游標在新視窗裡的位置
+    const p = await appCall("hop");
+    if (p) {
+      await new Promise(r => setTimeout(r, 120));
+      const iw = parseFloat(desk.style.getPropertyValue("--iw")) || 280;
+      desk.style.setProperty("--ax", Math.min(Math.max(p[0], iw / 2 + 8), desk.clientWidth - iw / 2 - 8) + "px");
+      desk.style.setProperty("--ay", Math.min(Math.max(p[1] - 19, 8), desk.clientHeight - 46) + "px");
+    }
+  }
   // 放開的位置決定錨點：左三分之一靠左、右三分之一靠右、中間置中；上半部往下長、下半部往上長。靠近邊緣或正中間就吸過去
   const dr = desk.getBoundingClientRect(), W = dr.width, H = dr.height, b = island.getBoundingClientRect();
   const L = b.left - dr.left, R = dr.right - b.right, cx = L + b.width / 2, T = b.top - dr.top, B = dr.bottom - b.bottom;
@@ -3193,7 +3227,19 @@ function appSyncStyle() {
 // 告訴程式島、小圓、面板現在各佔哪一塊，四捨五入到 8px。一次只送一個，回來了再看有沒有變，才不會先送的後到
 let regKey = "", regBusy = false;
 const bdEls = [island, $("satCal"), $("satLinks"), $("pnCal"), $("pnLinks")];
+if (APP) bdEls.forEach(el => {
+  el._bdw = document.createElement("div"); el._bdw.className = "bdw";
+  el._bdw.append(document.createElement("canvas")); el.prepend(el._bdw);
+});
+$("pnCal").addEventListener("scroll", () => { if (APP) appRegion(); }, { passive: true });
 const seenAt = new Map();   // 剛藏起來的還在淡出，多留一下
+// 島的大小變成 w×h 時會佔哪一塊：錨點在左就往右長、在下面就往上長（錨點由 applyPos 或拖曳設定）
+function anchorRect(w, h) {
+  const v = k => parseFloat(desk.style.getPropertyValue(k)) || 0, x = v("--ax") + v("--txn") * w, y = v("--ay") + v("--tyn") * h;
+  return shift([x, y, x + w, y + h], drag?.by || [0, 0]);
+}
+const shift = (r, [x, y]) => [r[0] + x, r[1] + y, r[2] + x, r[3] + y];
+const union = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 function appShapes() {
   if (island.classList.contains("app-hide")) return [];
   const now = performance.now(), open = island.classList.contains("open"), out = [];
@@ -3209,9 +3255,9 @@ function appShapes() {
       r = [b.left, b.top, b.right, b.bottom];
       if (el === island) {
         // 展開時直接給展開後的大小，不用跟著動畫一直改
-        const cx = (b.left + b.right) / 2, v = (o, k, d) => parseFloat(o.style.getPropertyValue(k)) || d;
+        const v = (o, k, d) => parseFloat(o.style.getPropertyValue(k)) || d;
         const w = open ? v(island, "--openW", b.width) : v(desk, "--iw", b.width), h = open ? v(island, "--openH", b.height) : v(desk, "--ih", b.height);
-        r = [Math.min(r[0], cx - w / 2), r[1], Math.max(r[2], cx + w / 2), Math.max(r[3], r[1] + h)];
+        r = union(r, anchorRect(w, h));
       }
     }
     out.push({ el, r });
@@ -3226,6 +3272,9 @@ function appRegion() {
     const m = el === island ? mi : el.classList.contains("panel") ? 16 : 10;
     return [f(Math.max(0, r[0] - m)), f(Math.max(0, r[1] - m)), c(r[2] + m), c(r[3] + m)];
   });
+  // 拖曳中島移得很快，整個視窗都先留著（滑鼠本來就按著島），放開再縮回來
+  const moving = APP_FULL && !!(drag && drag.moved);
+  if (moving && shapes.length) rects.splice(0, rects.length, [0, 0, innerWidth, innerHeight]);
   const key = JSON.stringify(rects);
   if (key !== regKey && !regBusy) {
     regKey = key; regBusy = true;
@@ -3234,30 +3283,32 @@ function appRegion() {
   // 毛玻璃要截的範圍：島展開後的大小加上小圓、面板（四捨五入到 16px），島伸縮時不用一直改。實色背景不用
   let g = null;
   if (shapes.length && S.material !== "solid") {
-    const b = shapes[0].r, cx = (b[0] + b[2]) / 2, F = v => Math.floor(v / 16) * 16, C = v => Math.ceil(v / 16) * 16;
-    const ow = parseFloat(island.style.getPropertyValue("--openW")) || b[2] - b[0], oh = parseFloat(island.style.getPropertyValue("--openH")) || b[3] - b[1];
-    const iw = parseFloat(desk.style.getPropertyValue("--iw")) || 0;
-    const half = Math.max(ow, iw + (APP_SATS && (M.modCal || M.modLinks) ? 92 : 0)) / 2;
-    g = [cx - half, b[1], cx + half, b[1] + oh];
+    const F = v => Math.floor(v / 16) * 16, C = v => Math.ceil(v / 16) * 16, b = shapes[0].r;
+    const n = (o, k, d) => parseFloat(o.style.getPropertyValue(k)) || d, iw = n(desk, "--iw", 280), ih = n(desk, "--ih", 38);
+    const c0 = anchorRect(iw, ih), side = APP_SATS && (M.modCal || M.modLinks) ? 92 : 0, f = n(desk, "--txn", 0);
+    c0[0] += side * f; c0[2] += side * (1 + f);   // 小圓：置中時兩邊各一顆，靠左都在右邊，靠右都在左邊
+    g = union(anchorRect(n(island, "--openW", b[2] - b[0]), n(island, "--openH", b[3] - b[1])), c0);
     const pn = shapes.find(x => x.el.classList.contains("panel"));
-    if (pn) g = [Math.min(g[0], pn.r[0]), g[1], Math.max(g[2], pn.r[2]), Math.max(g[3], pn.r[3])];
+    if (pn) g = union(g, pn.r);
+    if (moving) g = [g[0] - 120, g[1] - 60, g[2] + 120, g[3] + 60];   // 拖曳中多截一圈，圖還沒更新時邊緣才不會空掉
+    g = [Math.max(0, g[0]), Math.max(0, g[1]), Math.min(innerWidth, g[2]), Math.min(innerHeight, g[3])];
     g = [F(g[0]), F(g[1]), C(g[2]), C(g[3]), S.blur || 18, S.material === "darkglass" ? 1.4 : 1.2];
   }
   const gk = JSON.stringify(g);
   if (gk !== glassKey) { glassKey = gk; appCall("glass", g); if (!g) bdOff(); }
-  // 圖是螢幕上固定的那一塊，島和小圓在動、圖不動，所以每格照現在的位置對齊
+  // 圖是螢幕上固定的那一塊，島和小圓在動、圖不動，所以每格照現在的位置對齊（只改 transform，不用重畫）
   if (BD.on) shapes.forEach(({ el }) => {
-    const b = el.classList.contains("panel") ? { left: el.offsetLeft, top: el.offsetTop } : el.getBoundingClientRect(), R = BD.rect;
-    const k = [BD.v, (R[0] - b.left).toFixed(1), (R[1] - b.top).toFixed(1)].join();
-    if (el._bd === k) return;
-    const st = el.style;
+    const b = el.getBoundingClientRect(), R = BD.rect, w = el._bdw, c = w.firstChild;
     if (el._bdv !== BD.v) {
       el._bdv = BD.v;
-      st.setProperty("--bd", `url("${BD.url}")`);
-      st.setProperty("--bdW", (R[2] - R[0]).toFixed(1) + "px"); st.setProperty("--bdH", (R[3] - R[1]).toFixed(1) + "px");
+      if (c.width !== bdCanvas.width || c.height !== bdCanvas.height) { c.width = bdCanvas.width; c.height = bdCanvas.height; }
+      c.getContext("2d").drawImage(bdCanvas, 0, 0);
+      c.style.width = R[2] - R[0] + "px"; c.style.height = R[3] - R[1] + "px";
     }
-    el._bd = k;
-    st.setProperty("--bdX", (R[0] - b.left).toFixed(1) + "px"); st.setProperty("--bdY", (R[1] - b.top).toFixed(1) + "px");
+    // 面板的內容可以捲動，底圖要留在原地
+    if (el._st !== el.scrollTop) { el._st = el.scrollTop; w.style.top = el.scrollTop + "px"; w.style.bottom = -el.scrollTop + "px"; }
+    const k = `translate(${(R[0] - b.left).toFixed(1)}px, ${(R[1] - b.top).toFixed(1)}px)`;
+    if (el._bd !== k) { el._bd = k; c.style.transform = k; }
   });
 }
 let kickUntil = 0, kicking = false;
@@ -3269,7 +3320,7 @@ function appKick(ms) {
   requestAnimationFrame(run);
 }
 let glassKey = "";
-const BD = { on: false, v: 0, url: "", rect: [0, 0, 0, 0], img: null, at: 0, lum: -1 };
+const BD = { on: false, v: 0, rect: [0, 0, 0, 0], img: null, at: 0, lum: -1 };
 function bdOff() { BD.on = false; BD.lum = -1; document.documentElement.classList.remove("bd-on"); }
 const bdCanvas = document.createElement("canvas"), bdCtx = bdCanvas.getContext("2d", { willReadFrequently: true });
 // 島後面的顏色：只取島現在佔的那一塊（收起或展開都照實際大小）切 8 段各取平均。
@@ -3302,7 +3353,7 @@ async function appBackdrop() {
         await img.decode().catch(() => {});
         bdCanvas.width = img.naturalWidth; bdCanvas.height = img.naturalHeight;
         bdCtx.drawImage(img, 0, 0);
-        Object.assign(BD, { on: true, v: r.v, url: r.url, rect: r.rect, img, at: performance.now() });
+        Object.assign(BD, { on: true, v: r.v, rect: r.rect, img, at: performance.now() });
         appRegion();   // 先把圖放上去再換成毛玻璃的樣式
         document.documentElement.classList.add("bd-on");
         // 島後面明暗變了才重算字和底色

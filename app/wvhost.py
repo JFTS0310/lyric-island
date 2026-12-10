@@ -38,9 +38,11 @@ user32.GetDpiForWindow.argtypes = [wt.HWND]
 user32.GetClientRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
 user32.DestroyWindow.argtypes = [wt.HWND]
 user32.ShowWindow.argtypes = [wt.HWND, ctypes.c_int]
+user32.SetWindowPos.argtypes = [wt.HWND, wt.HWND] + [ctypes.c_int] * 4 + [wt.UINT]
 
 WM_MOVE, WM_SIZE, WM_SETFOCUS, WM_CLOSE, WM_ERASEBKGND = 0x3, 0x5, 0x7, 0x10, 0x14
 WM_MOUSEACTIVATE, WM_DPICHANGED, WM_APP = 0x21, 0x2E0, 0x8000
+WM_SETTINGCHANGE, WM_DISPLAYCHANGE, SPI_SETWORKAREA = 0x1A, 0x7E, 0x2F
 WS_POPUP, WS_OVERLAPPEDWINDOW = 0x80000000, 0xCF0000
 EX_TOPMOST, EX_TOOLWINDOW, EX_NOREDIRECTIONBITMAP, EX_NOACTIVATE = 0x8, 0x80, 0x200000, 0x8000000
 # 島藏起來或被全螢幕視窗蓋住時，瀏覽器會以為沒人在看而停住，之後就叫不回來，所以關掉這個判斷
@@ -153,11 +155,12 @@ class Host:
 
 class Window:
     """一個視窗＋一個網頁。overlay＝透明、置頂、不出現在工作列、點了不搶焦點（島）；否則是一般視窗（設定）。
-    要在主執行緒建立。size 是網頁像素；ratio 是一個網頁像素等於幾個螢幕像素。"""
+    要在主執行緒建立。ratio 是一個網頁像素等於幾個螢幕像素。
+    size 是網頁像素；overlay 不用給，由外面用 place() 指定要蓋住螢幕的哪一塊。on_screen：解析度、縮放或工作列變了。"""
 
-    def __init__(self, host, title, size, overlay=False, api=None, trusted="", on_external=None, on_closed=None, on_dpi=None):
+    def __init__(self, host, title, size=None, overlay=False, api=None, trusted="", on_external=None, on_closed=None, on_screen=None):
         self.host, self.overlay, self.size = host, overlay, size
-        self._api, self._trusted, self._on_external, self._on_closed, self._on_dpi = api, trusted, on_external, on_closed, on_dpi
+        self._api, self._trusted, self._on_external, self._on_closed, self._on_screen = api, trusted, on_external, on_closed, on_screen
         self.ctrl, self.focusable = None, False
         ex = EX_TOPMOST | EX_TOOLWINDOW | EX_NOREDIRECTIONBITMAP | EX_NOACTIVATE if overlay else 0
         cw = -0x80000000   # 一般視窗的位置交給 Windows 決定
@@ -224,9 +227,22 @@ class Window:
         if self._on_closed:
             self._on_closed()
 
+    def place(self, left, top, right, bottom):
+        """蓋住螢幕上的這一塊（實際像素）。要在主執行緒呼叫。"""
+        user32.SetWindowPos(wt.HWND(self.hwnd), wt.HWND(-1), left, top, right - left, bottom - top, 0x10 | 0x40)
+        self._rescale()
+
     # ---------- 視窗 ----------
+    def _rescale(self):
+        self.ratio = user32.GetDpiForWindow(self.hwnd) / 96
+        if self.ctrl:
+            self.ctrl.RasterizationScale = self.ratio
+        self._fit()
+
     def _resize(self):
         self.ratio = user32.GetDpiForWindow(self.hwnd) / 96
+        if not self.size:
+            return
         w, h = (round(v * self.ratio) for v in self.size)
         user32.SetWindowPos(wt.HWND(self.hwnd), None, 0, 0, w, h, 0x2 | 0x4 | 0x10)   # 不動位置、前後順序、焦點
 
@@ -249,12 +265,13 @@ class Window:
             return 3   # MA_NOACTIVATE
         elif msg == WM_DPICHANGED:
             self._resize()
-            if self.ctrl:
-                self.ctrl.RasterizationScale = self.ratio
-            self._fit()
-            if self._on_dpi:
-                self._on_dpi()
+            self._rescale()
+            if self._on_screen:
+                self._on_screen()
             return 0
+        elif msg == WM_DISPLAYCHANGE or (msg == WM_SETTINGCHANGE and wp == SPI_SETWORKAREA):
+            if self._on_screen:
+                self._on_screen()
         elif msg == WM_CLOSE:
             if not self.overlay:
                 self.close()
