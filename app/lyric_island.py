@@ -90,6 +90,7 @@ class Api:
         self._last_region = None
         self._last_glass = None
         self._bd = Backdrop()
+        self._dragging = False
 
     def media(self):
         return {"cfg": cfg, "track": self._media.snapshot()}
@@ -114,6 +115,21 @@ class Api:
             self._bd.set_target((self._hwnd, px, shape[4] * self._ratio, self._ratio))
         else:
             self._bd.set_target(None)
+        return True
+
+    def drag(self, box):
+        """網頁按住島拖曳超過一點點時呼叫：之後由程式讓視窗跟著游標，放開左鍵才回傳。
+        box：島展開後在視窗裡的範圍（網頁像素），用來讓島展開後也整個在螢幕裡。"""
+        if not self._hwnd or self._dragging:
+            return False
+        self._dragging = True
+        try:
+            px = [int(round(v * self._ratio)) for v in box]
+            x, y = winutil.follow_cursor(self._hwnd, px, int(48 * self._ratio))
+            cfg["pos"] = [x, y]
+            save_cfg()
+        finally:
+            self._dragging = False
         return True
 
     def backdrop(self, have):
@@ -188,7 +204,9 @@ def main():
             iw = float(island.evaluate_js("innerWidth") or 0)
             if iw > 0:
                 api._ratio = winutil.window_width(hwnd) / iw
-            winutil.place_top_center(hwnd)
+            pos = cfg.get("pos")
+            if not (pos and winutil.place_at(hwnd, *pos)):
+                winutil.place_top_center(hwnd)
             log.info("ratio %.3f", api._ratio)
             if api._last_region:
                 api.region(*api._last_region)
@@ -262,6 +280,24 @@ def main():
                     os.remove(flag)
         threading.Thread(target=perf_watch, daemon=True).start()
 
+        # 開發用：%APPDATA%\LyricIsland\eval 檔的內容當 JS 在島上跑一次（做實驗用）
+        def eval_watch():
+            flag = os.path.join(DATA, "eval")
+            while True:
+                time.sleep(0.3)
+                if os.path.exists(flag):
+                    with open(flag, encoding="utf-8") as f:
+                        code = f.read()
+                    os.remove(flag)
+                    log.info("eval %s", island.evaluate_js(code))
+        threading.Thread(target=eval_watch, daemon=True).start()
+
+    def to_top_center(icon, item):
+        cfg.pop("pos", None)
+        save_cfg()
+        if api._hwnd:
+            winutil.place_top_center(api._hwnd)
+
     def toggle_hide(icon, item):
         cfg["hideIdle"] = not cfg["hideIdle"]
         save_cfg()
@@ -282,6 +318,7 @@ def main():
 
     menu = pystray.Menu(
         pystray.MenuItem("開啟設定（換樣式、字體、效果）", open_settings, default=True),
+        pystray.MenuItem("島回到螢幕正上方", to_top_center),
         pystray.MenuItem("沒在播放時隱藏島", toggle_hide, checked=lambda i: cfg["hideIdle"]),
         pystray.MenuItem("毛玻璃（開著時截圖、錄影看不到島）", toggle_glass, checked=lambda i: cfg["glass"]),
         pystray.MenuItem("開機自動啟動", toggle_auto, checked=lambda i: winutil.autostart_enabled(), enabled=FROZEN),

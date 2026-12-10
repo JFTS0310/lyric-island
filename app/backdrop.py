@@ -76,14 +76,17 @@ class Backdrop:
         return f if f and f["v"] != have else None
 
     def _run(self):
+        changed_at = 0.0
         while True:
-            time.sleep(0.05)
+            # 島後面最近 3 秒有變化就每 0.05 秒截一次（跟得上），一直沒變就放慢到 0.15 秒（省電）
+            time.sleep(0.05 if time.monotonic() - changed_at < 3 else 0.15)
             with self.lock:
                 tg = self.target
             if not tg or self.paused:
                 continue
             try:
-                self._capture(*tg)
+                if self._capture(*tg):
+                    changed_at = time.monotonic()
             except Exception as e:  # noqa: BLE001
                 log.info("backdrop failed: %s", e)
                 time.sleep(1)
@@ -91,18 +94,20 @@ class Backdrop:
     def _capture(self, hwnd, shape, blur_px, ratio):
         r = wt.RECT()
         u.GetWindowRect(wt.HWND(hwnd), ctypes.byref(r))
-        sw, sh = u.GetSystemMetrics(0), u.GetSystemMetrics(1)
-        x0 = max(0, r.left + shape[0] - PAD)
-        y0 = max(0, r.top + shape[1] - PAD)
-        x1 = min(sw, r.left + shape[2] + PAD)
-        y1 = min(sh, r.top + shape[3] + PAD)
+        # 所有螢幕合起來的範圍（島可能被拖到第二個螢幕，座標可能是負的）
+        vx, vy = u.GetSystemMetrics(76), u.GetSystemMetrics(77)
+        vr, vb = vx + u.GetSystemMetrics(78), vy + u.GetSystemMetrics(79)
+        x0 = max(vx, r.left + shape[0] - PAD)
+        y0 = max(vy, r.top + shape[1] - PAD)
+        x1 = min(vr, r.left + shape[2] + PAD)
+        y1 = min(vb, r.top + shape[3] + PAD)
         if x1 - x0 < 8 or y1 - y0 < 8:
             return
         img = grab(x0, y0, x1 - x0, y1 - y0)
         small = img.resize((max(1, img.width // SCALE), max(1, img.height // SCALE)), Image.BILINEAR)
         key = (x0, y0, x1, y1, small.tobytes())
         if key == self._last:
-            return
+            return False
         self._last = key
         out = small.filter(ImageFilter.GaussianBlur(max(1.0, blur_px / SCALE)))
         out = ImageEnhance.Color(out).enhance(1.25)
@@ -114,3 +119,4 @@ class Backdrop:
             self.v += 1
             self.frame = {"v": self.v, "url": url, "rect": rect}
             self.lock.notify_all()
+        return True

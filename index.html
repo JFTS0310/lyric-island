@@ -612,6 +612,10 @@
   html.app .desk { position: fixed; inset: 0; height: auto; background: none; box-shadow: none; overflow: visible; }
   html.app .desk::after { display: none; }
   html.app .island.app-hide { opacity: 0; pointer-events: none; }
+  /* 程式的視窗是透明的，網頁每畫一格整個視窗都要重新複製一次，很耗 CPU：
+     等化器改成程式每秒畫 12 次（appEq），不用 CSS 動畫一秒畫 60 次 */
+  html.app .eq i { animation: none; transform: scaleY(.45); }
+  html.app .island.app-hide * { animation-play-state: paused !important; }
   /* 程式的毛玻璃：程式截島後面的畫面、模糊好傳過來，對齊螢幕位置鋪在底色下面 */
   /* 程式的視窗只在島周圍一小圈收畫面，陰影縮小才不會被切出方形的邊 */
   html.app .island.glass {
@@ -1628,7 +1632,8 @@ function tick(now) {
   // 時間文字只在秒數變的時候才改，進度條用 transform，每格畫面不用重新排版
   const rm = "-" + fmt(DUR - t), tn = fmt(t);
   if (rm !== lastRemain) $("remain").textContent = lastRemain = rm;
-  $("prog").style.transform = `scaleX(${(t / DUR).toFixed(4)})`;
+  // 程式：進度條只有展開時看得到，收起來就不要每格畫面更新（透明視窗每畫一格都很耗 CPU）
+  if (!APP || island.classList.contains("open")) $("prog").style.transform = `scaleX(${(t / DUR).toFixed(4)})`;
   if (tn !== lastNow) { $("tNow").textContent = lastNow = tn; $("seek").setAttribute("aria-valuenow", Math.round(t / DUR * 100)); $("seek").setAttribute("aria-valuetext", tn); }
   requestAnimationFrame(tick);
 }
@@ -2501,19 +2506,28 @@ $("posSel").addEventListener("change", () => { const p = POS_PRESETS[$("posSel")
 // 拖曳：按住移動超過 6px 才算拖曳（不然就是一般的點一下）；拖的時候島收合，中心跟著游標
 let drag = null, justDragged = false;
 island.addEventListener("pointerdown", e => {
-  if (APP) return;
   if (e.button !== 0 || e.target.closest("button, a, input, select, textarea, .seek")) return;
-  drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false };
+  drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, app: APP };
 });
 window.addEventListener("pointermove", e => {
   if (!drag || e.pointerId !== drag.id) return;
   if (!drag.moved) {
     if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
     drag.moved = true; setPinned(false, false); closePanels();
+    if (drag.app) {
+      // 程式：島在一個固定大小的視窗裡，拖曳是整個視窗跟著游標走（程式那邊一直移到放開左鍵）
+      const b = island.getBoundingClientRect(), cx = (b.left + b.right) / 2;
+      const ow = parseFloat(island.style.getPropertyValue("--openW")) || b.width, oh = parseFloat(island.style.getPropertyValue("--openH")) || b.height;
+      setOpen(false);
+      const d = drag;
+      appCall("drag", [cx - ow / 2, b.top, cx + ow / 2, b.top + oh]).finally(() => { if (drag === d) drag = null; });
+      return;
+    }
     desk.classList.add("dragging");
     try { island.setPointerCapture(drag.id); } catch {}
     setOpen(false);
   }
+  if (drag.app) return;
   e.preventDefault();
   const dr = desk.getBoundingClientRect(), W = dr.width, H = dr.height;
   const iw = parseFloat(getComputedStyle(desk).getPropertyValue("--iw")) || 280, ih = island.offsetHeight;
@@ -2528,10 +2542,11 @@ window.addEventListener("pointermove", e => {
 });
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
-  const moved = drag.moved;
+  const moved = drag.moved, app = drag.app;
   drag = null;
   if (!moved) return;
   justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+  if (app) return;
   // 放開的位置決定錨點：左三分之一靠左、右三分之一靠右、中間置中；上半部往下長、下半部往上長。靠近邊緣或正中間就吸過去
   const dr = desk.getBoundingClientRect(), W = dr.width, H = dr.height, b = island.getBoundingClientRect();
   const L = b.left - dr.left, R = dr.right - b.right, cx = L + b.width / 2, T = b.top - dr.top, B = dr.bottom - b.bottom;
@@ -3127,6 +3142,18 @@ function bdBins() {
   }
   return out;
 }
+// 等化器：跟網頁版的 CSS 動畫一樣四根各自上下（.2～1、ease-in-out 來回），只是一秒畫 12 次；暫停或島藏起來就不畫
+const EQ_DUR = [.62, .91, .74, .55], EQ_DELAY = [0, -.3, -.5, -.2];
+function appEq() {
+  if (!playing || island.classList.contains("app-hide") || !S.eq) return;
+  const now = performance.now() / 1000;
+  const h = EQ_DUR.map((d, k) => {
+    const ph = ((now - EQ_DELAY[k]) / d) % 2, x = ph < 1 ? ph : 2 - ph;
+    return (.2 + .8 * (x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2)).toFixed(3);
+  });
+  island.querySelectorAll(".eq").forEach(eq => [...eq.children].forEach((b, k) => { b.style.transform = `scaleY(${h[k]})`; }));
+}
+
 // 一直跟程式要毛玻璃的圖：程式那邊有新的一截好就回，沒有就等一下才回，所以不用自己定時
 async function appBackdrop() {
   for (;;) {
@@ -3158,6 +3185,7 @@ function appInit() {
     appMedia(); setInterval(appMedia, 500);
     if (!RHYTHM_OFF) setInterval(appBeat, 33);
     appBackdrop();
+    setInterval(appEq, 1000 / 12);
     setInterval(appSyncStyle, 1000);
     const loop = () => { appRegion(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
