@@ -1265,7 +1265,9 @@ function autoColor() {
         a = Math.min(.9, a + .03);
       }
       return { tint, text, a, comps, score: minContrast(text, comps) - a * 3 };
-    });
+    })
+    // 程式模式不知道島後面是什麼，固定用深色底＋淺色字
+    .filter(x => !APP || x.text === WHITE);
   const best = tries.sort((p, q) => q.score - p.score)[0];
   const { tint, a: tintA, comps } = best;
   const darkText = best.text === BLACK;

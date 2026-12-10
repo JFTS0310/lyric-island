@@ -13,6 +13,7 @@ import logging
 import os
 import sys
 import threading
+import time
 import urllib.request
 
 # 一開始就讓整個程式用實際像素（每個螢幕各自的縮放），視窗大小、位置和滑鼠範圍才會對得上
@@ -125,7 +126,12 @@ def main():
     log.info("start, page %s", base)
     api = Api(MediaWatcher(), BeatDetector())
     sep = "&" if "?" in base else "?"
-    island = webview.create_window("歌詞靈動島", base + sep + "app=1", js_api=api, width=WIN_W, height=WIN_H,
+
+    def island_url():
+        # 每次加不同的 v，才不會拿到快取裡的舊網頁（設定存在 localStorage，跟網址參數無關）
+        return f"{base}{sep}app=1&v={int(time.time())}"
+
+    island = webview.create_window("歌詞靈動島", island_url(), js_api=api, width=WIN_W, height=WIN_H,
                                    frameless=True, transparent=True, on_top=True, focus=False, resizable=False,
                                    easy_drag=False, shadow=False)
     settings = {"win": None}
@@ -151,7 +157,6 @@ def main():
     if os.environ.get("LYRIC_DEBUG"):
         # 開發用：每 3 秒把網頁的狀態寫進 log.txt
         def dump():
-            import time
             js = ("JSON.stringify({idle, playing, cls: island.className, cfg: appCfg, paused: spPausedSince, cur, t: +t.toFixed(1),"
                   " track: spTrack && spTrack.name, lyr: spTrack && spTrack.lyrics, live: LIVE.on, e: LIVE.e, n: LIVE.n, reg: regKey, err: window.__err || ''})")
             while True:
@@ -182,7 +187,7 @@ def main():
         winutil.set_autostart(not winutil.autostart_enabled())
 
     def reload(*_):
-        island.load_url(base + sep + "app=1")
+        island.load_url(island_url())
 
     def quit_app(icon, item):
         icon.stop()
