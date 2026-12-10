@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<script>if (new URLSearchParams(location.search).has("app")) { document.documentElement.classList.add("app"); addEventListener("error", e => { window.__err = e.message + " @" + e.lineno; }); }</script>
+<script>if (new URLSearchParams(location.search).has("app")) { document.documentElement.classList.add("app"); addEventListener("error", e => { window.__err ||= e.message + " @" + e.lineno + (e.error && e.error.stack ? " | " + e.error.stack.split("\n").slice(1, 5).join(" < ") : ""); }); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>歌詞靈動島 測試版</title>
 <meta name="claude:search" content="歌詞靈動島測試版：螢幕上方一顆像 iPhone 動態島的膠囊，模擬播放歌曲並逐句顯示歌詞，可以切換樣式、字體、玻璃或實色背景與節奏效果。沒播歌時展開可以選示範專輯；兩側小圓是行程和常用網站捷徑，行程可以貼上 Claude 整理好的清單匯入，時間到會在島上提醒。">
@@ -330,6 +330,8 @@
 
   /* ---------- 特別模式：逐字效果 ---------- */
   [data-anim] .line.static .ch { animation: none !important; }
+  /* 每個字是 inline-block 時空格寬度會變 0，英文字會黏在一起 */
+  .line .ch { white-space: pre; }
 
   /* 打字機：一次敲一個字，墨色深淺和高低略有不同，換句像捲紙 */
   [data-anim="type"] .line { text-shadow: .35px .25px 0 color-mix(in srgb, var(--hi) 35%, transparent); }
@@ -934,17 +936,17 @@ const EN = {
   // 島和面板
   "沒有在播放": "Nothing playing", "選一張專輯": "Pick an album", "最近聽過": "Recently played", "今天": "Today", "繼續播放": "Resume",
   "滑鼠移到島上會展開，按住可以拖到別的位置；按 ■ 停止可以看沒播歌的樣子": "Hover to expand, drag to move it anywhere, press ■ to see the idle state",
-  "捷徑": "Shortcuts", "編輯": "Edit", "行程": "Schedule", "設定": "Settings", "加入": "Add",
+  "捷徑": "Shortcuts", "這種連結打不開": "This kind of link can't be opened", "編輯": "Edit", "行程": "Schedule", "設定": "Settings", "加入": "Add",
   "模擬桌面": "Simulated desktop", "歌詞靈動島，按一下展開或收合": "Lyric island. Click to expand or collapse",
-  "上一句": "Previous", "下一句": "Next", "暫停": "Pause", "播放": "Play", "停止播放": "Stop playback", "開始播放": "Start playback",
+  "上一句": "Previous line", "下一句": "Next line", "上一首": "Previous track", "下一首": "Next track", "暫停": "Pause", "播放": "Play", "停止播放": "Stop playback", "開始播放": "Start playback",
   "測試桌布": "Test wallpapers", "新增行程": "Add a plan", "例如：明天 14:00 電子學考試": "e.g. tomorrow 14:00 Physics exam",
   "整天": "All day", "今天沒有行程": "Nothing scheduled today", "過期還沒完成": "Overdue",
   "還沒有行程。在上面輸入「明天 14:00 電子學考試」試試看。": "No plans yet. Try typing “tomorrow 14:00 Physics exam” above.",
   "還沒有捷徑，按「編輯」新增。": "No shortcuts yet. Press “Edit” to add some.",
-  "完成「{t}」": "Mark “{t}” done", "刪除「{t}」": "Delete “{t}”", "已加入：{x}": "Added: {x}",
+  "完成「{t}」": "Mark “{t}” done", "刪除「{t}」": "Delete “{t}”", "日期不對": "That date doesn't exist", "（還要寫要做什麼）": "(add what it is)", "已加入：{x}": "Added: {x}",
   "第 {n} 個捷徑的名稱": "Name of shortcut {n}", "第 {n} 個捷徑的網址": "Link of shortcut {n}", "刪除第 {n} 個捷徑": "Delete shortcut {n}", "名稱": "Name",
   "在 Spotify 繼續播放": "Resume on Spotify", "繼續播放「{t}」": "Resume “{t}”",
-  "10 分鐘後": "In 10 min", "這是行程提醒的樣子": "This is what a reminder looks like",
+  "{n} 分鐘後": "In {n} min", "{t}（剛剛）": "{t} (just now)", "這是行程提醒的樣子": "This is what a reminder looks like",
   "連結裡的行程讀不出來": "Couldn't read the plans in that link", "換成新的 {n} 筆": "Replaced with {n} plans", "加入了 {n} 筆": "Added {n} plans",
   "已清空": "Cleared", "清空所有行程": "Clear all plans", "再按一次確認清空": "Press again to confirm",
   "♪ 純音樂": "♪ Instrumental",
@@ -1033,7 +1035,7 @@ Object.assign(EN, {
   "播放進度": "Playback position", "歌詞時間": "Lyric timing", "提早 {s} 秒": "{s} s earlier", "延後 {s} 秒": "{s} s later", "不調整": "No offset",
   "歌詞比唱的晚出現就往右拉（提早），比唱的早就往左拉（延後）。只影響 Spotify 的歌。": "If lyrics show up after the singing, slide right (earlier); if before, slide left (later). Only affects Spotify songs.",
   "現在：{s}｜歌詞：{k}": "Now: {s} | Lyrics: {k}", "搜尋中…": "searching…", "找到了，有逐字時間": "found, with word timing",
-  "找到了，只有每句的時間": "found, line timing only", "純音樂": "instrumental", "LRCLIB 找不到這首": "LRCLIB doesn't have this song",
+  "找到了，只有每句的時間": "found, line timing only", "純音樂": "instrumental", "連不到歌詞網站，等一下會再找": "can't reach the lyrics site, will retry shortly", "LRCLIB 找不到這首": "LRCLIB doesn't have this song",
 });
 const WK_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let UI_LANG = (() => { try { const v = JSON.parse(localStorage.getItem("lyricIsland.lang")); if (v === "zh" || v === "en") return v; } catch {} return /^zh/i.test(navigator.language || "zh") ? "zh" : "en"; })();
@@ -1223,6 +1225,11 @@ const $ = id => document.getElementById(id);
 const S = {};
 // 電腦程式模式：由 Python 程式（app/）開的透明視窗，歌曲、播放位置和節奏都從程式來
 const APP = new URLSearchParams(location.search).has("app");
+// 電腦版毛玻璃的狀態（一開始配色就會用到，所以放前面）
+// 程式開的設定視窗（?appset）：「位置」選單改的是程式的島，也顯示島現在在哪
+const APPSET = new URLSearchParams(location.search).has("appset");
+let glassKey = "";
+const BD = { on: false, v: 0, rect: [0, 0, 0, 0], img: null, at: 0, lum: -1 };
 if (APP) island.classList.add("app-hide");   // 程式還沒告訴我們在播什麼之前先不要出現
 
 // ---------- 顏色計算 ----------
@@ -1431,6 +1438,7 @@ function apply() {
   }
   document.querySelectorAll("output").forEach(o => {
     const k = o.htmlFor.value, v = S[k];
+    if (!(k in S)) return;   // 歌詞時間這類不在樣式裡的自己管
     o.textContent = k === "springBounce" && !v ? T("平滑") : ["alpha", "jump", "tilt", "beatAmt", "springBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "typeSpeed" ? T("{n} 字/秒", { n: v }) : k === "radius" && v >= 30 ? T("膠囊") : k === "feather" && !v ? T("關") : k === "height" && v <= 36 ? T("自動") : v + "px";
   });
   const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter", char: CHAR_MODES.includes(S.anim), type: S.anim === "type", fixed: S.widthMode === "fixed" };
@@ -1998,7 +2006,8 @@ $("tryOpen").addEventListener("click", () => {
     tryTimer = setTimeout(() => { if (!pinned && !island.matches(":hover")) setOpen(false); }, 1600);
   }, wasOpen ? 700 : 0);
 });
-island.addEventListener("mouseenter", () => { if (!drag?.moved) setOpen(true); });
+// 面板開著時島可能因為歌詞變長自己伸到滑鼠底下，這時不展開
+island.addEventListener("mouseenter", () => { if (!drag?.moved && !document.querySelector(".panel.on")) { openedAt = performance.now(); setOpen(true); } });
 island.addEventListener("mouseleave", () => { if (!pinned) setOpen(false); });
 // 固定／取消固定時島被「按」一下（縮一點再彈回），加上右上角的圖釘，看得出現在是固定展開
 function setPinned(v, press = true) {
@@ -2019,6 +2028,8 @@ island.addEventListener("keydown", e => {
 function setPlayIcon() {
   island.classList.toggle("paused", !playing);
   $("bPlay").setAttribute("aria-label", T(playing ? "暫停" : "播放"));
+  const real = APP || spOn();
+  $("bPrev").setAttribute("aria-label", T(real ? "上一首" : "上一句")); $("bNext").setAttribute("aria-label", T(real ? "下一首" : "下一句"));
   $("playIcon").innerHTML = playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
 }
 $("bPlay").addEventListener("click", () => {
@@ -2189,9 +2200,10 @@ function fitAlt() {
     w = meas.offsetWidth + 28 + 8 + 20 + 4;
   } else {
     meas.textContent = $("icText").textContent;
-    const tw = meas.offsetWidth;
+    // offsetWidth 會四捨五入，差不到 1px 就會被加上「…」
+    const tw = Math.ceil(meas.getBoundingClientRect().width);
     meas.style.fontSize = "13px"; meas.textContent = $("icTime").textContent;
-    w = tw + meas.offsetWidth + 28 + 17 + 20 + 4;
+    w = tw + Math.ceil(meas.getBoundingClientRect().width) + 28 + 17 + 20 + 8;
   }
   w = Math.min(Math.max(w, 150), maxW);
   const h = ntc ? 42 : 38;
@@ -2266,58 +2278,87 @@ $("calList").addEventListener("click", e => {
   if (id) { events = events.filter(x => x.id !== id); saveEvents(); }
 });
 
-// 一句話新增：「明天 14:00 電子學考試」「週五下午3點半 交報告」「12/20 期末考」
+// 一句話新增：「明天 14:00 電子學考試」「下週五下午三點半 交報告」「今晚8點 看電影」「3天後 繳費」「12/20 期末考」
+// 回傳 { date, time, title }；日期不存在回 { bad }；還沒寫要做什麼時 title 是空的
+const ZH_DIGITS = "零一二三四五六七八九";
+function zhToNum(w) {
+  const c = w.replace(/兩/g, "二").replace(/〇/g, "零");
+  if (!c.includes("十")) return +[...c].map(x => ZH_DIGITS.indexOf(x)).join("");
+  const [a, b] = c.split("十");
+  return (a ? ZH_DIGITS.indexOf(a) : 1) * 10 + (b ? ZH_DIGITS.indexOf(b) : 0);
+}
 function parseQuick(str) {
-  let s = " " + String(str || "").trim() + " ";
-  if (!s.trim()) return null;
+  let s = String(str || "").trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/：/g, ":").replace(/[～〜]/g, "~");
+  if (!s) return null;
+  // 中文數字只在後面接時間、日期單位時才換（「一起吃飯」的一不換）；週一～週六的一～六不換
+  s = " " + s.replace(/(?<![週周期拜])[零〇一二兩三四五六七八九十]+(?=\s*(點|天|號|日|月|分|個?(禮拜|星期|週|周|月)))/g, zhToNum) + " ";
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const add = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d; };
-  let date = null, time = "", m;
-  if ((m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) date = new Date(+m[1], m[2] - 1, +m[3]);
-  else if ((m = s.match(/(\d{1,2})\s*(?:\/|月)\s*(\d{1,2})\s*(?:日|號)?/))) {
-    date = new Date(t0.getFullYear(), m[1] - 1, +m[2]);
-    if (date < add(-60)) date.setFullYear(date.getFullYear() + 1);
+  const cut = x => { s = s.replace(x, " "); };
+  let date = null, time = "", part = "", m;
+  const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const md = (mo, d) => {   // 今年的這一天；已經過了兩個月以上就當明年。日期不存在回 Invalid
+    let x = new Date(t0.getFullYear(), mo - 1, d);
+    if (x.getMonth() !== mo - 1 || x.getDate() !== d) return new Date(NaN);
+    if (x < add(-60)) x = new Date(t0.getFullYear() + 1, mo - 1, d);
+    return x;
+  };
+  const weekday = (want, plus) => { const now = (t0.getDay() + 6) % 7; let diff = want - now; if (plus) diff += 7 * plus; else if (diff < 0) diff += 7; return add(diff); };
+  // ---- 日期 ----
+  if ((m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) { date = new Date(+m[1], m[2] - 1, +m[3]); if (date.getDate() !== +m[3]) date = new Date(NaN); }
+  else if ((m = s.match(/(?<![\d/])(\d{1,2})\s*月\s*(\d{1,2})\s*(日|號)?/)) || (m = s.match(/(?<![\d/\w])(\d{1,2})\/(\d{1,2})(?=\s|$|日|號)(日|號)?/))) date = md(+m[1], +m[2]);
+  else if ((m = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/i))) date = md(MON.indexOf(m[1].toLowerCase()) + 1, +m[2]);
+  else if ((m = s.match(/(大後天|後天|明天|明日|今天|今日|明(?=[早晚])|今(?=[早晚]))\s*(早上|上午|中午|下午|傍晚|晚上|凌晨|早|晚)?/))) {
+    date = add({ 今天: 0, 今日: 0, 今: 0, 明天: 1, 明日: 1, 明: 1, 後天: 2, 大後天: 3 }[m[1]]);
+    part = m[2] || "";
   }
-  else if ((m = s.match(/大後天|後天|明天|今天/))) date = add({ 今天: 0, 明天: 1, 後天: 2, 大後天: 3 }[m[0]]);
-  else if ((m = s.match(/\b(today|tonight|tomorrow)\b/i))) date = add(/tomorrow/i.test(m[1]) ? 1 : 0);
-  else if ((m = s.match(/\b(next\s+)?(mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i))) {
-    const want = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].indexOf(m[2].slice(0, 3).toLowerCase()), now = (t0.getDay() + 6) % 7;
-    let diff = want - now;
-    if (m[1]) diff += 7; else if (diff < 0) diff += 7;
-    date = add(diff);
+  else if ((m = s.match(/\b(today|tonight|tomorrow)(\s+(morning|night|evening))?\b/i))) {
+    date = add(/tomorrow/i.test(m[1]) ? 1 : 0);
+    part = /tonight|night|evening/i.test(m[0]) ? "晚上" : /morning/i.test(m[0]) ? "早上" : "";
   }
-  else if ((m = s.match(/(下)?(?:週|周|星期|禮拜)([一二三四五六日天])/))) {
-    const want = "一二三四五六日".indexOf(m[2] === "天" ? "日" : m[2]), now = (t0.getDay() + 6) % 7;
-    let diff = want - now;
-    if (m[1]) diff += 7; else if (diff < 0) diff += 7;
-    date = add(diff);
+  else if ((m = s.match(/(\d{1,3})\s*(天|個?(?:禮拜|星期|週|周))後/))) date = add(+m[1] * (m[2] === "天" ? 1 : 7));
+  else if ((m = s.match(/\bin\s+(\d{1,3})\s+(day|week)s?\b/i))) date = add(+m[1] * (/week/i.test(m[2]) ? 7 : 1));
+  else if ((m = s.match(/(下下|下個|下|這個|這|本)?\s*(?:週|周|星期|禮拜)([一二三四五六日天1-7])(?![\d點])/))) {
+    const k = m[2], want = /[1-7]/.test(k) ? +k - 1 : "一二三四五六日".indexOf(k === "天" ? "日" : k);
+    date = weekday(want, m[1] === "下下" ? 2 : m[1] && m[1].startsWith("下") ? 1 : 0);
   }
-  if (m && date) s = s.replace(m[0], " ");
-  if (date && isNaN(date)) date = null;
-  const am = s.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
-  const tm = am ? null : s.match(/(上午|早上|中午|下午|晚上)?\s*(\d{1,2})[:：](\d{2})/) || s.match(/(上午|早上|中午|下午|晚上)?\s*(\d{1,2})\s*點\s*(半|\d{1,2})?\s*分?/);
+  else if ((m = s.match(/(下)?(?:週末|周末)/))) date = weekday(5, m[1] ? 1 : 0);
+  else if ((m = s.match(/(下個?月)?月底/))) date = new Date(t0.getFullYear(), t0.getMonth() + (m[1] ? 2 : 1), 0);
+  else if ((m = s.match(/\b(next\s+)?(mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i)))
+    date = weekday(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].indexOf(m[2].slice(0, 3).toLowerCase()), m[1] ? 1 : 0);
+  else if ((m = s.match(/(?<![\d/月])(\d{1,2})\s*(號|日)(?![本記])/))) {
+    const d = +m[1];
+    date = new Date(t0.getFullYear(), t0.getMonth() + (d < t0.getDate() ? 1 : 0), d);
+    if (date.getDate() !== d) date = new Date(NaN);
+  }
+  if (m && date) cut(m[0]);
+  if (date && isNaN(date)) return { bad: "日期不對" };
+  // ---- 時間（「2點到4點」「14:00~16:00」只取開始時間）----
+  const P = "(凌晨|早上|上午|中午|下午|傍晚|晚上|今晚|明晚|早|晚)?";
+  const END = "(\\s*(?:到|至|~|-|–)\\s*\\d{1,2}(?::\\d{2}|\\s*點(?:\\s*(?:半|\\d{1,2}\\s*分?))?))?";
+  const am = s.match(new RegExp("\\b(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)\\b", "i"));
+  const tm = am ? null : s.match(new RegExp(P + "\\s*(\\d{1,2}):(\\d{2})" + END)) || s.match(new RegExp(P + "\\s*(\\d{1,2})\\s*點(?:鐘)?\\s*(半|\\d{1,2}\\s*分?)?" + END));
   if (am) {
     const h = +am[1] % 12 + (/pm/i.test(am[3]) ? 12 : 0), mi = +(am[2] || 0);
-    if (h < 24 && mi < 60) { time = pad2(h) + ":" + pad2(mi); s = s.replace(am[0], " "); }
-  }
-  if (tm) {
+    if (h < 24 && mi < 60) { time = pad2(h) + ":" + pad2(mi); cut(am[0]); }
+  } else if (tm) {
     let h = +tm[2];
-    const mi = tm[3] === "半" ? 30 : +(tm[3] || 0), ap = tm[1] || "";
-    if (/下午|晚上/.test(ap) && h < 12) h += 12;
-    if (ap === "中午" && h < 6) h += 12;
-    if (h < 24 && mi < 60) { time = pad2(h) + ":" + pad2(mi); s = s.replace(tm[0], " "); }
+    const mi = tm[3] === "半" ? 30 : parseInt(tm[3] || 0, 10), ap = tm[1] || part;
+    if (/下午|傍晚|晚上|今晚|明晚|^晚$/.test(ap) && h < 12) h += 12;
+    else if (/晚上|今晚|明晚|^晚$/.test(ap) && h === 12) { h = 23; tm.late = true; }
+    else if (ap === "中午" && h < 6) h += 12;
+    else if (ap === "凌晨" && h === 12) h = 0;
+    if (h < 24 && mi < 60) { time = tm.late ? "23:59" : pad2(h) + ":" + pad2(mi); cut(tm[0]); }
   }
-  const title = s.replace(/\s+/g, " ").trim().replace(/^[，,、:：\-]+|[，,、:：\-]+$/g, "").trim().replace(/^(at|on)\s+|\s+(at|on)$/i, "").trim();
-  return title ? { date: ymd(date || t0), time, title: title.slice(0, 60) } : null;
+  const title = s.replace(/\s+/g, " ").trim().replace(/^[，,、:：\-~]+|[，,、:：\-~]+$/g, "").trim().replace(/^(at|on)\s+|\s+(at|on)$/i, "").trim();
+  return { date: ymd(date || t0), time, title: title.slice(0, 60) };
 }
-$("calInput").addEventListener("input", () => {
-  const q = parseQuick($("calInput").value);
-  $("calParse").textContent = q ? `→ ${dayLabel(q.date)}　${q.time || T("整天")}　${q.title}` : "";
-});
+const quickLine = q => !q ? "" : q.bad ? T(q.bad) : `→ ${dayLabel(q.date)}　${q.time || T("整天")}　${q.title || T("（還要寫要做什麼）")}`;
+$("calInput").addEventListener("input", () => { $("calParse").textContent = quickLine(parseQuick($("calInput").value)); });
 $("calQuick").addEventListener("submit", e => {
   e.preventDefault();
   const q = parseQuick($("calInput").value);
-  if (!q) return;
+  if (!q || q.bad || !q.title) { $("calParse").textContent = q ? quickLine(q) : ""; return; }
   events.push({ id: uid(), ...q, note: "", done: false });
   $("calInput").value = "";
   $("calParse").textContent = T("已加入：{x}", { x: `${dayLabel(q.date)} ${q.time || T("整天")} ${q.title}` });
@@ -2374,14 +2415,21 @@ $("calClear").addEventListener("click", () => {
 
 // 提醒：時間到（和提前 10 分鐘）時，收合的島換成提醒，8 秒後恢復
 let noticeTimer = 0;
+const noticeQ = [];
 function showNotice(when, text) {
+  // 上一則還在：排隊，一則一則放
+  if (noticeOn) { if (!noticeQ.some(q => q[0] === when && q[1] === text)) noticeQ.push([when, text]); return; }
   $("ntTime").textContent = when; $("ntText").textContent = text;
   noticeOn = true; island.classList.add("notice");
   if (APP) appHide();
   useSpring("open"); fit();
   if (!island.classList.contains("open")) setTimeout(() => spawnRipple(.9), 260);
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { noticeOn = false; island.classList.remove("notice"); useSpring("close"); fit(); }, 8000);
+  noticeTimer = setTimeout(() => {
+    noticeOn = false; island.classList.remove("notice"); useSpring("close"); fit();
+    if (APP) appHide();
+    if (noticeQ.length) setTimeout(() => showNotice(...noticeQ.shift()), 500);
+  }, 8000);
 }
 const notified = new Set();
 function checkReminders() {
@@ -2390,8 +2438,13 @@ function checkReminders() {
   for (const e of events) {
     if (e.done || e.date !== d || !e.time) continue;
     const em = +e.time.slice(0, 2) * 60 + +e.time.slice(3);
-    if (em === mins && !notified.has(e.id + "@0")) { notified.add(e.id + "@0"); showNotice(e.time, e.title); }
-    else if (M.calEarly && em - mins === 10 && !notified.has(e.id + "@10")) { notified.add(e.id + "@10"); showNotice(T("10 分鐘後"), e.title); }
+    // 錯過那一分鐘（電腦睡著、程式剛開）15 分鐘內還會補跳
+    if (em <= mins && mins - em <= 15 && !notified.has(e.id + "@0")) {
+      notified.add(e.id + "@0"); notified.add(e.id + "@10");
+      showNotice(em === mins ? e.time : T("{t}（剛剛）", { t: e.time }), e.title);
+    } else if (M.calEarly && em > mins && em - mins <= 10 && !notified.has(e.id + "@10")) {
+      notified.add(e.id + "@10"); showNotice(T("{n} 分鐘後", { n: em - mins }), e.title);
+    }
   }
 }
 $("testNotice").addEventListener("click", () => {
@@ -2426,6 +2479,8 @@ loadLinks();
 const safeUrl = u => {
   const v = String(u || "").trim();
   if (!v || /^(javascript|data|vbscript|file):/i.test(v)) return "";
+  // 「主機:埠」（localhost:3000）不是程式的連結，補 https；其他「xxx:」開頭的照原樣（spotify:、ms-word:…）
+  if (/^[\w.-]+:\d+(\/|$)/.test(v)) return "https://" + v;
   return /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : "https://" + v;
 };
 const iconText = n => {
@@ -2505,7 +2560,7 @@ $("satCal").addEventListener("click", () => { renderCal(); togglePanel("pnCal", 
 $("lkGrid").addEventListener("click", e => {
   const a = e.target.closest(".lk");
   if (!a) return;
-  if (APP) { e.preventDefault(); appCall("open_link", a.href); }
+  if (APP) { e.preventDefault(); appCall("open_link", a.href).then(ok => { if (ok === false) showNotice(T("捷徑"), T("這種連結打不開")); }); }
   setTimeout(closePanels, 150);
 });
 document.addEventListener("pointerdown", e => { if (!e.target.closest(".panel, .sat")) closePanels(); });
@@ -2535,13 +2590,16 @@ const SYNC = {
   events: () => { loadEvents(); renderCal(); },
   links: () => { loadLinks(); renderLinks(); if (!$("lkEdit").contains(document.activeElement)) renderLinkEditor(); },
   mods: () => { loadMods(); applyMods(); },
-  // 在設定視窗的「位置」選了某個角落：程式的島也過去（自己拖的位置不跟，兩邊大小不一樣）
-  pos: () => {
-    const p = store.get("pos", null);
-    if (!APP_FULL || !p || p.x !== (p.h === "c" ? .5 : 12) || p.y !== (p.v === "t" ? 12 : 56)) return;
-    const k = p.v + p.h;
-    if (POS_PRESETS[k]) movePos({ ...POS_PRESETS[k] });
+  // 程式的島和程式開的設定視窗：位置互相跟著
+  appPos: () => {
+    let p = store.get("appPos", null);
+    if (APPSET) { if (p) $("posSel").value = appPresetOf(p); return; }
+    if (p && POS_PRESETS[p.preset]) p = POS_PRESETS[p.preset];
+    if (!p || !"lcr".includes(p.h) || !"tb".includes(p.v)) return;
+    if (APP_FULL && !drag && (p.h !== POS.h || p.v !== POS.v || p.x !== POS.x || p.y !== POS.y)) movePos({ h: p.h, x: p.x, v: p.v, y: p.y });
   },
+  lyricOffset: () => { const v = +store.get("lyricOffset", 0); lyrOffset = isFinite(v) ? Math.max(-2, Math.min(2, v)) : 0; renderOffset(); },
+  toTrad: () => { $("toTrad").checked = store.get("toTrad", true); if (spTrack && spTrack.raw) showLyrics(spTrack, spTrack.raw); },
   lang: () => { UI_LANG = store.get("lang", UI_LANG); applyUILang(); },
 };
 const syncRaw = {};
@@ -2597,8 +2655,10 @@ function applyPos() {
   });
   document.documentElement.style.scrollPaddingTop = desk.offsetHeight + 12 + "px";
   if (desk.clientHeight !== H0) drawWall();
-  const key = Object.keys(POS_PRESETS).find(k => { const q = POS_PRESETS[k]; return q.h === POS.h && q.v === POS.v && q.x === POS.x && q.y === POS.y; });
-  $("posSel").value = key || "custom";
+  if (!APPSET) $("posSel").value = presetOf(POS);
+}
+function presetOf(p) {
+  return Object.keys(POS_PRESETS).find(k => { const q = POS_PRESETS[k]; return q.h === p.h && q.v === p.v && q.x === p.x && q.y === p.y; }) || "custom";
 }
 // 換位置：先記下舊的位置，換好後用 translate 從舊位置滑過去（FLIP），錨點換邊也不會跳
 function movePos(np) {
@@ -2614,13 +2674,27 @@ function movePos(np) {
   requestAnimationFrame(() => requestAnimationFrame(() => { if (!drag) desk.classList.remove("dragging"); }));
   autoColor();
 }
-$("posSel").addEventListener("change", () => { const p = POS_PRESETS[$("posSel").value]; if (p) movePos({ ...p }); });
+$("posSel").addEventListener("change", () => {
+  const p = POS_PRESETS[$("posSel").value];
+  if (!p) return;
+  movePos({ ...p });
+  // 傳角落的名字（網頁預覽有假工作列，下方的距離不一樣）；加時間：選同一個角落也算有變，島才會回去
+  if (APPSET) store.set("appPos", { preset: $("posSel").value, t: Date.now() });
+});
+// 程式的島存的位置換成設定視窗的選項（程式沒有假工作列，下方預設距離是 12）
+const appPresetOf = p => p.preset || presetOf(p.v === "b" && p.y === 12 ? { ...p, y: TASKBAR + 12 } : p);
+if (APPSET) $("posSel").value = appPresetOf(store.get("appPos", POS_PRESETS.tc));
 
 // 拖曳：按住移動超過 6px 才算拖曳（不然就是一般的點一下）；拖的時候島收合，中心跟著游標
-let drag = null, justDragged = false;
+let drag = null, justDragged = false, openedAt = 0;
+// 拖完放開、或滑鼠剛移上去島才展開（按鈕剛好跑到滑鼠底下）時，那一下不要按到按鈕
+island.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (justDragged || (b && performance.now() - openedAt < 300)) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 const dragEls = [island, $("satCal"), $("satLinks"), $("halo")];
 island.addEventListener("pointerdown", e => {
-  if (e.button !== 0 || e.target.closest("button, a, input, select, textarea, .seek")) return;
+  if (e.button !== 0 || e.target.closest("a, input, select, textarea, .seek")) return;
   drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, app: APP && !APP_FULL };
 });
 window.addEventListener("pointermove", e => {
@@ -2867,10 +2941,14 @@ async function spLoadTrack(item, pos) {
   spShowTrack(info, [[0, `${info.name} · ${info.first}`]], pos);
   artColor(info.art).then(c => { if (c && spTrack === info) { COVER_RGB = c; apply(); } });
   spLyrStatus();
+  await loadLyrics(info);
+}
+async function loadLyrics(info, tries = 0) {
   const res = await fetchLyrics(info);
   if (spTrack !== info) return;
-  info.lyrics = res ? res.kind : "none";
+  info.lyrics = res ? res.kind : info.netFail ? "offline" : "none";
   if (res) await showLyrics(info, res);
+  else if (info.netFail && tries < 3) setTimeout(() => { if (spTrack === info) loadLyrics(info, tries + 1); }, [10, 30, 60][tries] * 1000);
   spLyrStatus();
 }
 // 從封面挑一個夠鮮豔的顏色給光和光暈用（圖片不給讀就用預設色）
@@ -2935,10 +3013,18 @@ const cleanTitle = s => String(s || "")
   .replace(/\s*[-–—]\s*(\d{4}\s*)?(remaster|live|mono|stereo|single|radio|version|edit|acoustic|instrumental).*$/i, "")
   .replace(/\s*[（(\[][^)）\]]*(feat\.?|ft\.|with |remaster|version|ver\.|tv size|from )[^)）\]]*[)）\]]/ig, "").trim();
 const normT = s => cleanTitle(s).toLowerCase().replace(/[\s\p{P}]/gu, "");
+// 連不到（斷網、網站掛了）時記在 lrcFail，那首歌不存進快取，等一下再找
+let lrcFail = false;
 async function lrclib(path, params) {
-  try { const r = await fetch(`https://lrclib.net/api/${path}?` + new URLSearchParams(params)); return r.ok ? await r.json() : null; } catch { return null; }
+  try {
+    const r = await fetch(`https://lrclib.net/api/${path}?` + new URLSearchParams(params));
+    if (r.status >= 500) lrcFail = true;
+    return r.ok ? await r.json() : null;
+  } catch { lrcFail = true; return null; }
 }
-const bestOf = (list, dur, tol = 4) => (Array.isArray(list) ? list : []).filter(x => x && (x.syncedLyrics || x.instrumental) && Math.abs((x.duration || 0) - dur) <= tol)
+// LRCLIB 有些「有時間的歌詞」其實是沒有 [分:秒] 的純文字，要真的有時間才算
+const hasLrc = x => !!x && (x.instrumental || /\[\d+:\d+/.test(x.syncedLyrics || ""));
+const bestOf = (list, dur, tol = 4) => (Array.isArray(list) ? list : []).filter(x => hasLrc(x) && Math.abs((x.duration || 0) - dur) <= tol)
   .sort((a, b) => Math.abs(a.duration - dur) - Math.abs(b.duration - dur))[0] || null;
 async function nameVariants(info) {
   const out = [];
@@ -3001,13 +3087,14 @@ $("toTrad").addEventListener("change", () => {
 
 async function fetchLyrics(info) {
   if (lyricCache.has(info.id)) return lyricCache.get(info.id);
+  lrcFail = false;
   const tried = new Set();
   const tryVariant = async v => {
     const key = v.name + "|" + v.artist;
     if (!v.name || tried.has(key)) return null;
     tried.add(key);
     const x = await lrclib("get", { track_name: v.name, artist_name: v.artist, album_name: v.album, duration: Math.round(info.dur) });
-    if (x && (x.syncedLyrics || x.instrumental)) return x;
+    if (hasLrc(x)) return x;
     return bestOf(await lrclib("search", { track_name: cleanTitle(v.name), artist_name: v.artist }), info.dur)
       || bestOf(await lrclib("search", { q: `${cleanTitle(v.name)} ${v.artist}` }), info.dur);
   };
@@ -3023,12 +3110,13 @@ async function fetchLyrics(info) {
   let res = null;
   if (j && j.instrumental) res = { lrc: [[0, T("♪ 純音樂")]], kind: "inst" };
   else if (j && j.syncedLyrics) { const lrc = parseLRC(j.syncedLyrics); if (lrc) res = { lrc, kind: lrc.some(l => l[2]) ? "word" : "line" }; }
-  lyricCache.set(info.id, res);
+  info.netFail = !res && lrcFail;
+  if (!info.netFail) lyricCache.set(info.id, res);
   return res;
 }
 function spLyrStatus() {
   $("spLyr").textContent = spOn() && spTrack ? T("現在：{s}｜歌詞：{k}", { s: `${spTrack.name} · ${spTrack.artist}`, k: T({
-    loading: "搜尋中…", word: "找到了，有逐字時間", line: "找到了，只有每句的時間", inst: "純音樂", none: "LRCLIB 找不到這首",
+    loading: "搜尋中…", word: "找到了，有逐字時間", line: "找到了，只有每句的時間", inst: "純音樂", none: "LRCLIB 找不到這首", offline: "連不到歌詞網站，等一下會再找",
   }[spTrack.lyrics] || "搜尋中…") }) : "";
 }
 
@@ -3168,11 +3256,7 @@ function appLoadTrack(m) {
   spTrack = info;
   spShowTrack(info, [[0, [info.name, info.first].filter(Boolean).join(" · ")]], m.pos);
   artColor(info.art).then(c => { if (c && spTrack === info) { COVER_RGB = c; apply(); } });
-  fetchLyrics(info).then(res => {
-    if (spTrack !== info) return;
-    info.lyrics = res ? res.kind : "none";
-    if (res) showLyrics(info, res);
-  });
+  loadLyrics(info);
 }
 async function appMedia() {
   if (appBusy.media) return;
@@ -3221,8 +3305,6 @@ function appSyncStyle() {
     appStyleKey = localStorage.getItem("lyricIsland.style") || "";
     if (cur >= 0) { const c = cur; cur = -1; showLine(c); }
   } catch {}
-  const off = +store.get("lyricOffset", 0);
-  if (isFinite(off)) lyrOffset = Math.max(-2, Math.min(2, off));
 }
 // 告訴程式島、小圓、面板現在各佔哪一塊，四捨五入到 8px。一次只送一個，回來了再看有沒有變，才不會先送的後到
 let regKey = "", regBusy = false;
@@ -3319,8 +3401,6 @@ function appKick(ms) {
   const run = () => { appRegion(); if (performance.now() < kickUntil) requestAnimationFrame(run); else kicking = false; };
   requestAnimationFrame(run);
 }
-let glassKey = "";
-const BD = { on: false, v: 0, rect: [0, 0, 0, 0], img: null, at: 0, lum: -1 };
 function bdOff() { BD.on = false; BD.lum = -1; document.documentElement.classList.remove("bd-on"); }
 const bdCanvas = document.createElement("canvas"), bdCtx = bdCanvas.getContext("2d", { willReadFrequently: true });
 // 島後面的顏色：只取島現在佔的那一塊（收起或展開都照實際大小）切 8 段各取平均。

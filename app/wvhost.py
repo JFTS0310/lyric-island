@@ -201,6 +201,14 @@ class Window:
     def load(self, url):
         self.core.Navigate(url)
 
+    def map_folder(self, host, folder):
+        """https://host/… 改由電腦上的資料夾供應（沒網路時用 exe 附的網頁，網址的網域不變，存的設定才會是同一份）。"""
+        from Microsoft.Web.WebView2.Core import CoreWebView2HostResourceAccessKind
+        self.core.SetVirtualHostNameToFolderMapping(host, folder, CoreWebView2HostResourceAccessKind.Allow)
+
+    def unmap_folder(self, host):
+        self.core.ClearVirtualHostNameToFolderMapping(host)
+
     def js(self, code):
         """在網頁裡執行（任何執行緒都可以呼叫），回傳 Future，結果是 JSON 解開後的值。"""
         out = concurrent.futures.Future()

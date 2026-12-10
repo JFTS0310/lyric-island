@@ -5,8 +5,6 @@
 開發時：python lyric_island.py [--local]（--local 用 repo 裡的 index.html，不用網站上的）
 """
 import ctypes
-import functools
-import http.server
 import json
 import logging
 import os
@@ -56,32 +54,22 @@ def save_cfg():
         json.dump(cfg, f, ensure_ascii=False, indent=2)
 
 
-def local_server():
-    """沒網路或加 --local 時，用 repo（或打包進 exe）裡的 index.html。固定 port，設定才會一直存在同一個地方。"""
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=RES)
-    handler.log_message = lambda *a: None
-    for port in (47893, 0):
-        try:
-            srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
-            threading.Thread(target=srv.serve_forever, daemon=True).start()
-            return f"http://127.0.0.1:{srv.server_address[1]}/index.html"
-        except OSError:
-            continue
-    raise RuntimeError("local server failed")
+HOST = "jfts0310.github.io"
+OFFLINE = f"https://{HOST}/index.html"   # 沒網路時：同一個網域，內容改由 exe 附的 index.html 供應（見 wvhost.map_folder）
 
 
-def base_url():
-    if "--local" not in sys.argv:
-        try:
-            urllib.request.urlopen(SITE, timeout=4).close()
-            return SITE
-        except OSError as e:
-            log.warning("site unreachable, using bundled page: %s", e)
-    return local_server()
+def site_up(timeout=4):
+    try:
+        urllib.request.urlopen(SITE, timeout=timeout).close()
+        return True
+    except OSError as e:
+        log.warning("site unreachable: %s", e)
+        return False
 
 
 # 捷徑可以開的網址種類；其他的（例如 file:、會執行程式的）不開
-LINK_OK = re.compile(r"^(https?|mailto|spotify|discord|obsidian|notion|vscode|line|msteams|zoommtg):", re.I)
+LINK_OK = re.compile(r"^(https?|mailto|spotify|discord|obsidian|notion|vscode|line|msteams|zoommtg|slack|steam|onenote"
+                     r"|ms-(word|excel|powerpoint|outlook|todo|settings)):", re.I)
 
 
 def open_external(url):
@@ -218,9 +206,11 @@ def main():
     if not winutil.single_instance("LyricIsland.SingleInstance" + (DATA if os.environ.get("LYRIC_DATA") else "").replace("\\", "/")):
         winutil.message_box("歌詞靈動島已經開著了，右下角系統匣找得到它的圖示。")
         return
-    base = base_url()
-    log.info("start, page %s", base)
-    origin = re.match(r"https?://[^/]+/", base).group(0)
+    # 沒網路（或開發時加 --local）就用 exe 附的網頁，網路回來再換成網站上的新版
+    online = "--local" not in sys.argv and site_up()
+    state = {"base": SITE if online else OFFLINE}
+    log.info("start, page %s", state["base"])
+    origin = f"https://{HOST}/"
     icon_path = os.path.join(RES if FROZEN else os.path.dirname(os.path.abspath(__file__)), "icon.ico")
     try:
         host = wvhost.Host(os.path.join(DATA, "webview2"), icon_path if os.path.exists(icon_path) else None)
@@ -232,7 +222,7 @@ def main():
 
     def island_url():
         # 每次加不同的 v，才不會拿到快取裡的舊網頁（設定存在 localStorage，跟網址參數無關）
-        return f"{base}?app=1&v={int(time.time())}"
+        return f"{state['base']}?app=1&v={int(time.time())}"
 
     api = Api(MediaWatcher())
     def on_screen():
@@ -245,6 +235,8 @@ def main():
     api._cover()
     island._on_screen = on_screen
     api._refresh()
+    if not online:
+        island.map_folder(HOST, RES)
     island.load(island_url())
 
     settings = {"win": None}
@@ -258,7 +250,9 @@ def main():
             # 第一次載入完再捲到指定的區塊
             first = [goto(section)]
             w.core.NavigationCompleted += lambda *_: first and w.js(first.pop())
-            w.load(f"{base}?v={int(time.time())}")
+            if state["base"] == OFFLINE:
+                w.map_folder(HOST, RES)
+            w.load(f"{state['base']}?appset=1&v={int(time.time())}")
         elif section:
             w.js(goto(section))
         winutil.user32.ShowWindow(w.hwnd, 9)
@@ -268,6 +262,23 @@ def main():
         return f"setTimeout(() => document.getElementById('{section}')?.scrollIntoView({{block:'start'}}), 300)" if section else ""
 
     api._open_settings = lambda section="": host.call(show_settings, section)
+
+    def go_online():
+        state["base"] = SITE
+        island.unmap_folder(HOST)
+        island.load(island_url())
+        w = settings["win"]
+        if w:
+            w.unmap_folder(HOST)
+            w.load(f"{SITE}?appset=1&v={int(time.time())}")
+        log.info("site reachable again, switched to %s", SITE)
+
+    def wait_online():
+        while not site_up(8):
+            time.sleep(60)
+        host.call(go_online)
+    if not online and "--local" not in sys.argv:
+        threading.Thread(target=wait_online, daemon=True).start()
 
     if os.environ.get("LYRIC_DEBUG"):
         # 開發用：DATA 底下的檔案當開關。eval＝把內容當 JS 在島上跑一次，結果寫進 eval.out（seteval＝在設定視窗跑）；
