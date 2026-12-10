@@ -1,4 +1,6 @@
 pywebview>=6
+qtpy
+PySide6
 pyaudiowpatch
 winsdk
 numpy

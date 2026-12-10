@@ -108,6 +108,21 @@ class Api:
         return True
 
 
+def share_qt_profile():
+    """pywebview 的 Qt 版每個視窗都開一個同名、同資料夾的瀏覽器設定檔，第二個視窗（設定）會整個空白。
+    改成同名的共用一個，設定視窗和島也才會讀到同一份 localStorage。"""
+    import qtpy.QtWebEngineWidgets as qw
+    orig, cache = qw.QWebEngineProfile, {}
+
+    def profile(*args):
+        if not args:
+            return orig()
+        if args[0] not in cache:
+            cache[args[0]] = orig(*args)
+        return cache[args[0]]
+    qw.QWebEngineProfile = profile
+
+
 def tray_image():
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -138,14 +153,17 @@ def main():
 
     def on_loaded():
         try:
-            hwnd = int(island.native.Handle.ToInt64())
+            hwnd = winutil.find_window("歌詞靈動島")
+            if not hwnd:
+                log.warning("island window not found")
+                return
             api._hwnd = hwnd
             winutil.make_overlay(hwnd)
-            # 用網頁實際的寬度換算比例，視窗要裝得下 WIN_W × WIN_H 個網頁像素
+            # 網頁一個像素是幾個螢幕像素，用網頁實際的寬度換算
             iw = float(island.evaluate_js("innerWidth") or 0)
             if iw > 0:
                 api._ratio = winutil.window_width(hwnd) / iw
-            winutil.place_top_center(hwnd, WIN_W * api._ratio, WIN_H * api._ratio)
+            winutil.place_top_center(hwnd)
             log.info("ratio %.3f", api._ratio)
             if api._last_region:
                 api.region(*api._last_region)
@@ -179,6 +197,9 @@ def main():
         w.events.closed += lambda: settings.update(win=None)
         settings["win"] = w
 
+    if os.environ.get("LYRIC_DEBUG") == "settings":
+        threading.Timer(8, open_settings).start()
+
     def toggle_hide(icon, item):
         cfg["hideIdle"] = not cfg["hideIdle"]
         save_cfg()
@@ -208,7 +229,9 @@ def main():
     icon = pystray.Icon("LyricIsland", tray_image(), "歌詞靈動島", menu)
     threading.Thread(target=icon.run, name="tray", daemon=True).start()
 
-    webview.start(private_mode=False, storage_path=os.path.join(DATA, "webview"), gui="edgechromium")
+    share_qt_profile()
+    # 用 Qt 的瀏覽器：WinForms＋WebView2 的透明只是假的（底下會畫一塊深灰），Qt 的半透明視窗才真的看得到後面
+    webview.start(private_mode=False, storage_path=os.path.join(DATA, "webview"), gui="qt")
     try:
         icon.stop()
     except Exception:  # noqa: BLE001

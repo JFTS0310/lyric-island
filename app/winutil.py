@@ -4,15 +4,15 @@ import ctypes.wintypes as wt
 import sys
 import winreg
 
-user32, gdi32, dwmapi, kernel32 = ctypes.windll.user32, ctypes.windll.gdi32, ctypes.windll.dwmapi, ctypes.windll.kernel32
+user32, gdi32, kernel32 = ctypes.windll.user32, ctypes.windll.gdi32, ctypes.windll.kernel32
 user32.GetWindowLongPtrW.restype = ctypes.c_ssize_t
 user32.GetWindowLongPtrW.argtypes = [wt.HWND, ctypes.c_int]
 user32.SetWindowLongPtrW.restype = ctypes.c_ssize_t
 user32.SetWindowLongPtrW.argtypes = [wt.HWND, ctypes.c_int, ctypes.c_ssize_t]
 user32.SetWindowRgn.argtypes = [wt.HWND, wt.HRGN, wt.BOOL]
+user32.FindWindowW.restype = wt.HWND
 gdi32.CreateRectRgn.restype = wt.HRGN
 gdi32.DeleteObject.argtypes = [wt.HGDIOBJ]
-dwmapi.DwmEnableBlurBehindWindow.argtypes = [wt.HWND, ctypes.c_void_p]
 
 GWL_EXSTYLE = -20
 WS_EX_TOOLWINDOW, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOPMOST = 0x80, 0x40000, 0x8000000, 0x8
@@ -22,21 +22,16 @@ SW_HIDE, SW_SHOWNOACTIVATE = 0, 4
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
-class DWM_BLURBEHIND(ctypes.Structure):
-    _fields_ = [("dwFlags", wt.DWORD), ("fEnable", wt.BOOL), ("hRgnBlur", wt.HRGN), ("fTransitionOnMaximized", wt.BOOL)]
+def find_window(title):
+    return user32.FindWindowW(None, title) or None
 
 
 def make_overlay(hwnd):
-    """不出現在工作列、點了不會搶走焦點、永遠在最上層；再讓 DWM 照網頁的透明度畫視窗（透明的地方看得到桌面）。"""
+    """不出現在工作列、點了不會搶走焦點、永遠在最上層；一開始整個視窗都不收滑鼠，等網頁回報島的位置。"""
     ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
     ex = (ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST) & ~WS_EX_APPWINDOW
     user32.ShowWindow(hwnd, SW_HIDE)
     user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex)
-    # 模糊區域給一塊空的區域：不會真的模糊，但 DWM 會照內容的 alpha 合成
-    rgn = gdi32.CreateRectRgn(0, 0, -1, -1)
-    bb = DWM_BLURBEHIND(0x1 | 0x2, True, rgn, False)
-    dwmapi.DwmEnableBlurBehindWindow(hwnd, ctypes.byref(bb))
-    gdi32.DeleteObject(rgn)
     set_region(hwnd, None)
     user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
 
@@ -47,9 +42,11 @@ def window_width(hwnd):
     return r.right - r.left
 
 
-def place_top_center(hwnd, w_px, h_px):
-    """放在主螢幕最上面正中間（實際像素）。"""
-    w, h = int(round(w_px)), int(round(h_px))
+def place_top_center(hwnd):
+    """大小不變，移到主螢幕最上面正中間（實際像素）。"""
+    r = wt.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(r))
+    w, h = r.right - r.left, r.bottom - r.top
     sw = user32.GetSystemMetrics(0)
     user32.SetWindowPos(hwnd, HWND_TOPMOST, (sw - w) // 2, 0, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW)
 

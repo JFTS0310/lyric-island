@@ -1258,7 +1258,8 @@ function autoColor() {
   // 先試兩種方向（深色玻璃＋淺色字、淺色玻璃＋深色字），各自找出要多濃的底色才夠清楚
   const tries = (dg ? [[[0, 0, 0], WHITE]] : glass ? [[[16, 16, 18], WHITE], [[255, 255, 255], BLACK]] : [[hex2rgb(S.bg), WHITE], [hex2rgb(S.bg), BLACK]])
     .map(([tint, text]) => {
-      let a = dg ? .72 : S.alpha / 100, comps;
+      // 程式模式沒辦法模糊桌面，底色至少 94% 才不會透出後面的字
+      let a = Math.max(dg ? .72 : S.alpha / 100, APP ? .94 : 0), comps;
       for (;;) {
         comps = seen.map(b => mix(tint, b, a));
         if (minContrast(text, comps) >= 4.5 || a >= .9 || !glass) break;

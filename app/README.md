@@ -9,7 +9,7 @@
 
 ## 使用
 
-執行 `LyricIsland.exe`，右下角系統匣會多一個圖示，按右鍵：
+把 `LyricIsland.zip` 解壓縮，執行資料夾裡的 `LyricIsland.exe`（整個資料夾要放在一起，不能只拿 exe 出來）。右下角系統匣會多一個圖示，按右鍵：
 
 | 選項 | 作用 |
 |---|---|
@@ -28,7 +28,7 @@
 conda create -n lyric python=3.12
 conda activate lyric
 pip install -r requirements.txt
-.\build.ps1          # 產生 dist\LyricIsland.exe
+.\build.ps1          # 產生 dist\LyricIsland\（整個資料夾）和 dist\LyricIsland.zip
 ```
 
 開發時直接跑 `python lyric_island.py --local`（用 repo 裡的 index.html）。
@@ -38,4 +38,6 @@ pip install -r requirements.txt
 | `lyric_island.py` | 主程式：視窗、系統匣、給網頁呼叫的函式 |
 | `media.py` | 讀 Windows 媒體控制、播放控制 |
 | `beat.py` | 擷取喇叭聲音、算能量和拍點 |
-| `winutil.py` | 透明、穿透滑鼠、開機啟動等 Windows API |
+| `winutil.py` | 置頂、穿透滑鼠、開機啟動等 Windows API |
+
+視窗用 pywebview 的 Qt 版（PySide6）。WinForms＋WebView2 版的「透明」底下其實會畫一塊深灰色，Qt 的半透明視窗才真的看得到後面；代價是檔案比較大（解壓後約 500 MB）。
