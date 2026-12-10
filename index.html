@@ -786,7 +786,7 @@
   html.app .sat[aria-expanded="true"] { --rimIn: inset 0 0 0 1.5px var(--satHi, #fff); }
   html.app .panel { --rimIn: inset 0 0 0 1px rgba(255,255,255,.1); }
   html.app .island.mat-prism { --over: linear-gradient(var(--tint), var(--tint)); --rimIn: inset 0 1px 1px rgba(255,255,255,var(--rimTop, .52)); }
-  html.app .island.mat-liquid { --over: none; --rimIn: none; }
+  html.app .island.mat-liquid { --over: linear-gradient(var(--tint), var(--tint)); --rimIn: none; }
   html.app .island.covergrad { --over: linear-gradient(170deg, var(--cg1), var(--cg2));
     --rimIn: inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(255,255,255,.06); }
   html.app .island.darkglass { --over: linear-gradient(180deg, rgba(0,0,0,.95) 0%, rgba(0,0,0,.86) 42%, rgba(10,10,12,.5) 76%, rgba(28,28,32,.24) 100%); }
@@ -808,17 +808,24 @@
   .island.mat-grain .bg-stage,
   .island.mat-lyricify .bg-stage { display: block; }
 
-  /* 1. 液態玻璃（iOS 26 雙區透鏡折射） */
+  /* 1. 液態玻璃：邊緣像透鏡把後面的畫面往裡折、放大。折射用 SVG 位移圖（#lgF），由顯示卡每格畫面算，
+     島在動也跟得上；位移圖只在島的大小停下來時重畫（liquidMap）。邊線和反光放在 ::before，電腦版的截圖（.bdw）蓋不到 */
   .island.mat-liquid {
-    background: transparent !important;
-    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
-    box-shadow:
-      inset 0 0 0 1px rgba(255,255,255,var(--lqRim, .34)),
-      inset 0 1.5px 1.5px rgba(255,255,255,var(--lqTop, .64)),
-      inset 0 -1.5px 2px rgba(255,255,255,.20),
-      var(--rimSh, 0 0 0 transparent),
-      0 12px 32px rgba(0,0,0,.24);
+    backdrop-filter: url(#lgF) blur(calc(var(--blur) * .1)) saturate(1.35) brightness(var(--bri, 1));
+    -webkit-backdrop-filter: url(#lgF) blur(calc(var(--blur) * .1)) saturate(1.35) brightness(var(--bri, 1));
+    box-shadow: var(--rimSh, 0 0 0 transparent), 0 8px 26px rgba(0,0,0,.22);
   }
+  .island.mat-liquid .bg-stage { display: none; }
+  .island.mat-liquid::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+    background:
+      radial-gradient(90% 70% at 18% 0%, rgba(255,255,255,calc(var(--spec, .18) * 1.3)), transparent 55%),
+      radial-gradient(60% 60% at 92% 110%, rgba(255,255,255,calc(var(--spec, .18) * .6)), transparent 60%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(var(--rim, .22) + .08)), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.6),
+      inset -1.5px -1.5px 1px -.5px rgba(255,255,255,.22), inset 0 0 12px rgba(255,255,255,.08);
+  }
+  html.app .island.mat-liquid { box-shadow: var(--rimSh, 0 0 0 transparent), 0 3px 9px rgba(0,0,0,.16); }
+  html.app .island.mat-liquid .bdw { filter: url(#lgF); }
 
   /* 2. 封面流體（Apple Music 動態流光） */
   .island.mat-coverfluid {
@@ -1041,6 +1048,23 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="lgF" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feImage id="lgMap" x="0" y="0" width="300" height="38" preserveAspectRatio="none" result="map"/>
+    <feDisplacementMap id="lgDisp" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="lgFC" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feImage id="lgMapC" x="0" y="0" width="300" height="38" preserveAspectRatio="none" result="map"/>
+    <feDisplacementMap id="lgDr" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="dr"/>
+    <feColorMatrix in="dr" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
+    <feDisplacementMap id="lgDg" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="dg"/>
+    <feColorMatrix in="dg" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>
+    <feDisplacementMap id="lgDb" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="db"/>
+    <feColorMatrix in="db" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/>
+    <feComposite in="r" in2="g" operator="arithmetic" k2="1" k3="1" result="rg"/>
+    <feComposite in="rg" in2="b" operator="arithmetic" k2="1" k3="1"/>
+  </filter>
+</svg>
 
 <section class="desk" id="desk" aria-label="模擬桌面">
   <canvas id="wall"></canvas>
@@ -1260,7 +1284,7 @@
       <label class="check"><input type="checkbox" id="cover"> 顯示專輯封面</label>
       <label class="check"><input type="checkbox" id="toTrad"> 簡體歌詞轉成繁體</label>
       <label class="check"><input type="checkbox" id="eq"> 音樂律動條</label>
-      <label class="check"><input type="checkbox" id="wordShine"> 單字柔光推進（Lyricify 輝光）</label>
+      <label class="check"><input type="checkbox" id="wordShine"> 逐字發光（電腦版找得到逐字時間的歌才有）</label>
       <label class="check"><input type="checkbox" id="hollow"> 換句時字從空心填成實心</label>
       <label class="check"><input type="checkbox" id="stroke"> 文字外框</label>
       <label class="check"><input type="checkbox" id="glow"> 文字柔光</label>
@@ -1435,7 +1459,7 @@ const EN = {
   "Lyricify 舞台": "Lyricify stage", "Lyricify 柔霧": "Lyricify satin", "雙欄舞台": "2-col stage",
   "Lyricify 柔霧舞台（絨霧封面流光）": "Lyricify satin mesh (soft cover stage)",
   "展開版型": "Expanded layout", "標準單欄": "Standard single-column", "Lyricify 雙欄舞台（左封面右歌詞）": "Lyricify 2-column stage (cover left, lyrics right)",
-  "單字柔光推進（Lyricify 輝光）": "Soft word-shining sweep (Lyricify glow)",
+  "逐字發光（電腦版找得到逐字時間的歌才有）": "Word-by-word glow (desktop app, songs with word timing)",
   "參考 Lyricify 首頁：絨霧封面漸層底＋展開變雙欄舞台（左大封面與細進度條、右多行捲動輝光歌詞＋頂部妙控條）。": "Inspired by Lyricify: velvety cover satin mesh + 2-column expanded stage (large cover & thin scrubber left, cascading glowing lyrics right, top Magic Strip).",
   "外圈凸透鏡把底下文字與線條折射放大並帶微色散，中央閱讀區柔焦護字。": "Outer convex bezel refracts and magnifies text underneath with subtle dispersion; center core diffuses for readability.",
   "從專輯封面四象限取色，像 Apple Music 絲綢般在島內緩慢流動融合。": "Extracts 4-quadrant cover colors that drift and blend like Apple Music silk.",
@@ -1577,7 +1601,7 @@ const ALBUMS = [
 ];
 
 const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass", bg: "#000000", alpha: 22, blur: 18, radius: 30,
-  jump: 30, tilt: 40, typeSpeed: 15, showNext: false, cover: false, eq: false, stroke: false, glow: false, wordShine: false, expandMode: "stack",
+  jump: 30, tilt: 40, typeSpeed: 15, showNext: false, cover: false, eq: false, stroke: false, glow: false, wordShine: true, expandMode: "stack",
   feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideSize: 100, springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
 const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
 const PRESETS = [
@@ -2190,6 +2214,60 @@ function loadMaterials() {
     document.head.appendChild(el);
   });
 }
+// ---------- 液態玻璃 ----------
+// 位移圖：島內離邊緣 B 以內的地方，往裡面取樣（越靠邊偏越多，平方曲線），看起來像圓弧的玻璃邊把後面的東西放大、折進來。
+// R＝水平位移、G＝垂直位移（128＝不動）。島的大小停下來才重畫（約 2～6ms）；變大變小的過程中先把同一張圖拉伸
+let lgKey = "", lgRamp = 0;
+function liquidMap() {
+  if (S.material !== "liquid") return;
+  const W = Math.round(island.offsetWidth), H = Math.round(island.offsetHeight);
+  if (!W || !H) return;
+  // 每格畫面都會呼叫：尺寸有變才改（改屬性濾鏡就要重算）；島變大變小的途中先拉伸同一張位移圖
+  if ($("lgMap").getAttribute("width") != W || $("lgMap").getAttribute("height") != H)
+    ["lgMap", "lgMapC"].forEach(id => { $(id).setAttribute("width", W); $(id).setAttribute("height", H); });
+  if (performance.now() < sizingUntil) return;
+  const r = Math.min(parseFloat(getComputedStyle(island).borderTopLeftRadius) || 0, H / 2, W / 2);
+  const key = W + "x" + H + "r" + Math.round(r);
+  if (key === lgKey) return;
+  lgKey = key;
+  // 邊寬 B 最多 22px；最多偏 .42×B：偏移的變化率要小於 1（平方曲線的最大斜率是 2×MAX/B），不然邊緣的東西會對折、看起來糊成一片
+  const B = Math.min(22, H * .5), MAX = B * .42;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), im = g.createImageData(W, H), d = im.data, hw = W / 2, hh = H / 2;
+  const sdf = (x, y) => { const qx = Math.abs(x - hw) - (hw - r), qy = Math.abs(y - hh) - (hh - r); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, px = x + .5, py = y + .5, dist = -sdf(px, py);
+    let ox = 0, oy = 0;
+    if (dist < B) {
+      const nx = sdf(px + 1, py) - sdf(px - 1, py), ny = sdf(px, py + 1) - sdf(px, py - 1), l = Math.hypot(nx, ny) || 1, tt = 1 - Math.max(0, dist) / B, m = MAX * tt * tt;
+      ox = -nx / l * m; oy = -ny / l * m;
+    }
+    d[i] = 128 + ox / MAX * 127; d[i + 1] = 128 + oy / MAX * 127; d[i + 2] = 128; d[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  const url = c.toDataURL(), ramp = ++lgRamp;
+  // 換圖的那一下 feImage 還沒載入時，整片會往左上偏 scale/2：先把位移歸零、等圖解碼好再換、再慢慢加回去
+  ["lgDisp", "lgDr", "lgDg", "lgDb"].forEach(id => $(id).setAttribute("scale", 0));
+  const pre = new Image(); pre.src = url;
+  pre.decode().catch(() => {}).then(() => requestAnimationFrame(() => {
+    if (ramp !== lgRamp) return;
+    ["lgMap", "lgMapC"].forEach(id => $(id).setAttribute("href", url));
+    requestAnimationFrame(() => lgRampUp(MAX, ramp));
+  }));
+}
+function lgRampUp(MAX, ramp) {
+  // 換圖後位移量從 0 在 .18 秒內加到滿，邊緣是「長出來」的，不會突然跳
+  // Chromium 在 2 倍縮放時位移會被放大，邊緣會對折成一條暗帶（1 倍、1.5 倍實測正常）：除以 devicePixelRatio 保險
+  const t0 = performance.now(), full = MAX * 2 / Math.max(1, window.devicePixelRatio || 1);
+  const step = now => {
+    if (ramp !== lgRamp) return;
+    const k = Math.min(1, (now - t0) / 180), v = (full * (1 - (1 - k) ** 2)).toFixed(2);
+    $("lgDisp").setAttribute("scale", v); $("lgDr").setAttribute("scale", v); $("lgDg").setAttribute("scale", (v * .92).toFixed(2)); $("lgDb").setAttribute("scale", (v * .84).toFixed(2));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 function drawBgStage(now) {
   // 平滑更新游標追光角度（供液態玻璃、稜鏡微晶、黑曜光暈使用）
   ptr.x += (ptr.tx - ptr.x) * .16; ptr.y += (ptr.ty - ptr.y) * .16;
@@ -2201,17 +2279,17 @@ function drawBgStage(now) {
     island.style.setProperty("--ptrY", ptr.y.toFixed(1) + "%");
     island.style.setProperty("--ptrAng", ptr.ang.toFixed(1) + "deg");
   }
-  if (!["liquid", "coverfluid", "coverblur", "grain", "lyricify"].includes(S.material)) { bgDirty = false; return; }
+  if (S.material === "liquid") liquidMap();
+  if (!["coverfluid", "coverblur", "grain", "lyricify"].includes(S.material)) { bgDirty = false; return; }
   if (S.material === "grain") island.style.setProperty("--grBg", auto.darkText ? "#efefed" : "#1b1b1a");
-  if (typeof renderLiquid !== "function") { loadMaterials(); return; }
+  if (typeof renderGrain !== "function") { loadMaterials(); return; }
   // 程式的島藏起來時不用畫
   if (APP && island.classList.contains("app-hide")) return;
   const cv = $("bgCanvas");
   if (!cv) return;
   const r = island.getBoundingClientRect(), W = r.width || island.offsetWidth, H = r.height || island.offsetHeight;
   const rad = island.classList.contains("open") ? Math.min(S.radius, S.expandMode === "stage" ? 24 : 34) : (S.radius >= 30 ? H / 2 : Math.min(S.radius, 30));
-  if (S.material === "liquid") renderLiquid(cv, W, H, rad);
-  else if (S.material === "coverfluid") renderCoverFluid(cv, W, H, now);
+  if (S.material === "coverfluid") renderCoverFluid(cv, W, H, now);
   else if (S.material === "coverblur") renderCoverBlur(cv, W, H, now);
   else if (S.material === "grain") renderGrain(cv, W, H);
   else if (S.material === "lyricify") renderLyricifyMesh(cv, W, H, now);
@@ -2622,8 +2700,19 @@ function tick(now) {
   const shine = S.wordShine && !!(LRC[i] && LRC[i][2]);
   island.classList.toggle("word-shine", shine);
   if (shine) {
-    const ct = LRC[i][2], n = ct.filter(x => x <= tl - lead).length;
-    island.style.setProperty("--sp", (n / ct.length * 100).toFixed(1) + "%");
+    // 唱到第幾個字、那個字唱了幾成，換成在這句裡的位置（照每個字實際的寬度，標點、英文不會讓光跑太快或太慢）
+    const ct = LRC[i][2], tt = tl - lead;
+    let k = 0;
+    while (k < ct.length && ct[k] <= tt) k++;
+    const st = k ? ct[k - 1] : ct[0], nx = k < ct.length ? ct[k] : st + .4, frac = k ? Math.min(1, (tt - st) / Math.max(.05, nx - st)) : 0;
+    const el = island.querySelector(".compact .line.cur") || island.querySelector(".compact .rl.cur");
+    const chs = el && el._chs;
+    let pct = (Math.max(0, k - 1) + frac) / ct.length * 100;
+    if (chs && chs.length === ct.length && chs[0].offsetParent) {
+      const x0 = chs[0].offsetLeft, last = chs[chs.length - 1], W = last.offsetLeft + last.offsetWidth - x0;
+      if (W > 0) pct = k ? (chs[k - 1].offsetLeft - x0 + chs[k - 1].offsetWidth * frac) / W * 100 : 0;
+    }
+    island.style.setProperty("--sp", pct.toFixed(1) + "%");
   }
   document.querySelectorAll(".line.cur").forEach(line => {
     if (!line._t0) return;
@@ -4215,6 +4304,20 @@ $("toTrad").addEventListener("change", () => {
 
 async function fetchLyrics(info) {
   if (lyricCache.has(info.id)) return lyricCache.get(info.id);
+  // 電腦版：先找 QQ 音樂的逐字歌詞（每個字都有時間），找不到再用 LRCLIB 的逐行歌詞
+  if (APP && window.pywebview?.api?.word_lyrics) {
+    try {
+      const Z = /[\u4e00-\u9fff]/.test(info.name + info.first) ? await loadZhConv() : null;
+      const w = await appCall("word_lyrics", { title: info.name, artist: info.first, dur: info.dur,
+        stitle: Z ? toSimp(info.name, Z) : "", sartist: Z ? toSimp(info.first, Z) : "" });
+      const lrc = w && w.lrc ? parseLRC(w.lrc) : null;
+      if (lrc && lrc.length > 3) {
+        const res = { lrc, kind: lrc.some(l => l[2]) ? "word" : "line", src: w.source };
+        lyricCache.set(info.id, res);
+        return res;
+      }
+    } catch {}
+  }
   lrcFail = false;
   const tried = new Set();
   const tryVariant = async v => {

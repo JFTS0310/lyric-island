@@ -24,6 +24,7 @@ except (AttributeError, OSError):
     pass
 
 import pystray
+import qrc
 from PIL import Image, ImageDraw
 
 import winutil
@@ -59,6 +60,7 @@ def save_cfg():
 HOST = "jfts0310.github.io"
 FONT_HOST = "fonts.lyricisland.example"     # 存到電腦的字體用這個網址供應（見 Api.fonts）
 FONT_DIR = os.path.join(DATA, "fonts")
+WL_PATH = os.path.join(DATA, "wordlyrics.json")   # 逐字歌詞的快取
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 OFFLINE = f"https://{HOST}/index.html"   # 沒網路時：同一個網域，內容改由 exe 附的 index.html 供應（見 wvhost.map_folder）
 
@@ -117,6 +119,7 @@ class Api:
         self._prev = None                      # 開面板前在用的視窗
         self._open_settings = None
         self._font_lock = threading.Lock()
+        self._wl, self._wl_lock = None, threading.Lock()
 
     def _px(self, v):
         return int(round(v * self._win.ratio))
@@ -256,6 +259,45 @@ class Api:
             size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(FONT_DIR) for f in fs)
             n = sum(1 for f in os.listdir(FONT_DIR) if f.endswith(".css"))
             return {"ready": ready, "failed": failed, "count": n, "mb": round(size / 2 ** 20, 1)}
+
+    def word_lyrics(self, info):
+        """逐字時間的歌詞（QQ 音樂的 QRC，使用者 12-10 同意用）。info：{title, artist, dur, stitle, sartist}。
+        回傳 {lrc, source} 或 None。結果（找不到也算）存在 wordlyrics.json，同一首不再查；QQ 擋的時候等一下再試。"""
+        key = f'{info.get("title")}|{info.get("artist")}|{round(float(info.get("dur") or 0))}'
+        with self._wl_lock:
+            if self._wl is None:
+                try:
+                    with open(WL_PATH, encoding="utf-8") as f:
+                        self._wl = json.load(f)
+                except (OSError, ValueError):
+                    self._wl = {}
+            hit = self._wl.get(key)
+        # 找不到的一週後再找一次（QQ 可能之後才有）
+        if hit and (hit.get("lrc") or time.time() - hit.get("at", 0) < 7 * 86400):
+            return hit if hit.get("lrc") else None
+        res = None
+        for wait in (0, 4, 10):
+            time.sleep(wait)
+            try:
+                res = qrc.find(info.get("title", ""), info.get("artist", ""), float(info.get("dur") or 0),
+                               (info.get("stitle", ""), info.get("sartist", "")))
+                break
+            except qrc.RateLimited:
+                log.info("qq rate limited, retry")
+        else:
+            return None   # 一直被擋：這次先不記，下次再試
+        with self._wl_lock:
+            self._wl[key] = dict(res or {}, at=time.time())
+            if len(self._wl) > 2000:
+                for k in sorted(self._wl, key=lambda k: self._wl[k].get("at", 0))[:500]:
+                    del self._wl[k]
+            try:
+                with open(WL_PATH, "w", encoding="utf-8") as f:
+                    json.dump(self._wl, f, ensure_ascii=False)
+            except OSError:
+                pass
+        log.info("word lyrics %s: %s", info.get("title"), "found" if res else "none")
+        return res
 
     def open_link(self, url):
         self._prev = None   # 焦點要給瀏覽器，關面板時不要搶回來
