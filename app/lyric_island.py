@@ -117,6 +117,7 @@ class Api:
         return True
 
     def backdrop(self, have):
+        # pywebview 每次呼叫各開一條執行緒，這裡等一下不會卡住別的呼叫
         return self._bd.get(have)
 
     def _apply_glass_cfg(self):
@@ -201,7 +202,7 @@ def main():
         # 開發用：每 3 秒把網頁的狀態寫進 log.txt
         def dump():
             js = ("JSON.stringify({idle, playing, cls: island.className, cfg: appCfg, paused: spPausedSince, cur, t: +t.toFixed(1),"
-                  " track: spTrack && spTrack.name, lyr: spTrack && spTrack.lyrics, live: LIVE.on, e: LIVE.e, n: LIVE.n, reg: regKey, err: window.__err || ''})")
+                  " track: spTrack && spTrack.name, lyr: spTrack && spTrack.lyrics, live: LIVE.on, e: LIVE.e, bd: BD.v, bdOn: BD.on, bins: BD.on && BD.img ? bdBins().map(c => c.map(Math.round).join(',')).join(' ') : '', reg: regKey, err: window.__err || ''})")
             while True:
                 time.sleep(3)
                 try:
@@ -244,6 +245,22 @@ def main():
                     winutil.exclude_from_capture(api._hwnd, cfg["glass"])
                     api._bd.paused = False
         threading.Thread(target=shot_watch, daemon=True).start()
+
+        # 開發用：%APPDATA%\LyricIsland\perf 存在時展開再收起一次，量網頁每格畫面的間隔寫進 log
+        def perf_watch():
+            flag = os.path.join(DATA, "perf")
+            js = ("(async()=>{const ts=[];let run=true;const f=t=>{ts.push(t);if(run)requestAnimationFrame(f)};requestAnimationFrame(f);"
+                  "setOpen(true);await new Promise(r=>setTimeout(r,900));setOpen(false);await new Promise(r=>setTimeout(r,900));run=false;"
+                  "const d=ts.slice(1).map((t,i)=>t-ts[i]);window.__perf=JSON.stringify({n:d.length,avg:+(d.reduce((a,b)=>a+b,0)/d.length).toFixed(1),"
+                  "max:Math.round(Math.max(...d)),over25:d.filter(x=>x>25).length})})();1")
+            while True:
+                time.sleep(0.2)
+                if os.path.exists(flag):
+                    island.evaluate_js("window.__perf=null;" + js)
+                    time.sleep(2.2)
+                    log.info("perf %s", island.evaluate_js("window.__perf"))
+                    os.remove(flag)
+        threading.Thread(target=perf_watch, daemon=True).start()
 
     def toggle_hide(icon, item):
         cfg["hideIdle"] = not cfg["hideIdle"]

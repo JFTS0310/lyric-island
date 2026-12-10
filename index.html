@@ -258,6 +258,15 @@
   @keyframes eq { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
 
   .x-head { display: flex; align-items: center; gap: 12px; }
+  /* 點一下固定展開：右上角插一根圖釘（從上面掉下來、晃一下站穩），再點一下拔掉 */
+  .pin-mark { flex: none; width: 15px; height: 15px; margin-right: -4px; color: var(--hi); opacity: 0; transform: translateY(-8px) rotate(-30deg) scale(.6); transition: opacity .18s ease, transform .22s ease; }
+  .pin-mark svg { display: block; width: 100%; height: 100%; }
+  .island.pinned .pin-mark { opacity: .9; transform: none; animation: pinDrop .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+  @keyframes pinDrop {
+    0% { opacity: 0; transform: translateY(-16px) rotate(-35deg) scale(.7); }
+    55% { opacity: 1; transform: translateY(1.5px) rotate(6deg) scale(1.1); }
+    100% { opacity: .9; transform: none; }
+  }
   .x-head .cover { width: 46px; height: 46px; border-radius: 10px; }
   .x-meta { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; }
   .x-meta b { display: block; font-weight: 600; color: var(--hi); }
@@ -610,6 +619,14 @@
       inset 0 -1px 1px rgba(255,255,255,.08), var(--rimSh, 0 0 0 transparent), 0 3px 9px rgba(0,0,0,.16);
   }
   html.app .island.solid { box-shadow: var(--rimSh, 0 0 0 transparent), var(--featherSh, 0 0 0 transparent), 0 3px 9px rgba(0,0,0,.16); }
+  /* 島後面一直在變，顏色跟得快一點 */
+  html.app .island {
+    transition:
+      width var(--dW, .55s) var(--eW, cubic-bezier(.34, 1.45, .55, 1)),
+      height var(--dH, .55s) var(--eH, cubic-bezier(.34, 1.45, .55, 1)),
+      border-radius var(--dH, .4s) var(--eH, ease),
+      --hi .2s ease, --fg .2s ease, --tint .2s ease;
+  }
   html.app .island.has-bd { background: linear-gradient(var(--tint), var(--tint)), var(--bd) var(--bdX, 0) var(--bdY, 0) / var(--bdW, 100%) var(--bdH, 100%) no-repeat; }
 </style>
 </head>
@@ -635,6 +652,7 @@
       <div class="x-head">
         <div class="cover"></div>
         <div class="x-meta"><b data-title data-dyn>頂端的光</b><span id="xArtist" data-dyn>示範歌手 · 城市夜行</span></div>
+        <span class="pin-mark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 1.5h6l-.8 4.2 2.3 2.3v1.2H8.6V14L8 15.2 7.4 14V9.2H3.5V8l2.3-2.3z"/></svg></span>
         <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       </div>
       <div class="x-lyric">
@@ -1238,7 +1256,7 @@ function drawWall() {
 // 程式模式看不到島後面的桌面，當成後面可能是白色也可能是黑色，玻璃自動加深到兩種都看得清楚
 const APP_BINS = [[248, 248, 248], [24, 24, 24], [200, 200, 200], [90, 90, 90], [248, 248, 248], [40, 40, 40], [160, 160, 160], [255, 255, 255]];
 function sampleWall() {
-  if (APP) return BD.on && BD.bins ? BD.bins : APP_BINS;
+  if (APP) return BD.on && BD.img ? bdBins() : APP_BINS;
   const c = $("wall"), g = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
   const r = island.getBoundingClientRect(), d = desk.getBoundingClientRect();
   const x = Math.max(0, (r.left - d.left) * dpr), y = Math.max(0, (r.top - d.top) * dpr);
@@ -1915,7 +1933,12 @@ function useSpring(kind) {
   ist.setProperty("--dW", sp.w.d); ist.setProperty("--eW", sp.w.e);
   ist.setProperty("--dH", sp.h.d); ist.setProperty("--eH", sp.h.e);
 }
-const setOpen = v => { useSpring(v ? "open" : "close"); island.classList.toggle("open", v); fit(); };
+let openColorTimer = 0;
+const setOpen = v => {
+  useSpring(v ? "open" : "close"); island.classList.toggle("open", v); fit();
+  // 程式的毛玻璃：島變大變小後後面蓋到的範圍不一樣，展開／收起完再照新的範圍算一次顏色
+  if (APP && BD.on) { clearTimeout(openColorTimer); openColorTimer = setTimeout(autoColor, (S.springDur || 560) + 60); }
+};
 let tryTimer = 0;
 $("tryOpen").addEventListener("click", () => {
   clearTimeout(tryTimer);
@@ -1928,13 +1951,20 @@ $("tryOpen").addEventListener("click", () => {
 });
 island.addEventListener("mouseenter", () => { if (!drag?.moved) setOpen(true); });
 island.addEventListener("mouseleave", () => { if (!pinned) setOpen(false); });
+// 固定／取消固定時島被「按」一下（縮一點再彈回），加上右上角的圖釘，看得出現在是固定展開
+function setPinned(v, press = true) {
+  pinned = v;
+  island.classList.toggle("pinned", v);
+  if (press && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    island.animate([{ scale: 1 }, { scale: .965 }, { scale: 1 }], { duration: 300, easing: "cubic-bezier(.3, .7, .4, 1)" });
+}
 island.addEventListener("click", e => {
   if (justDragged || e.target.closest("button, .x-bar")) return;
-  pinned = !pinned; setOpen(pinned || island.matches(":hover"));
+  setPinned(!pinned); setOpen(pinned || island.matches(":hover"));
 });
 island.addEventListener("keydown", e => {
   if (e.target !== island) return;
-  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pinned = !pinned; setOpen(pinned); }
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPinned(!pinned); setOpen(pinned); }
 });
 
 function setPlayIcon() {
@@ -2479,7 +2509,7 @@ window.addEventListener("pointermove", e => {
   if (!drag || e.pointerId !== drag.id) return;
   if (!drag.moved) {
     if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
-    drag.moved = true; pinned = false; closePanels();
+    drag.moved = true; setPinned(false, false); closePanels();
     desk.classList.add("dragging");
     try { island.setPointerCapture(drag.id); } catch {}
     setOpen(false);
@@ -3059,11 +3089,10 @@ function appRegion() {
   // 毛玻璃：程式在島後面放一塊跟島一樣形狀的模糊，網頁的 backdrop-filter 看不到桌面。實色背景不用
   let g = null;
   if (!island.classList.contains("app-hide") && S.material !== "solid") {
-    // 截的範圍取展開後的大小（四捨五入到 16px），島伸縮時不用一直改
+    // 截的範圍一直取展開後的大小（四捨五入到 16px）：展開時不用等新的圖，島伸縮時也不用一直改
     const b = island.getBoundingClientRect(), f = v => Math.floor(v / 16) * 16, c = v => Math.ceil(v / 16) * 16;
-    const open = island.classList.contains("open");
-    const ow = open ? parseFloat(island.style.getPropertyValue("--openW")) || b.width : b.width;
-    const oh = open ? parseFloat(island.style.getPropertyValue("--openH")) || b.height : b.height;
+    const ow = parseFloat(island.style.getPropertyValue("--openW")) || b.width;
+    const oh = parseFloat(island.style.getPropertyValue("--openH")) || b.height;
     const cx = (b.left + b.right) / 2;
     g = [f(Math.min(b.left, cx - ow / 2)), f(b.top), c(Math.max(b.right, cx + ow / 2)), c(Math.max(b.bottom, b.top + oh)), S.blur || 18];
   }
@@ -3079,22 +3108,47 @@ function appRegion() {
   }
 }
 let glassKey = "";
-const BD = { on: false, v: 0, rect: [0, 0, 0, 0], bins: null, at: 0, lum: -1 };
+const BD = { on: false, v: 0, rect: [0, 0, 0, 0], img: null, at: 0, lum: -1 };
+const bdCanvas = document.createElement("canvas"), bdCtx = bdCanvas.getContext("2d", { willReadFrequently: true });
+// 島後面的顏色：只取島現在佔的那一塊（收起或展開都照實際大小）切 8 段各取平均。
+// 截的範圍比島大很多（展開大小再多一圈），整張平均會混到旁邊、下面的視窗
+function bdBins() {
+  const W = bdCanvas.width, H = bdCanvas.height, R = BD.rect, b = island.getBoundingClientRect();
+  const sx = W / (R[2] - R[0]), sy = H / (R[3] - R[1]);
+  const x0 = Math.max(0, Math.floor((b.left - R[0]) * sx)), x1 = Math.min(W, Math.ceil((b.right - R[0]) * sx));
+  const y0 = Math.max(0, Math.floor((b.top - R[1]) * sy)), y1 = Math.min(H, Math.ceil((b.bottom - R[1]) * sy));
+  if (x1 - x0 < 1 || y1 - y0 < 1) return APP_BINS;
+  const d = bdCtx.getImageData(x0, y0, x1 - x0, y1 - y0).data, w = x1 - x0, out = [];
+  for (let i = 0; i < 8; i++) {
+    const a = Math.floor(w * i / 8), z = Math.max(a + 1, Math.floor(w * (i + 1) / 8));
+    let r = 0, g = 0, bl = 0, n = 0;
+    for (let y = 0; y < y1 - y0; y++) for (let x = a; x < z && x < w; x++) { const k = (y * w + x) * 4; r += d[k]; g += d[k + 1]; bl += d[k + 2]; n++; }
+    out.push(n ? [r / n, g / n, bl / n] : [0, 0, 0]);
+  }
+  return out;
+}
+// 一直跟程式要毛玻璃的圖：程式那邊有新的一截好就回，沒有就等一下才回，所以不用自己定時
 async function appBackdrop() {
-  if (appBusy.bd || !glassKey || glassKey === "null") return;
-  appBusy.bd = true;
-  try {
-    const r = await appCall("backdrop", BD.v);
-    if (r && r.url) {
-      Object.assign(BD, { on: true, v: r.v, rect: r.rect, bins: r.bins, at: performance.now() });
-      island.style.setProperty("--bd", `url("${r.url}")`);
-      island.classList.add("has-bd");
-      // 島後面明暗變了才重算字和底色
-      const L = r.bins.reduce((a, b) => a + lum(b), 0) / r.bins.length;
-      if (Math.abs(L - BD.lum) > .04) { BD.lum = L; autoColor(); }
-    }
-    if (BD.on && performance.now() - BD.at > 3000 && !r) { /* 畫面沒變，沿用上一張 */ }
-  } catch {} finally { appBusy.bd = false; }
+  for (;;) {
+    if (!glassKey || glassKey === "null") { await new Promise(r => setTimeout(r, 200)); continue; }
+    try {
+      const r = await appCall("backdrop", BD.v);
+      if (r && r.url && r.v !== BD.v) {
+        // 先解碼好再換，換的那一下不會閃
+        const img = new Image();
+        img.src = r.url;
+        await img.decode().catch(() => {});
+        bdCanvas.width = img.naturalWidth; bdCanvas.height = img.naturalHeight;
+        bdCtx.drawImage(img, 0, 0);
+        Object.assign(BD, { on: true, v: r.v, rect: r.rect, img, at: performance.now() });
+        island.style.setProperty("--bd", `url("${r.url}")`);
+        island.classList.add("has-bd");
+        // 島後面明暗變了才重算字和底色
+        const bins = bdBins(), L = bins.reduce((a, b) => a + lum(b), 0) / bins.length;
+        if (Math.abs(L - BD.lum) > .03) { BD.lum = L; autoColor(); }
+      }
+    } catch { await new Promise(r => setTimeout(r, 300)); }
+  }
 }
 function appInit() {
   const go = () => {
@@ -3103,7 +3157,7 @@ function appInit() {
     appSyncStyle();
     appMedia(); setInterval(appMedia, 500);
     if (!RHYTHM_OFF) setInterval(appBeat, 33);
-    setInterval(appBackdrop, 120);
+    appBackdrop();
     setInterval(appSyncStyle, 1000);
     const loop = () => { appRegion(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
@@ -3157,7 +3211,7 @@ if (!PRESETS.some(p => p.id === hp) && savedStyle && typeof savedStyle === "obje
   apply();
 }
 if (qs.get("font")) { S.font = qs.get("font"); apply(); }
-if (hopen === "open") { pinned = true; setOpen(true); }
+if (hopen === "open") { setPinned(true, false); setOpen(true); }
 if (qs.get("t")) t = Number(qs.get("t"));
 if (qs.has("still")) document.body.classList.add("still");
 document.fonts.ready.then(() => { fit(); autoColor(); });

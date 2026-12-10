@@ -53,9 +53,9 @@ def grab(x, y, w, h):
 
 class Backdrop:
     def __init__(self):
-        self.lock = threading.Lock()
+        self.lock = threading.Condition()
         self.target = None      # (hwnd, [x0, y0, x1, y1]（實際像素、相對視窗）, 模糊半徑（實際像素）, ratio)
-        self.frame = None       # {"v", "url", "rect"（網頁像素、相對視窗）, "bins"}
+        self.frame = None       # {"v", "url", "rect"（網頁像素、相對視窗）}；字和底色深淺由網頁從圖上島的位置取色
         self.v = 0
         self._last = None
         self.paused = False
@@ -67,14 +67,17 @@ class Backdrop:
             if target is None:
                 self.frame, self._last = None, None
 
-    def get(self, have):
+    def get(self, have, wait=0.3):
+        """有比 have 新的就馬上回，沒有就最多等 wait 秒（網頁一直來拿，新的一截好就送出去）。"""
         with self.lock:
+            if not (self.frame and self.frame["v"] != have):
+                self.lock.wait(wait)
             f = self.frame
         return f if f and f["v"] != have else None
 
     def _run(self):
         while True:
-            time.sleep(0.12)
+            time.sleep(0.05)
             with self.lock:
                 tg = self.target
             if not tg or self.paused:
@@ -101,13 +104,6 @@ class Backdrop:
         if key == self._last:
             return
         self._last = key
-        # 島後面的顏色：島的範圍切 8 段各取平均，網頁拿來決定字和底色要多深（跟網頁版一樣）
-        inner = small.crop(((shape[0] + r.left - x0) // SCALE, (shape[1] + r.top - y0) // SCALE,
-                            max(1, (shape[2] + r.left - x0) // SCALE), max(1, (shape[3] + r.top - y0) // SCALE)))
-        bins = []
-        for i in range(8):
-            seg = inner.crop((inner.width * i // 8, 0, max(inner.width * (i + 1) // 8, inner.width * i // 8 + 1), inner.height))
-            bins.append([round(v) for v in seg.resize((1, 1), Image.BOX).getpixel((0, 0))])
         out = small.filter(ImageFilter.GaussianBlur(max(1.0, blur_px / SCALE)))
         out = ImageEnhance.Color(out).enhance(1.25)
         buf = io.BytesIO()
@@ -116,4 +112,5 @@ class Backdrop:
         rect = [(x0 - r.left) / ratio, (y0 - r.top) / ratio, (x1 - r.left) / ratio, (y1 - r.top) / ratio]
         with self.lock:
             self.v += 1
-            self.frame = {"v": self.v, "url": url, "rect": rect, "bins": bins}
+            self.frame = {"v": self.v, "url": url, "rect": rect}
+            self.lock.notify_all()
