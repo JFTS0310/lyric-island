@@ -649,12 +649,20 @@
      沒有毛玻璃時（關掉、或第一張圖還沒到）上深下玻璃的下半部改成不透，才不會直接看到後面的字 */
   html.app .island.darkglass { background: linear-gradient(180deg, rgba(0,0,0,.97) 0%, rgba(0,0,0,.95) 42%, rgba(16,16,19,.93) 76%, rgba(40,40,46,.92) 100%); }
   .bdw { display: none; }
-  html.app.bd-on .island.glass, html.app.bd-on .island.darkglass, html.app.bd-on .sat, html.app.bd-on .panel { background: none; }
+  html.app.bd-on .island, html.app.bd-on .sat, html.app.bd-on .panel { background: none; }
   html.app.bd-on .bdw { display: block; position: absolute; z-index: -1; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
-  html.app.bd-on .island.solid .bdw { display: none; }
   .bdw canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
-  .bdw::after { content: ""; position: absolute; inset: 0; background: var(--over); }
-  html.app .island.glass { --over: linear-gradient(var(--tint), var(--tint)), linear-gradient(var(--briL, transparent), var(--briL, transparent)); }
+  html.app .island.glass .bdw canvas { filter: brightness(var(--bri, 1)); }
+  /* 截圖畫在島的背景和內側陰影上面，所以底色、邊線和反光要再畫一次在截圖上 */
+  .bdw::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--over); box-shadow: var(--rimIn, none); }
+  html.app .island.glass { --over: linear-gradient(var(--tint), var(--tint));
+    --rimIn: inset 0 0 0 1px rgba(255,255,255,var(--rim, .22)), inset 0 1px 1px rgba(255,255,255,var(--rimTop, .45)), inset 0 -1px 1px rgba(255,255,255,.08); }
+  html.app .island.solid { --over: linear-gradient(var(--tint), var(--tint)); }
+  html.app .island.darkglass { --rimIn: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 -1px 1px rgba(255,255,255,.5), inset 0 -14px 16px -14px rgba(255,255,255,.3),
+    inset 1px 0 0 rgba(255,170,170,.10), inset -1px 0 0 rgba(160,190,255,.12); }
+  html.app .sat { --rimIn: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1px rgba(255,255,255,.35); }
+  html.app .sat[aria-expanded="true"] { --rimIn: inset 0 0 0 1.5px var(--satHi, #fff); }
+  html.app .panel { --rimIn: inset 0 0 0 1px rgba(255,255,255,.1); }
   html.app .island.darkglass { --over: linear-gradient(180deg, rgba(0,0,0,.95) 0%, rgba(0,0,0,.86) 42%, rgba(10,10,12,.5) 76%, rgba(28,28,32,.24) 100%); }
   html.app .sat { --over: linear-gradient(var(--satTint), var(--satTint)); }
   html.app .panel { --over: linear-gradient(rgba(24, 26, 32, .84), rgba(24, 26, 32, .84)); }
@@ -1314,6 +1322,8 @@ const minContrast = (c, comps) => Math.min(...comps.map(x => contrast(c, x)));
 // 黑白模式選黑或白中「最差那一段」對比較高的；同色系模式沿用背景色相、只拉開明度。
 // 底色濃度是下限，對比不到 4.5:1 時自動把玻璃加深（或調亮）到看得清楚為止。
 let auto = {}, prevText = null;
+// 實色、完全不透明：看不到後面，程式也不用截圖
+const solidFull = () => S.material === "solid" && S.alpha >= 100;
 function autoColor() {
   const bins = sampleWall();
   const avg = bins.reduce((a, b) => a.map((v, i) => v + b[i] / bins.length), [0, 0, 0]);
@@ -1325,7 +1335,7 @@ function autoColor() {
   const tries = (dg ? [[[0, 0, 0], WHITE]] : glass ? [[[16, 16, 18], WHITE], [[255, 255, 255], BLACK]] : [[hex2rgb(S.bg), WHITE], [hex2rgb(S.bg), BLACK]])
     .map(([tint, text]) => {
       // 程式模式沒有毛玻璃時看不到島後面，底色至少 94% 才不會透出後面的字
-      let a = Math.max(dg ? .72 : S.alpha / 100, APP && !BD.on ? .94 : 0), comps;
+      let a = Math.max(dg ? .72 : S.alpha / 100, APP && !BD.on && !solidFull() ? .94 : 0), comps;
       for (;;) {
         comps = seen.map(b => mix(tint, b, a));
         if (minContrast(text, comps) >= 4.5 || a >= .9 || !glass) break;
@@ -1334,7 +1344,7 @@ function autoColor() {
       return { tint, text, a, comps, score: minContrast(text, comps) - a * 3 };
     })
     // 程式模式沒有毛玻璃時不知道島後面是什麼，固定用深色底＋淺色字
-    .filter(x => !APP || BD.on || x.text === WHITE);
+    .filter(x => !APP || BD.on || solidFull() || x.text === WHITE);
   // 程式的毛玻璃後面一直在變：沿用上次的深淺，另一種明顯比較好才換，島才不會一下黑一下白
   if (APP && BD.on && prevText) tries.forEach(x => { if (x.text === prevText) x.score += .8; });
   const best = tries.sort((p, q) => q.score - p.score)[0];
@@ -1348,7 +1358,6 @@ function autoColor() {
     island.style.setProperty("--rimTop", darkText ? .8 : .45);
     island.style.setProperty("--spec", darkText ? .35 : .16);
     island.style.setProperty("--bri", bri);
-    island.style.setProperty("--briL", bri < 1 ? `rgba(0,0,0,${(1 - bri).toFixed(2)})` : `rgba(255,255,255,${(bri - 1).toFixed(2)})`);
   }
   island.style.setProperty("--tint", rgba(tint, tintA));
 
@@ -3342,14 +3351,21 @@ function appShapes() {
         r = union(r, anchorRect(w, h));
       }
     }
+    // 島剛縮小時舊句的字還在往外飛、往下掉（跳字歸位、剪報），0.7 秒內先照舊的範圍留著，不要切掉
+    if (el === island) {
+      islHist.push([now, r]);
+      while (islHist.length && now - islHist[0][0] > 700) islHist.shift();
+      r = islHist.reduce((a, [, x]) => union(a, x), r);
+    }
     out.push({ el, r });
   });
   return out;
 }
+const islHist = [];
 function appRegion() {
   const shapes = appShapes(), f = v => Math.floor(v / 8) * 8, c = v => Math.ceil(v / 8) * 8;
   // 島的字會飛出去（跳字歸位）或有粒子、羽化時，周圍多留一點
-  const mi = S.fxParticles || S.fxRipple ? 34 : S.feather > 0 ? 24 : S.anim === "scatter" ? Math.max(16, S.jump * .36 + 8) : 16;
+  const mi = S.fxParticles || S.fxRipple ? 34 : S.feather > 0 ? Math.max(24, S.feather + 8) : S.anim === "scatter" ? Math.max(16, S.jump * .36 + 8) : 16;
   const rects = shapes.map(({ el, r }) => {
     const m = el === island ? mi : el.classList.contains("panel") ? 16 : 10;
     return [f(Math.max(0, r[0] - m)), f(Math.max(0, r[1] - m)), c(r[2] + m), c(r[3] + m)];
@@ -3364,7 +3380,7 @@ function appRegion() {
   }
   // 毛玻璃要截的範圍：島展開後的大小加上小圓、面板（四捨五入到 16px），島伸縮時不用一直改。實色背景不用
   let g = null;
-  if (shapes.length && S.material !== "solid") {
+  if (shapes.length && !solidFull()) {
     const F = v => Math.floor(v / 16) * 16, C = v => Math.ceil(v / 16) * 16, b = shapes[0].r;
     const n = (o, k, d) => parseFloat(o.style.getPropertyValue(k)) || d, iw = n(desk, "--iw", 280), ih = n(desk, "--ih", 38);
     const c0 = anchorRect(iw, ih), side = APP_SATS && (M.modCal || M.modLinks) ? 92 : 0, f = n(desk, "--txn", 0);
@@ -3374,7 +3390,8 @@ function appRegion() {
     if (pn) g = union(g, pn.r);
     if (moving) g = [g[0] - 120, g[1] - 60, g[2] + 120, g[3] + 60];   // 拖曳中多截一圈，圖還沒更新時邊緣才不會空掉
     g = [Math.max(0, g[0]), Math.max(0, g[1]), Math.min(innerWidth, g[2]), Math.min(innerHeight, g[3])];
-    g = [F(g[0]), F(g[1]), C(g[2]), C(g[3]), S.blur || 18, S.material === "darkglass" ? 1.4 : 1.2];
+    const solid = S.material === "solid";
+    g = [F(g[0]), F(g[1]), C(g[2]), C(g[3]), solid ? 0 : S.blur ?? 18, solid ? 1 : S.material === "darkglass" ? 1.4 : 1.2];
   }
   const gk = JSON.stringify(g);
   if (gk !== glassKey) { glassKey = gk; appCall("glass", g); if (!g) bdOff(); }
@@ -3431,6 +3448,7 @@ async function appBackdrop() {
         const img = new Image();
         img.src = r.url;
         await img.decode().catch(() => {});
+        if (!glassKey || glassKey === "null" || r.v <= BD.v) continue;   // 解碼時材質換了（例如換成不透明的實色）就不用了
         bdCanvas.width = img.naturalWidth; bdCanvas.height = img.naturalHeight;
         bdCtx.drawImage(img, 0, 0);
         Object.assign(BD, { on: true, v: r.v, rect: r.rect, img, at: performance.now() });

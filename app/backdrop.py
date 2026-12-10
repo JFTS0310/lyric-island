@@ -104,15 +104,18 @@ class Backdrop:
         if x1 - x0 < 8 or y1 - y0 < 8:
             return
         img = grab(x0, y0, x1 - x0, y1 - y0)
-        small = img.resize((max(1, img.width // SCALE), max(1, img.height // SCALE)), Image.BILINEAR)
-        key = (x0, y0, x1, y1, small.tobytes())
+        # 不模糊（實色半透明）就不縮小，不然會糊
+        sc = SCALE if blur_px >= 0.5 else 1
+        small = img.resize((max(1, img.width // sc), max(1, img.height // sc)), Image.BILINEAR) if sc > 1 else img
+        # 模糊、飽和度也算進去：只改設定、畫面沒動時也要重做一張
+        key = (x0, y0, x1, y1, round(blur_px, 1), sat, small.tobytes())
         if key == self._last:
             return False
         self._last = key
-        out = small.filter(ImageFilter.GaussianBlur(max(1.0, blur_px / SCALE)))
+        out = small.filter(ImageFilter.GaussianBlur(blur_px / sc)) if blur_px >= 0.5 else small
         out = ImageEnhance.Color(out).enhance(sat)
         buf = io.BytesIO()
-        out.save(buf, "JPEG", quality=80)
+        out.save(buf, "JPEG", quality=90)
         url = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
         rect = [(x0 - r.left) / ratio, (y0 - r.top) / ratio, (x1 - r.left) / ratio, (y1 - r.top) / ratio]
         with self.lock:
