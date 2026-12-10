@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<script>if (new URLSearchParams(location.search).has("app")) { document.documentElement.classList.add("app"); addEventListener("error", e => { window.__err = e.message + " @" + e.lineno; }); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>歌詞靈動島 測試版</title>
 <meta name="claude:search" content="歌詞靈動島測試版：螢幕上方一顆像 iPhone 動態島的膠囊，模擬播放歌曲並逐句顯示歌詞，可以切換樣式、字體、玻璃或實色背景與節奏效果。沒播歌時展開可以選示範專輯；兩側小圓是行程和常用網站捷徑，行程可以貼上 Claude 整理好的清單匯入，時間到會在島上提醒。">
@@ -594,6 +595,13 @@
     .group textarea, .lk-row input, .cal-add input { font-size: 16px; }
     .lk-row { grid-template-columns: 6em minmax(0, 1fr) 34px; }
   }
+
+  /* ---------- 電腦程式模式（?app）：只剩島，背景透明，其他都藏起來 ---------- */
+  html.app, html.app body { background: transparent !important; overflow: hidden; }
+  html.app main, html.app .panel, html.app .wallbar, html.app .desk-hint, html.app #wall, html.app .sat, html.app #bStop { display: none !important; }
+  html.app .desk { position: fixed; inset: 0; height: auto; background: none; box-shadow: none; overflow: visible; }
+  html.app .desk::after { display: none; }
+  html.app .island.app-hide { opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -1155,6 +1163,9 @@ const island = document.getElementById("island");
 const desk = document.getElementById("desk");
 const $ = id => document.getElementById(id);
 const S = {};
+// 電腦程式模式：由 Python 程式（app/）開的透明視窗，歌曲、播放位置和節奏都從程式來
+const APP = new URLSearchParams(location.search).has("app");
+if (APP) island.classList.add("app-hide");   // 程式還沒告訴我們在播什麼之前先不要出現
 
 // ---------- 顏色計算 ----------
 const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -1213,7 +1224,10 @@ function drawWall() {
   if (wallId === "split")  { g.fillStyle = "#0e0e0e"; g.fillRect(0, 0, W / 2, H); g.fillStyle = "#f2f2f2"; g.fillRect(W / 2, 0, W / 2, H); }
 }
 // 把島後面切成 8 段分別取平均，後面判斷顏色時以最難看清楚的那一段為準
+// 程式模式看不到島後面的桌面，當成後面可能是白色也可能是黑色，玻璃自動加深到兩種都看得清楚
+const APP_BINS = [[248, 248, 248], [24, 24, 24], [200, 200, 200], [90, 90, 90], [248, 248, 248], [40, 40, 40], [160, 160, 160], [255, 255, 255]];
 function sampleWall() {
+  if (APP) return APP_BINS;
   const c = $("wall"), g = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
   const r = island.getBoundingClientRect(), d = desk.getBoundingClientRect();
   const x = Math.max(0, (r.left - d.left) * dpr), y = Math.max(0, (r.top - d.top) * dpr);
@@ -1604,19 +1618,22 @@ function sinceHit(steps, tt) {
   return 9;
 }
 function rhythm(dt, now) {
-  const e = playing ? (ENERGY[cur] ?? .6) : 0;
-  const target = {
+  // 程式模式而且聽得到電腦的聲音：用實際的大鼓、小鼓、鈸；不然用模擬的鼓點
+  const live = APP && LIVE.on;
+  const e = live ? LIVE.e : playing ? (ENERGY[cur] ?? .6) : 0;
+  if (live) for (const k in LIVE.env) LIVE.env[k] *= Math.exp(-dt / LIVE_DECAY[k]);
+  const target = live ? { ...LIVE.env } : {
     kick: Math.exp(-sinceHit(PAT.kick, t) / .13) * e,
     snare: Math.exp(-sinceHit(PAT.snare, t) / .15) * e,
     hat: Math.exp(-sinceHit(PAT.hat, t) / .05) * e,
   };
   // 拍點加一點起音時間（約 20ms），光暈和亮度不會一格畫面就從 0 跳到滿
-  for (const k in target) R[k] = playing ? R[k] + (target[k] - R[k]) * (1 - Math.exp(-dt / (target[k] > R[k] ? .02 : .04))) : R[k] * Math.exp(-dt * 6);
+  for (const k in target) R[k] = playing || live ? R[k] + (target[k] - R[k]) * (1 - Math.exp(-dt / (target[k] > R[k] ? .02 : .04))) : R[k] * Math.exp(-dt * 6);
   R.bass += (R.kick * .8 + .2 * e - R.bass) * Math.min(1, dt * 10);
   if (fake) Object.assign(R, fake);
 
   const st = Math.floor(t / STEP);
-  if (playing && st !== lastStep && lastStep >= 0 && st > lastStep) {
+  if (!live && playing && st !== lastStep && lastStep >= 0 && st > lastStep) {
     for (let x = lastStep + 1; x <= st; x++) {
       const i = x % 16;
       const pa = S.beatAmt / 100;
@@ -1905,10 +1922,11 @@ function setPlayIcon() {
 }
 $("bPlay").addEventListener("click", () => {
   playing = !playing; setPlayIcon();
-  if (spOn()) spControl(playing ? "play" : "pause");
+  if (APP) appCall("control", playing ? "play" : "pause");
+  else if (spOn()) spControl(playing ? "play" : "pause");
 });
-$("bNext").addEventListener("click", () => { if (spOn()) spControl("next"); else t = LRC[(cur + 1) % LRC.length][0] + .01; });
-$("bPrev").addEventListener("click", () => { if (spOn()) spControl("prev"); else t = LRC[Math.max(0, cur - 1)][0] + .01; });
+$("bNext").addEventListener("click", () => { if (APP) appCall("control", "next"); else if (spOn()) spControl("next"); else t = LRC[(cur + 1) % LRC.length][0] + .01; });
+$("bPrev").addEventListener("click", () => { if (APP) appCall("control", "prev"); else if (spOn()) spControl("prev"); else t = LRC[Math.max(0, cur - 1)][0] + .01; });
 
 const presetBox = $("presets"), presetBoxSp = $("presetsSpecial"), presetBoxBeat = $("presetsBeat"), presetBoxRoll = $("presetsRoll");
 const allPresetBtns = () => document.querySelectorAll(".preset");
@@ -1971,6 +1989,7 @@ const todayStr = () => ymd(new Date());
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 
 const M = Object.assign({ modAlbums: true, modCal: true, modLinks: true, calRemind: true, calEarly: true }, store.get("mods", {}));
+if (APP) Object.assign(M, { modAlbums: false, modCal: false, modLinks: false });
 
 // ---------- 換專輯、停止播放 ----------
 let albumIdx = 0;
@@ -2378,6 +2397,7 @@ const POS_PRESETS = {
 };
 let POS = (() => {
   const p = store.get("pos", null);
+  if (APP) return { h: "c", x: .5, v: "t", y: 10 };
   return p && "lcr".includes(p.h) && "tb".includes(p.v) && isFinite(p.x) && isFinite(p.y) && p.h && p.v ? p : { ...POS_PRESETS.tc };
 })();
 function applyPos() {
@@ -2427,6 +2447,7 @@ $("posSel").addEventListener("change", () => { const p = POS_PRESETS[$("posSel")
 // 拖曳：按住移動超過 6px 才算拖曳（不然就是一般的點一下）；拖的時候島收合，中心跟著游標
 let drag = null, justDragged = false;
 island.addEventListener("pointerdown", e => {
+  if (APP) return;
   if (e.button !== 0 || e.target.closest("button, a, input, select, textarea, .seek")) return;
   drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false };
 });
@@ -2490,7 +2511,7 @@ let spTrack = null, spRecent = [], spStopped = false, spPausedSince = 0, spTimer
 const spSave = () => store.set("spotify", sp);
 const spOn = () => !!(sp && sp.access);
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const cssUrl = u => /^https:\/\/[\w.-]+\//.test(u || "") ? String(u).replace(/['"\\()\s]/g, "") : "";
+const cssUrl = u => /^(https:\/\/[\w.-]+\/|data:image\/(png|jpeg|bmp|gif);base64,)/.test(u || "") ? String(u).replace(/['"\\()\s]/g, "") : "";
 const spMsg = (text, ok) => { $("spStatus").textContent = text; $("spStatus").classList.toggle("ok", !!ok); };
 
 function spRenderStatus() {
@@ -2758,7 +2779,8 @@ let seeking = false, seekHold = 0;
 const seekFrac = e => { const r = $("seek").getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
 function seekTo(sec, commit) {
   t = Math.min(Math.max(0, sec), DUR - .05); lastStep = -1;
-  if (commit && spOn() && spTrack) spSeek(Math.round(t * 1000));
+  if (commit && APP && spTrack) { seekHold = performance.now() + 2500; appCall("seek", t); }
+  else if (commit && spOn() && spTrack) spSeek(Math.round(t * 1000));
 }
 async function spSeek(ms) {
   seekHold = performance.now() + 2500;
@@ -2847,6 +2869,130 @@ async function spInit() {
   } catch {}
 }
 
+// ---------- 電腦程式模式 ----------
+// Python 程式（app/lyric_island.py）用 pywebview 開透明視窗載入這頁（網址加 ?app），透過 window.pywebview.api 溝通：
+//   media()：現在播的歌（Windows 媒體控制）和設定；beat()：從電腦聲音算出的能量和大鼓／小鼓／鈸的次數
+//   control(cmd)、seek(秒)：控制播放；region(rect, dpr)：島佔的範圍，視窗只有這塊收得到滑鼠，其他地方點得到底下的視窗
+const LIVE = { on: false, e: 0, env: { kick: 0, snare: 0, hat: 0 }, n: { kick: -1, snare: -1, hat: -1 } };
+const LIVE_DECAY = { kick: .13, snare: .15, hat: .05 };
+let appCfg = { hideIdle: true }, appBusy = { media: false, beat: false };
+const appCall = (fn, ...a) => { try { return window.pywebview.api[fn](...a); } catch { return Promise.resolve(null); } };
+function liveHit(kind, s) {
+  const e = Math.max(.35, LIVE.e), pa = S.beatAmt / 100;
+  LIVE.env[kind] = Math.max(LIVE.env[kind], s);
+  if (kind === "kick") {
+    const down = s > .75;
+    bump.v += (down ? 1.15 : .7) * e;
+    if (S.fxRipple && down) spawnRipple(e);
+    if (S.fxParticles) spawnParticles(Math.round((down ? 10 : 6) + 14 * e * pa), .7 + .6 * e * pa);
+  }
+  if (kind === "snare" && S.fxParticles) spawnParticles(Math.round(3 + 5 * e * pa), .55 + .3 * e * pa);
+}
+async function appBeat() {
+  if (appBusy.beat) return;
+  appBusy.beat = true;
+  try {
+    const b = await appCall("beat");
+    LIVE.on = !!(b && b.ok);
+    if (LIVE.on) {
+      LIVE.e = b.e;
+      for (const k of ["kick", "snare", "hat"]) {
+        const [n, s] = b[k];
+        if (LIVE.n[k] >= 0 && n !== LIVE.n[k]) liveHit(k, s);
+        LIVE.n[k] = n;
+      }
+    }
+  } catch {} finally { appBusy.beat = false; }
+}
+function appLoadTrack(m) {
+  const info = { id: m.id, name: m.title || "", album: m.album || "", dur: m.dur > 1 ? m.dur : 600, artist: m.artist || "",
+    first: (m.artist || "").split(/\s*[,、&;／/]\s*/)[0], art: m.thumb || "", lyrics: "loading", tid: "" };
+  spTrack = info;
+  spShowTrack(info, [[0, [info.name, info.first].filter(Boolean).join(" · ")]], m.pos);
+  artColor(info.art).then(c => { if (c && spTrack === info) { COVER_RGB = c; apply(); } });
+  fetchLyrics(info).then(res => {
+    if (spTrack !== info) return;
+    info.lyrics = res ? res.kind : "none";
+    if (res) spShowTrack(info, res.lrc, t);
+  });
+}
+async function appMedia() {
+  if (appBusy.media) return;
+  appBusy.media = true;
+  try {
+    const r = await appCall("media");
+    if (!r) return;
+    appCfg = r.cfg || appCfg;
+    const m = r.track;
+    if (!m) { spTrack = null; playing = false; if (!idle) stopPlayback(); }
+    else {
+      playing = !!m.playing;
+      if (playing) spPausedSince = 0; else spPausedSince ||= Date.now();
+      // 暫停超過 30 秒就換成沒播歌的樣子（設定要隱藏的話整個島淡出）；一開始播又回來
+      if (!playing && Date.now() - spPausedSince > 30000) { if (!idle) stopPlayback(); }
+      else {
+        if (idle) { idle = false; island.classList.remove("idle"); spTrack = null; }
+        if (!spTrack || spTrack.id !== m.id) appLoadTrack(m);
+        else if (!seeking && performance.now() > seekHold && Math.abs(t - m.pos) > .6) t = Math.min(m.pos, DUR - .01);
+        setPlayIcon();
+      }
+    }
+    island.classList.toggle("app-hide", idle && !!appCfg.hideIdle);
+  } catch {} finally { appBusy.media = false; }
+}
+// 設定視窗（一般網頁模式）改了樣式會存進 localStorage，島這邊每秒看一次有沒有變
+let appStyleKey = "";
+function appSyncStyle() {
+  const raw = localStorage.getItem("lyricIsland.style") || "";
+  if (raw === appStyleKey) return;
+  const first = !appStyleKey;
+  appStyleKey = raw;
+  if (first) return;
+  try {
+    const v = JSON.parse(raw);
+    if (!v || typeof v !== "object") return;
+    for (const k in S) delete S[k];
+    Object.assign(S, BASE, PRESETS[0].s, v);
+    apply();
+    appStyleKey = localStorage.getItem("lyricIsland.style") || "";
+    if (cur >= 0) { const c = cur; cur = -1; showLine(c); }
+  } catch {}
+  const off = +store.get("lyricOffset", 0);
+  if (isFinite(off)) lyrOffset = Math.max(-2, Math.min(2, off));
+}
+// 告訴程式島現在佔哪一塊（展開時用展開後的大小），四捨五入到 8px，島跟著節奏縮放時不用一直改
+let regKey = "";
+function appRegion() {
+  let r = null;
+  if (!island.classList.contains("app-hide")) {
+    const b = island.getBoundingClientRect();
+    let x0 = b.left, y0 = b.top, x1 = b.right, y1 = b.bottom;
+    if (island.classList.contains("open")) {
+      const ow = parseFloat(island.style.getPropertyValue("--openW")) || b.width, oh = parseFloat(island.style.getPropertyValue("--openH")) || b.height;
+      const cx = (x0 + x1) / 2;
+      x0 = Math.min(x0, cx - ow / 2); x1 = Math.max(x1, cx + ow / 2); y1 = Math.max(y1, y0 + oh);
+    }
+    const m = S.fxParticles || S.fxRipple ? 34 : S.feather > 0 ? 24 : 8;
+    const f = v => Math.floor(v / 8) * 8, c = v => Math.ceil(v / 8) * 8;
+    r = [f(Math.max(0, x0 - m)), f(Math.max(0, y0 - m)), c(x1 + m), c(y1 + m)];
+  }
+  const key = JSON.stringify(r);
+  if (key !== regKey) { regKey = key; appCall("region", r, window.devicePixelRatio || 1); }
+}
+function appInit() {
+  const go = () => {
+    stopPlayback();
+    island.classList.toggle("app-hide", true);
+    appSyncStyle();
+    appMedia(); setInterval(appMedia, 500);
+    setInterval(appBeat, 33);
+    setInterval(appSyncStyle, 1000);
+    const loop = () => { appRegion(); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  };
+  if (window.pywebview && window.pywebview.api) go(); else window.addEventListener("pywebviewready", go, { once: true });
+}
+
 // ---------- 切換介面語言 ----------
 function applyUILang() {
   translateDOM();
@@ -2872,7 +3018,7 @@ $("spCopyRedirect").addEventListener("click", async e => {
 });
 
 renderLinks(); renderLinkEditor(); renderCal(); renderAlbums(); applyMods();
-spInit();
+if (APP) appInit(); else spInit();
 
 // 截圖用網址參數：#樣式[-open]、?t=秒、still、freeze=毫秒、font=字體、wp=桌布
 const qs = new URLSearchParams(location.search);

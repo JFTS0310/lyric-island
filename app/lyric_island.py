@@ -1,0 +1,221 @@
+"""歌詞靈動島 電腦版。
+
+開一個透明、永遠在最上層的視窗，載入網站（加 ?app）只顯示島；歌曲和播放位置讀 Windows 媒體控制，
+節奏聽電腦正在播的聲音。右下角系統匣的圖示可以開設定、切換選項、結束。
+
+開發時：python lyric_island.py [--local]（--local 用 repo 裡的 index.html，不用網站上的）
+"""
+import ctypes
+import functools
+import http.server
+import json
+import logging
+import os
+import sys
+import threading
+import urllib.request
+
+# 一開始就讓整個程式用實際像素（每個螢幕各自的縮放），視窗大小、位置和滑鼠範圍才會對得上
+try:
+    ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+except (AttributeError, OSError):
+    pass
+
+import webview
+import pystray
+from PIL import Image, ImageDraw
+
+import winutil
+from beat import BeatDetector
+from media import MediaWatcher
+
+SITE = "https://jfts0310.github.io/lyric-island/"
+WIN_W, WIN_H = 760, 400          # 視窗大小（未縮放的像素）；要裝得下展開後最大的島和節奏效果
+DATA = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
+os.makedirs(DATA, exist_ok=True)
+CFG_PATH = os.path.join(DATA, "config.json")
+FROZEN = getattr(sys, "frozen", False)
+RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+logging.basicConfig(filename=os.path.join(DATA, "log.txt"), level=logging.INFO, encoding="utf-8",
+                    format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("app")
+
+cfg = {"hideIdle": True}
+try:
+    with open(CFG_PATH, encoding="utf-8") as f:
+        cfg.update(json.load(f))
+except (OSError, ValueError):
+    pass
+
+
+def save_cfg():
+    with open(CFG_PATH, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
+
+
+def local_server():
+    """沒網路或加 --local 時，用 repo（或打包進 exe）裡的 index.html。固定 port，設定才會一直存在同一個地方。"""
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=RES)
+    handler.log_message = lambda *a: None
+    for port in (47893, 0):
+        try:
+            srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            return f"http://127.0.0.1:{srv.server_address[1]}/index.html"
+        except OSError:
+            continue
+    raise RuntimeError("local server failed")
+
+
+def base_url():
+    if "--local" not in sys.argv:
+        try:
+            urllib.request.urlopen(SITE, timeout=4).close()
+            return SITE
+        except OSError as e:
+            log.warning("site unreachable, using bundled page: %s", e)
+    return local_server()
+
+
+class Api:
+    """網頁透過 window.pywebview.api 呼叫的函式。屬性名稱前面加 _，pywebview 才不會把它們也開放給網頁。"""
+
+    def __init__(self, media, beat):
+        self._media, self._beat = media, beat
+        self._hwnd = None
+        self._ratio = 1.0          # 一個網頁像素是幾個螢幕像素（系統縮放 × 文字大小設定）
+        self._last_region = None
+
+    def media(self):
+        return {"cfg": cfg, "track": self._media.snapshot()}
+
+    def beat(self):
+        return self._beat.snapshot()
+
+    def control(self, cmd):
+        return self._media.control(str(cmd))
+
+    def seek(self, sec):
+        return self._media.seek(sec)
+
+    def region(self, rect, dpr):
+        self._last_region = (rect, dpr)
+        if self._hwnd:
+            px = [int(round(v * self._ratio)) for v in rect] if rect else None
+            winutil.set_region(self._hwnd, px)
+        return True
+
+
+def tray_image():
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((4, 20, 60, 44), radius=12, fill=(20, 20, 22, 255), outline=(255, 255, 255, 200), width=2)
+    for i, h in enumerate((6, 12, 8)):
+        d.rectangle((40 + i * 5, 32 - h // 2, 42 + i * 5, 32 + h // 2), fill=(255, 255, 255, 255))
+    d.rounded_rectangle((12, 28, 34, 36), radius=4, fill=(255, 255, 255, 230))
+    return img
+
+
+def main():
+    if not winutil.single_instance():
+        winutil.message_box("歌詞靈動島已經開著了，右下角系統匣找得到它的圖示。")
+        return
+    base = base_url()
+    log.info("start, page %s", base)
+    api = Api(MediaWatcher(), BeatDetector())
+    sep = "&" if "?" in base else "?"
+    island = webview.create_window("歌詞靈動島", base + sep + "app=1", js_api=api, width=WIN_W, height=WIN_H,
+                                   frameless=True, transparent=True, on_top=True, focus=False, resizable=False,
+                                   easy_drag=False, shadow=False)
+    settings = {"win": None}
+
+    def on_loaded():
+        try:
+            hwnd = int(island.native.Handle.ToInt64())
+            api._hwnd = hwnd
+            winutil.make_overlay(hwnd)
+            # 用網頁實際的寬度換算比例，視窗要裝得下 WIN_W × WIN_H 個網頁像素
+            iw = float(island.evaluate_js("innerWidth") or 0)
+            if iw > 0:
+                api._ratio = winutil.window_width(hwnd) / iw
+            winutil.place_top_center(hwnd, WIN_W * api._ratio, WIN_H * api._ratio)
+            log.info("ratio %.3f", api._ratio)
+            if api._last_region:
+                api.region(*api._last_region)
+        except Exception:  # noqa: BLE001
+            log.exception("overlay setup failed")
+
+    island.events.loaded += on_loaded
+
+    if os.environ.get("LYRIC_DEBUG"):
+        # 開發用：每 3 秒把網頁的狀態寫進 log.txt
+        def dump():
+            import time
+            js = ("JSON.stringify({idle, playing, cls: island.className, cfg: appCfg, paused: spPausedSince, cur, t: +t.toFixed(1),"
+                  " track: spTrack && spTrack.name, lyr: spTrack && spTrack.lyrics, live: LIVE.on, e: LIVE.e, n: LIVE.n, reg: regKey, err: window.__err || ''})")
+            while True:
+                time.sleep(3)
+                try:
+                    log.info("page %s", island.evaluate_js(js))
+                except Exception as e:  # noqa: BLE001
+                    log.info("page ? %s", e)
+        threading.Thread(target=dump, daemon=True).start()
+
+    def open_settings(*_):
+        w = settings["win"]
+        if w is not None:
+            try:
+                w.restore(); w.show()
+                return
+            except Exception:  # noqa: BLE001
+                settings["win"] = None
+        w = webview.create_window("歌詞靈動島 設定", base, width=1100, height=860)
+        w.events.closed += lambda: settings.update(win=None)
+        settings["win"] = w
+
+    def toggle_hide(icon, item):
+        cfg["hideIdle"] = not cfg["hideIdle"]
+        save_cfg()
+
+    def toggle_auto(icon, item):
+        winutil.set_autostart(not winutil.autostart_enabled())
+
+    def reload(*_):
+        island.load_url(base + sep + "app=1")
+
+    def quit_app(icon, item):
+        icon.stop()
+        for w in list(webview.windows):
+            try:
+                w.destroy()
+            except Exception:  # noqa: BLE001
+                pass
+
+    menu = pystray.Menu(
+        pystray.MenuItem("開啟設定（換樣式、字體、效果）", open_settings, default=True),
+        pystray.MenuItem("沒在播放時隱藏島", toggle_hide, checked=lambda i: cfg["hideIdle"]),
+        pystray.MenuItem("開機自動啟動", toggle_auto, checked=lambda i: winutil.autostart_enabled(), enabled=FROZEN),
+        pystray.MenuItem("重新載入", reload),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("結束", quit_app),
+    )
+    icon = pystray.Icon("LyricIsland", tray_image(), "歌詞靈動島", menu)
+    threading.Thread(target=icon.run, name="tray", daemon=True).start()
+
+    webview.start(private_mode=False, storage_path=os.path.join(DATA, "webview"), gui="edgechromium")
+    try:
+        icon.stop()
+    except Exception:  # noqa: BLE001
+        pass
+    log.info("exit")
+    os._exit(0)   # 聲音擷取的執行緒可能還卡在等資料，直接結束
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        log.exception("crash")
+        winutil.message_box("歌詞靈動島發生錯誤，詳細內容在\n" + os.path.join(DATA, "log.txt"))
+        raise

@@ -1,0 +1,7 @@
+pywebview>=6
+pyaudiowpatch
+winsdk
+numpy
+pystray
+pillow
+pyinstaller
