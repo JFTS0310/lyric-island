@@ -27,6 +27,7 @@ import pystray
 from PIL import Image, ImageDraw
 
 import winutil
+from backdrop import Backdrop
 from beat import BeatDetector
 from media import MediaWatcher
 
@@ -42,7 +43,7 @@ logging.basicConfig(filename=os.path.join(DATA, "log.txt"), level=logging.INFO, 
                     format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
 
-cfg = {"hideIdle": True}
+cfg = {"hideIdle": True, "glass": True}
 try:
     with open(CFG_PATH, encoding="utf-8") as f:
         cfg.update(json.load(f))
@@ -82,16 +83,21 @@ def base_url():
 class Api:
     """網頁透過 window.pywebview.api 呼叫的函式。屬性名稱前面加 _，pywebview 才不會把它們也開放給網頁。"""
 
-    def __init__(self, media, beat):
-        self._media, self._beat = media, beat
+    def __init__(self, media):
+        self._media, self._beat = media, None
         self._hwnd = None
         self._ratio = 1.0          # 一個網頁像素是幾個螢幕像素（系統縮放 × 文字大小設定）
         self._last_region = None
+        self._last_glass = None
+        self._bd = Backdrop()
 
     def media(self):
         return {"cfg": cfg, "track": self._media.snapshot()}
 
     def beat(self):
+        # 網頁第一次要節奏時才開始擷取聲音（節奏效果關掉時就完全不擷取）
+        if self._beat is None:
+            self._beat = BeatDetector()
         return self._beat.snapshot()
 
     def control(self, cmd):
@@ -99,6 +105,24 @@ class Api:
 
     def seek(self, sec):
         return self._media.seek(sec)
+
+    def glass(self, shape):
+        """shape：[x0, y0, x1, y1, 模糊]（網頁像素）；None＝不用毛玻璃（實色背景或島藏起來）。"""
+        self._last_glass = shape
+        if self._hwnd and shape and cfg["glass"]:
+            px = [int(round(v * self._ratio)) for v in shape[:4]]
+            self._bd.set_target((self._hwnd, px, shape[4] * self._ratio, self._ratio))
+        else:
+            self._bd.set_target(None)
+        return True
+
+    def backdrop(self, have):
+        return self._bd.get(have)
+
+    def _apply_glass_cfg(self):
+        if self._hwnd:
+            winutil.exclude_from_capture(self._hwnd, cfg["glass"])
+        self.glass(self._last_glass)
 
     def region(self, rect, dpr):
         self._last_region = (rect, dpr)
@@ -139,7 +163,7 @@ def main():
         return
     base = base_url()
     log.info("start, page %s", base)
-    api = Api(MediaWatcher(), BeatDetector())
+    api = Api(MediaWatcher())
     sep = "&" if "?" in base else "?"
 
     def island_url():
@@ -167,6 +191,7 @@ def main():
             log.info("ratio %.3f", api._ratio)
             if api._last_region:
                 api.region(*api._last_region)
+            api._apply_glass_cfg()
         except Exception:  # noqa: BLE001
             log.exception("overlay setup failed")
 
@@ -200,6 +225,26 @@ def main():
     if os.environ.get("LYRIC_DEBUG") == "settings":
         threading.Timer(8, open_settings).start()
 
+    def toggle_glass(icon, item):
+        cfg["glass"] = not cfg["glass"]
+        save_cfg()
+        api._apply_glass_cfg()
+
+    if os.environ.get("LYRIC_DEBUG"):
+        # 開發用：%APPDATA%\LyricIsland\shot 這個檔案存在時，暫時讓截圖看得到島（毛玻璃停在最後一張），方便檢查畫面
+        def shot_watch():
+            flag = os.path.join(DATA, "shot")
+            while True:
+                time.sleep(0.2)
+                if os.path.exists(flag) and api._hwnd:
+                    api._bd.paused = True
+                    winutil.exclude_from_capture(api._hwnd, False)
+                    while os.path.exists(flag):
+                        time.sleep(0.2)
+                    winutil.exclude_from_capture(api._hwnd, cfg["glass"])
+                    api._bd.paused = False
+        threading.Thread(target=shot_watch, daemon=True).start()
+
     def toggle_hide(icon, item):
         cfg["hideIdle"] = not cfg["hideIdle"]
         save_cfg()
@@ -221,6 +266,7 @@ def main():
     menu = pystray.Menu(
         pystray.MenuItem("開啟設定（換樣式、字體、效果）", open_settings, default=True),
         pystray.MenuItem("沒在播放時隱藏島", toggle_hide, checked=lambda i: cfg["hideIdle"]),
+        pystray.MenuItem("毛玻璃（開著時截圖、錄影看不到島）", toggle_glass, checked=lambda i: cfg["glass"]),
         pystray.MenuItem("開機自動啟動", toggle_auto, checked=lambda i: winutil.autostart_enabled(), enabled=FROZEN),
         pystray.MenuItem("重新載入", reload),
         pystray.Menu.SEPARATOR,

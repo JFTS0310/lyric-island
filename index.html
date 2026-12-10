@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;500;600;700;900&family=LXGW+WenKai+TC:wght@400;700&family=LXGW+WenKai+Mono+TC&family=Huninn&family=Iansui&family=Cactus+Classical+Serif&family=Chiron+GoRound+TC:wght@400;700&family=Chiron+Sung+HK:wght@400;500;700&family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@400;500;700;900&family=Shippori+Mincho:wght@400;500;700;800&family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@400;500;700;900&family=Nunito:wght@400;500;700;900&family=Noto+Serif:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
   /* 註冊成顏色型別，文字和玻璃底色換色時才會平滑過渡 */
@@ -19,7 +20,7 @@
   /* 設定面板是淺色版，強制表單元件用淺色外觀，深色模式下選單才不會變成白底白字 */
   :root, :root[data-theme] { color-scheme: light !important; }
   :root {
-    --ui-font: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    --ui-font: "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif;
     --panel: #eceef2;
     --group: #ffffff;
     --ink: #1b1d22;
@@ -75,7 +76,7 @@
     background: var(--tint);
     border-radius: min(var(--radius), 30px);
     color: var(--hi);
-    font-family: var(--fontZh, var(--font)), "Microsoft JhengHei", sans-serif;
+    font-family: var(--fontZh, var(--font)), "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif;
     font-weight: var(--weight);
     overflow: hidden;
     cursor: pointer;
@@ -262,7 +263,7 @@
   .x-meta b { display: block; font-weight: 600; color: var(--hi); }
   .x-meta span { color: var(--fg); }
   /* 歌名、歌手、時間這些資訊固定用乾淨的無襯線字（英數字用 Inter），只有歌詞換字體 */
-  .island .x-meta, .island .x-bar, .island .side { font-family: "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-weight: 500; }
+  .island .x-meta, .island .x-bar, .island .side { font-family: "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif; font-weight: 500; }
   /* 日文的句子換成日文字體，漢字才會是日文的寫法；歌名、歌手這些資訊用日文黑體 */
   .island .line:lang(ja), .island .rl:lang(ja), .island .next-line:lang(ja) { font-family: var(--fontJa), "Yu Gothic UI", sans-serif; }
   .island .x-meta :lang(ja), .island .side :lang(ja), .al :lang(ja) { font-family: "Inter", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
@@ -356,7 +357,7 @@
   [data-anim="collage"] .line { overflow: visible; }
   [data-anim="collage"] .ch {
     display: inline-block; margin: 0 1px; padding: 0 .12em; border-radius: 2px;
-    font-family: var(--cf); font-weight: var(--cw); font-size: calc(var(--size) * var(--cs)); line-height: 1.25;
+    font-family: var(--cf), var(--cfs, "Noto Sans SC"); font-weight: var(--cw); font-size: calc(var(--size) * var(--cs)); line-height: 1.25;
     color: var(--cc); background: var(--cb); -webkit-background-clip: border-box; background-clip: border-box;
     transform: translateY(var(--y0)) rotate(var(--r0));
     box-shadow: 0 1px 2px rgba(0,0,0,.35);
@@ -456,7 +457,7 @@
   .island.idle .layer.music, .island:not(.idle) .layer.idlel,
   .island:not(.notice) .layer.notel, .island.open .layer.notel,
   .island.notice:not(.open) .layer.compact:not(.notel) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
-  .island .idlel.compact, .island .notel { font-family: "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-weight: 500; font-size: 14px; white-space: nowrap; }
+  .island .idlel.compact, .island .notel { font-family: "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif; font-weight: 500; font-size: 14px; white-space: nowrap; }
   .ic-ico { flex: none; width: 17px; height: 17px; fill: none; stroke: var(--hi); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .ic-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--hi); }
   .ic-time { flex: none; color: var(--fg); font-variant-numeric: tabular-nums; font-size: 13px; }
@@ -467,7 +468,7 @@
   .island.notice .notel .nt-time { color: color-mix(in srgb, #ff6b5e 70%, var(--hi)); }
   .nt-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--hi); font-weight: 600; }
 
-  .island .idlel.expanded { font-family: "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-weight: 500; }
+  .island .idlel.expanded { font-family: "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif; font-weight: 500; }
   .ix-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--fg); }
   .ix-head b { color: var(--hi); font-weight: 600; font-size: 14px; }
   .ix-sec { --n: 1; margin-top: 12px; }
@@ -602,6 +603,14 @@
   html.app .desk { position: fixed; inset: 0; height: auto; background: none; box-shadow: none; overflow: visible; }
   html.app .desk::after { display: none; }
   html.app .island.app-hide { opacity: 0; pointer-events: none; }
+  /* 程式的毛玻璃：程式截島後面的畫面、模糊好傳過來，對齊螢幕位置鋪在底色下面 */
+  /* 程式的視窗只在島周圍一小圈收畫面，陰影縮小才不會被切出方形的邊 */
+  html.app .island.glass {
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,var(--rim, .22)), inset 0 1px 1px rgba(255,255,255,var(--rimTop, .45)),
+      inset 0 -1px 1px rgba(255,255,255,.08), var(--rimSh, 0 0 0 transparent), 0 3px 9px rgba(0,0,0,.16);
+  }
+  html.app .island.solid { box-shadow: var(--rimSh, 0 0 0 transparent), var(--featherSh, 0 0 0 transparent), 0 3px 9px rgba(0,0,0,.16); }
+  html.app .island.has-bd { background: linear-gradient(var(--tint), var(--tint)), var(--bd) var(--bdX, 0) var(--bdY, 0) / var(--bdW, 100%) var(--bdH, 100%) no-repeat; }
 </style>
 </head>
 <body>
@@ -691,7 +700,7 @@
   <div class="presets" id="presetsSpecial" data-dyn></div>
   <h2>捲動歌詞</h2>
   <div class="presets" id="presetsRoll" data-dyn></div>
-  <h2>黑底＋節奏</h2>
+  <h2 id="beatTitle">黑底＋節奏</h2>
   <div class="presets" id="presetsBeat" data-dyn></div>
 
   <h2>微調</h2>
@@ -777,13 +786,14 @@
       <label class="check"><input type="checkbox" id="showNext"> 顯示下一句</label>
       <label class="check"><input type="checkbox" id="peek"> 上下露出前後句（捲動模式用）</label>
       <label class="check"><input type="checkbox" id="cover"> 顯示專輯封面</label>
+      <label class="check"><input type="checkbox" id="toTrad"> 簡體歌詞轉成繁體</label>
       <label class="check"><input type="checkbox" id="eq"> 音樂律動條</label>
       <label class="check"><input type="checkbox" id="hollow"> 換句時字從空心填成實心</label>
       <label class="check"><input type="checkbox" id="stroke"> 文字外框</label>
       <label class="check"><input type="checkbox" id="glow"> 文字柔光</label>
     </div>
 
-    <div class="group">
+    <div class="group" id="fxGroup">
       <h3>節奏效果</h3>
       <button class="sound-btn" id="soundBtn" aria-pressed="false">播放示範鼓聲</button>
       <p class="note">預覽頁用固定 96 BPM 的模擬鼓點；正式版會直接分析電腦正在播的聲音。</p>
@@ -824,7 +834,7 @@
         </ol>
         <p class="sp-redir">Redirect URI：<code id="spRedirect" data-dyn></code> <button class="sp-copy" id="spCopyRedirect" type="button">複製</button></p>
       </details>
-      <p class="note">Spotify 規定開發中的 app 擁有者要有 Premium；暫停、切歌、選專輯這些控制也需要 Premium。歌詞來自社群整理的 LRCLIB，找不到的歌只會顯示歌名。節奏效果目前還是模擬的鼓點，沒有跟著真的歌。</p>
+      <p class="note">Spotify 規定開發中的 app 擁有者要有 Premium；暫停、切歌、選專輯這些控制也需要 Premium。歌詞來自社群整理的 LRCLIB，找不到的歌只會顯示歌名。</p>
     </div>
     <div class="group">
       <h3>功能開關</h3>
@@ -909,7 +919,7 @@ const EN = {
   "文字顏色": "Text", "未唱／次要": "Unsung / secondary", "背景材質": "Material", "玻璃": "Glass", "實色": "Solid", "上深下玻璃": "Dark to glass",
   "實色顏色": "Solid color", "底色濃度": "Tint", "模糊": "Blur", "邊緣羽化": "Feather edge", "圓角": "Corner radius",
   "顯示項目": "Show", "打字速度": "Typing speed", "{n} 字/秒": "{n} letters/s",
-  "顯示下一句": "Next line", "上下露出前後句（捲動模式用）": "Peek at neighboring lines (scroll mode)", "顯示專輯封面": "Album cover", "音樂律動條": "Equalizer bars",
+  "顯示下一句": "Next line", "上下露出前後句（捲動模式用）": "Peek at neighboring lines (scroll mode)", "顯示專輯封面": "Album cover", "簡體歌詞轉成繁體": "Show simplified Chinese lyrics in traditional", "音樂律動條": "Equalizer bars",
   "換句時字從空心填成實心": "Letters fill in from hollow on each new line", "文字外框": "Text outline", "文字柔光": "Text glow",
   "節奏效果": "Rhythm effects", "播放示範鼓聲": "Play demo drums", "關掉鼓聲": "Stop drums",
   "預覽頁用固定 96 BPM 的模擬鼓點；正式版會直接分析電腦正在播的聲音。": "This preview uses a simulated 96 BPM beat. The desktop version will listen to what your computer is playing.",
@@ -918,8 +928,8 @@ const EN = {
   "白色": "White", "跟封面同色系": "Match the cover",
   "新功能（都可以關掉）": "New features (all optional)", "連動 Spotify": "Connect Spotify", "連接 Spotify": "Connect Spotify", "重新連接": "Reconnect", "中斷連接": "Disconnect",
   "第一次用：怎麼拿到 Client ID": "First time: how to get a Client ID", "複製": "Copy", "已複製": "Copied", "請手動選取": "Select it by hand",
-  "Spotify 規定開發中的 app 擁有者要有 Premium；暫停、切歌、選專輯這些控制也需要 Premium。歌詞來自社群整理的 LRCLIB，找不到的歌只會顯示歌名。節奏效果目前還是模擬的鼓點，沒有跟著真的歌。":
-    "Spotify requires the owner of a development-mode app to have Premium, and pausing, skipping and picking albums need Premium too. Lyrics come from the community-run LRCLIB; songs it doesn't have show their title instead. Rhythm effects still use a simulated beat, not the real song.",
+  "Spotify 規定開發中的 app 擁有者要有 Premium；暫停、切歌、選專輯這些控制也需要 Premium。歌詞來自社群整理的 LRCLIB，找不到的歌只會顯示歌名。":
+    "Spotify requires the owner of a development-mode app to have Premium, and pausing, skipping and picking albums need Premium too. Lyrics come from the community-run LRCLIB; songs it doesn't have show their title instead.",
   "貼上 Spotify 開發者後台的 Client ID": "Paste the Client ID from the Spotify developer dashboard",
   "功能開關": "Features", "沒播歌時，展開島可以選專輯": "Pick an album from the island when nothing is playing",
   "行程（島旁邊的日曆小圓）": "Schedule (calendar bubble)", "捷徑選單（島旁邊的方格小圓）": "Shortcuts (grid bubble)",
@@ -1108,22 +1118,23 @@ const CHAR_MODES = ["type", "scatter", "collage", "brush"];
 const FONT_W = { "Noto Sans TC": [400, 500, 700, 900], "Noto Serif TC": [400, 500, 700, 900], "Chiron Sung HK": [400, 500, 700],
   "Cactus Classical Serif": [400], "LXGW WenKai TC": [400, 700], "LXGW WenKai Mono TC": [400], "Chiron GoRound TC": [400, 700],
   "Huninn": [400], "Iansui": [400], "Microsoft JhengHei": [400, 700] };
-// 每個中文字體配一套英文字體和日文字體（風格接近的）。霞鶩文楷和芫荽本來就是從日文的 Klee One 改的
+// 每個中文字體配一套英文字體、日文字體和簡體字體（風格接近的）。霞鶩文楷和芫荽本來就是從日文的 Klee One 改的
+// 繁體字體大多沒有「觉、说、坠」這類簡體字，沒配的話這幾個字會換成系統的細字體，一句裡粗細不一
 const FONT_PAIRS = {
-  "Noto Sans TC": { latin: "Inter", ja: "Noto Sans JP" },
-  "Noto Serif TC": { latin: "Noto Serif", ja: "Noto Serif JP" },
-  "Chiron Sung HK": { latin: "Noto Serif", ja: "Shippori Mincho" },
-  "Cactus Classical Serif": { latin: "Noto Serif", ja: "Shippori Mincho" },
-  "LXGW WenKai TC": { latin: "Klee One", ja: "Klee One" },
-  "LXGW WenKai Mono TC": { latin: "", ja: "Klee One" },
-  "Chiron GoRound TC": { latin: "Nunito", ja: "Zen Maru Gothic" },
-  "Huninn": { latin: "Nunito", ja: "Zen Maru Gothic" },
-  "Iansui": { latin: "Klee One", ja: "Klee One" },
-  "Microsoft JhengHei": { latin: "Segoe UI", ja: "Yu Gothic UI" },
+  "Noto Sans TC": { latin: "Inter", ja: "Noto Sans JP", sc: "Noto Sans SC" },
+  "Noto Serif TC": { latin: "Noto Serif", ja: "Noto Serif JP", sc: "Noto Serif SC" },
+  "Chiron Sung HK": { latin: "Noto Serif", ja: "Shippori Mincho", sc: "Noto Serif SC" },
+  "Cactus Classical Serif": { latin: "Noto Serif", ja: "Shippori Mincho", sc: "Noto Serif SC" },
+  "LXGW WenKai TC": { latin: "Klee One", ja: "Klee One", sc: "Noto Serif SC" },
+  "LXGW WenKai Mono TC": { latin: "", ja: "Klee One", sc: "Noto Serif SC" },
+  "Chiron GoRound TC": { latin: "Nunito", ja: "Zen Maru Gothic", sc: "Noto Sans SC" },
+  "Huninn": { latin: "Nunito", ja: "Zen Maru Gothic", sc: "Noto Sans SC" },
+  "Iansui": { latin: "Klee One", ja: "Klee One", sc: "Noto Serif SC" },
+  "Microsoft JhengHei": { latin: "Segoe UI", ja: "Yu Gothic UI", sc: "Microsoft YaHei" },
 };
 function fontStack(lang) {
-  const P = FONT_PAIRS[S.font] || {}, order = lang === "ja" ? [P.latin, P.ja, S.font] : [P.latin, S.font, P.ja];
-  return [...new Set(order.filter(Boolean))].map(f => `"${f}"`).join(", ") + ', "Microsoft JhengHei", "Yu Gothic UI", sans-serif';
+  const P = FONT_PAIRS[S.font] || {}, order = lang === "ja" ? [P.latin, P.ja, S.font, P.sc] : [P.latin, S.font, P.sc, P.ja];
+  return [...new Set(order.filter(Boolean))].map(f => `"${f}"`).join(", ") + ', "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", "Yu Gothic UI", sans-serif';
 }
 // 一首歌有四分之一以上的句子出現假名就當成日文歌，連只有漢字的句子也用日文字體
 const hasKana = s => /[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/.test(s);
@@ -1227,7 +1238,7 @@ function drawWall() {
 // 程式模式看不到島後面的桌面，當成後面可能是白色也可能是黑色，玻璃自動加深到兩種都看得清楚
 const APP_BINS = [[248, 248, 248], [24, 24, 24], [200, 200, 200], [90, 90, 90], [248, 248, 248], [40, 40, 40], [160, 160, 160], [255, 255, 255]];
 function sampleWall() {
-  if (APP) return APP_BINS;
+  if (APP) return BD.on && BD.bins ? BD.bins : APP_BINS;
   const c = $("wall"), g = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
   const r = island.getBoundingClientRect(), d = desk.getBoundingClientRect();
   const x = Math.max(0, (r.left - d.left) * dpr), y = Math.max(0, (r.top - d.top) * dpr);
@@ -1247,7 +1258,7 @@ const minContrast = (c, comps) => Math.min(...comps.map(x => contrast(c, x)));
 // 依島後面的實際顏色挑文字顏色：
 // 黑白模式選黑或白中「最差那一段」對比較高的；同色系模式沿用背景色相、只拉開明度。
 // 底色濃度是下限，對比不到 4.5:1 時自動把玻璃加深（或調亮）到看得清楚為止。
-let auto = {};
+let auto = {}, prevText = null;
 function autoColor() {
   const bins = sampleWall();
   const avg = bins.reduce((a, b) => a.map((v, i) => v + b[i] / bins.length), [0, 0, 0]);
@@ -1258,8 +1269,8 @@ function autoColor() {
   // 先試兩種方向（深色玻璃＋淺色字、淺色玻璃＋深色字），各自找出要多濃的底色才夠清楚
   const tries = (dg ? [[[0, 0, 0], WHITE]] : glass ? [[[16, 16, 18], WHITE], [[255, 255, 255], BLACK]] : [[hex2rgb(S.bg), WHITE], [hex2rgb(S.bg), BLACK]])
     .map(([tint, text]) => {
-      // 程式模式沒辦法模糊桌面，底色至少 94% 才不會透出後面的字
-      let a = Math.max(dg ? .72 : S.alpha / 100, APP ? .94 : 0), comps;
+      // 程式模式沒有毛玻璃時看不到島後面，底色至少 94% 才不會透出後面的字
+      let a = Math.max(dg ? .72 : S.alpha / 100, APP && !BD.on ? .94 : 0), comps;
       for (;;) {
         comps = seen.map(b => mix(tint, b, a));
         if (minContrast(text, comps) >= 4.5 || a >= .9 || !glass) break;
@@ -1267,9 +1278,12 @@ function autoColor() {
       }
       return { tint, text, a, comps, score: minContrast(text, comps) - a * 3 };
     })
-    // 程式模式不知道島後面是什麼，固定用深色底＋淺色字
-    .filter(x => !APP || x.text === WHITE);
+    // 程式模式沒有毛玻璃時不知道島後面是什麼，固定用深色底＋淺色字
+    .filter(x => !APP || BD.on || x.text === WHITE);
+  // 程式的毛玻璃後面一直在變：沿用上次的深淺，另一種明顯比較好才換，島才不會一下黑一下白
+  if (APP && BD.on && prevText) tries.forEach(x => { if (x.text === prevText) x.score += .8; });
   const best = tries.sort((p, q) => q.score - p.score)[0];
+  prevText = best.text;
   const { tint, a: tintA, comps } = best;
   const darkText = best.text === BLACK;
   const avgComp = comps.reduce((acc, b) => acc.map((v, i) => v + b[i] / comps.length), [0, 0, 0]);
@@ -1318,6 +1332,7 @@ function autoColor() {
 }
 
 function apply() {
+  if (RHYTHM_OFF) FX_KEYS.forEach(k => { S[k] = false; });
   const ws = FONT_W[S.font] || [400, 500, 700, 900];
   if (!ws.includes(S.weight)) S.weight = ws.reduce((a, b) => Math.abs(b - S.weight) < Math.abs(a - S.weight) ? b : a);
   [...$("weight").options].forEach(o => o.disabled = !ws.includes(Number(o.value)));
@@ -1414,7 +1429,7 @@ function makeLine(text, animate, idx) {
     }
     if (S.anim === "collage") {
       const f = COLLAGE_FONTS[Math.floor(r() * COLLAGE_FONTS.length)], pp = COLLAGE_PAPER[Math.floor(r() * COLLAGE_PAPER.length)];
-      Object.assign(v, { "--cf": `"${f[0]}"`, "--cw": f[1], "--cs": .9 + r() * .28, "--cb": pp[0], "--cc": pp[1],
+      Object.assign(v, { "--cf": `"${f[0]}"`, "--cfs": `"${(FONT_PAIRS[f[0]] || {}).sc || "Noto Sans SC"}"`, "--cw": f[1], "--cs": .9 + r() * .28, "--cb": pp[0], "--cc": pp[1],
         "--r0": sp(16 * k) + "deg", "--y0": sp(4 * k) + "px" });
     }
     if (charMode && !typing) { v["--d"] = animate ? i * 55 + "ms" : "0ms"; s.classList.add("on"); }
@@ -1607,6 +1622,10 @@ let COVER_RGB = [111, 163, 192];
 const BPM = 96, STEP = 60 / BPM / 4;
 const PAT = { kick: [0, 7, 8, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] };
 const ENERGY = [.35, .7, .7, .8, .8, 1, 1, .9, .9, .35];
+// 節奏效果跟歌對不上拍，先整個關掉（12-10 使用者要求）：「黑底＋節奏」樣式和「節奏效果」選項都藏起來，
+// 存過的設定載入時也把效果關掉。要恢復就改成 false
+const RHYTHM_OFF = true;
+const FX_KEYS = ["fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "fxParticles"];
 const anyBeat = () => S.fxPulse || S.fxRim || S.fxRipple || S.fxSpectrum || S.fxHop || S.fxAmbient || S.fxParticles;
 const R = { kick: 0, snare: 0, hat: 0, bass: 0 };
 const NB = 28, barH = new Array(NB).fill(0);
@@ -1933,7 +1952,9 @@ $("bPrev").addEventListener("click", () => { if (APP) appCall("control", "prev")
 
 const presetBox = $("presets"), presetBoxSp = $("presetsSpecial"), presetBoxBeat = $("presetsBeat"), presetBoxRoll = $("presetsRoll");
 const allPresetBtns = () => document.querySelectorAll(".preset");
+if (RHYTHM_OFF) ["beatTitle", "presetsBeat", "fxGroup"].forEach(id => { $(id).hidden = true; });
 PRESETS.forEach(p => {
+  if (RHYTHM_OFF && p.group === "beat") return;
   const b = document.createElement("button");
   b.className = "preset"; b.setAttribute("aria-pressed", "false"); b.dataset.id = p.id;
   const swBg = p.group === "beat" ? "background:#000;box-shadow:0 0 10px rgba(111,163,192,.55)"
@@ -2072,7 +2093,7 @@ function renderIdle() {
 function fitAlt() {
   const open = island.classList.contains("open"), maxW = Math.min(window.innerWidth * .9, 640);
   const ntc = noticeOn && !open;
-  meas.style.font = `${ntc ? 600 : 500} 14px "Inter", "Noto Sans TC", "Microsoft JhengHei"`;
+  meas.style.font = `${ntc ? 600 : 500} 14px "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`;
   let w;
   if (ntc) {
     meas.textContent = $("ntTime").textContent + "　" + $("ntText").textContent;
@@ -2667,7 +2688,7 @@ async function spLoadTrack(item, pos) {
   const res = await fetchLyrics(info);
   if (spTrack !== info) return;
   info.lyrics = res ? res.kind : "none";
-  if (res) spShowTrack(info, res.lrc, t);
+  if (res) await showLyrics(info, res);
   spLyrStatus();
 }
 // 從封面挑一個夠鮮豔的顏色給光和光暈用（圖片不給讀就用預設色）
@@ -2749,6 +2770,53 @@ async function nameVariants(info) {
   }
   return out;
 }
+// ---------- 簡繁轉換 ----------
+// 表在 zh-conv.js（從 OpenCC 的字典產生，第一次要用時才載入）。
+// 簡轉繁：先找最長 4 字的詞（头发→頭髮、干净→乾淨），找不到再逐字轉；不做詞彙替換（软件 不會變 軟體），歌詞意思不變。
+let zhConvP = null;
+function loadZhConv() {
+  if (zhConvP) return zhConvP;
+  const pairs = str => { const m = new Map(), a = [...str]; for (let i = 0; i + 1 < a.length; i += 2) m.set(a[i], a[i + 1]); return m; };
+  return zhConvP = new Promise(res => {
+    const done = () => { const Z = window.ZH_CONV; res(Z ? { s2t: pairs(Z.s2t), t2s: pairs(Z.t2s), ph: new Map(Object.entries(Z.phrases)) } : null); };
+    if (window.ZH_CONV) return done();
+    const el = document.createElement("script");
+    el.src = "zh-conv.js"; el.onload = done; el.onerror = () => res(null);
+    document.head.appendChild(el);
+  });
+}
+function toTrad(str, Z) {
+  const a = [...str];
+  let out = "";
+  for (let i = 0; i < a.length;) {
+    let hit = 0;
+    for (let n = Math.min(4, a.length - i); n >= 2 && !hit; n--) {
+      const w = Z.ph.get(a.slice(i, i + n).join(""));
+      if (w) { out += w; hit = n; }
+    }
+    if (hit) { i += hit; continue; }
+    out += Z.s2t.get(a[i]) || a[i]; i++;
+  }
+  return out;
+}
+const toSimp = (str, Z) => [...str].map(c => Z.t2s.get(c) || c).join("");
+// 日文歌不轉（漢字轉了反而錯）；其他歌照設定把簡體轉成繁體
+async function zhLyrics(lrc) {
+  if (!$("toTrad").checked || !lrc || lrc.filter(l => hasKana(l[1])).length >= Math.max(1, lrc.length * .25)) return lrc;
+  const Z = await loadZhConv();
+  return Z ? lrc.map(l => { const x = l.slice(); x[1] = toTrad(l[1], Z); return x; }) : lrc;
+}
+async function showLyrics(info, res) {
+  info.raw = res;
+  const lrc = await zhLyrics(res.lrc);
+  if (spTrack === info) spShowTrack(info, lrc, t);
+}
+$("toTrad").checked = store.get("toTrad", true);
+$("toTrad").addEventListener("change", () => {
+  store.set("toTrad", $("toTrad").checked);
+  if (spTrack && spTrack.raw) showLyrics(spTrack, spTrack.raw);
+});
+
 async function fetchLyrics(info) {
   if (lyricCache.has(info.id)) return lyricCache.get(info.id);
   const tried = new Set();
@@ -2763,8 +2831,13 @@ async function fetchLyrics(info) {
   };
   let j = await tryVariant({ name: info.name, artist: info.first, album: info.album });
   if (!j && info.tid) for (const v of await nameVariants(info)) if ((j = await tryVariant(v))) break;
-  // 最後只用歌名找：歌名要完全一樣、長度差 2 秒內，才不會抓到別首同名的歌
-  if (!j) j = bestOf((await lrclib("search", { q: cleanTitle(info.name) }) || []).filter(x => normT(x.trackName) === normT(info.name)), info.dur, 2);
+  // 電腦版從 Windows 拿到的歌名、歌手是繁體（例如 爸爸媽媽／李榮浩），LRCLIB 常常存簡體，轉成簡體再找一次
+  const Z = !j && /[\u4e00-\u9fff]/.test(info.name + info.first) ? await loadZhConv() : null;
+  const simp = Z ? { name: toSimp(info.name, Z), artist: toSimp(info.first, Z), album: toSimp(info.album, Z) } : null;
+  if (!j && simp && (simp.name !== info.name || simp.artist !== info.first)) j = await tryVariant(simp);
+  // 最後只用歌名找：歌名要完全一樣、長度差 4 秒內，才不會抓到別首同名的歌（LRCLIB 常用歌手英文名，例如 薛之謙＝Joker Xue）
+  if (!j) j = bestOf((await lrclib("search", { q: cleanTitle(info.name) }) || []).filter(x => normT(x.trackName) === normT(info.name)), info.dur, 4);
+  if (!j && simp && simp.name !== info.name) j = bestOf((await lrclib("search", { q: cleanTitle(simp.name) }) || []).filter(x => normT(x.trackName) === normT(simp.name)), info.dur, 4);
   let res = null;
   if (j && j.instrumental) res = { lrc: [[0, T("♪ 純音樂")]], kind: "inst" };
   else if (j && j.syncedLyrics) { const lrc = parseLRC(j.syncedLyrics); if (lrc) res = { lrc, kind: lrc.some(l => l[2]) ? "word" : "line" }; }
@@ -2878,7 +2951,7 @@ async function spInit() {
 //   control(cmd)、seek(秒)：控制播放；region(rect, dpr)：島佔的範圍，視窗只有這塊收得到滑鼠，其他地方點得到底下的視窗
 const LIVE = { on: false, e: 0, env: { kick: 0, snare: 0, hat: 0 }, n: { kick: -1, snare: -1, hat: -1 } };
 const LIVE_DECAY = { kick: .13, snare: .15, hat: .05 };
-let appCfg = { hideIdle: true }, appBusy = { media: false, beat: false };
+let appCfg = { hideIdle: true }, appBusy = { media: false, beat: false, bd: false };
 const appCall = (fn, ...a) => { try { return window.pywebview.api[fn](...a); } catch { return Promise.resolve(null); } };
 function liveHit(kind, s) {
   const e = Math.max(.35, LIVE.e), pa = S.beatAmt / 100;
@@ -2916,7 +2989,7 @@ function appLoadTrack(m) {
   fetchLyrics(info).then(res => {
     if (spTrack !== info) return;
     info.lyrics = res ? res.kind : "none";
-    if (res) spShowTrack(info, res.lrc, t);
+    if (res) showLyrics(info, res);
   });
 }
 async function appMedia() {
@@ -2926,6 +2999,8 @@ async function appMedia() {
     const r = await appCall("media");
     if (!r) return;
     appCfg = r.cfg || appCfg;
+    // 系統匣把毛玻璃關掉：改回深色底
+    if (appCfg.glass === false && BD.on) { BD.on = false; BD.lum = -1; island.classList.remove("has-bd"); autoColor(); }
     const m = r.track;
     if (!m) { spTrack = null; playing = false; if (!idle) stopPlayback(); }
     else {
@@ -2975,12 +3050,51 @@ function appRegion() {
       const cx = (x0 + x1) / 2;
       x0 = Math.min(x0, cx - ow / 2); x1 = Math.max(x1, cx + ow / 2); y1 = Math.max(y1, y0 + oh);
     }
-    const m = S.fxParticles || S.fxRipple ? 34 : S.feather > 0 ? 24 : 8;
+    const m = S.fxParticles || S.fxRipple ? 34 : S.feather > 0 ? 24 : 16;
     const f = v => Math.floor(v / 8) * 8, c = v => Math.ceil(v / 8) * 8;
     r = [f(Math.max(0, x0 - m)), f(Math.max(0, y0 - m)), c(x1 + m), c(y1 + m)];
   }
   const key = JSON.stringify(r);
   if (key !== regKey) { regKey = key; appCall("region", r, window.devicePixelRatio || 1); }
+  // 毛玻璃：程式在島後面放一塊跟島一樣形狀的模糊，網頁的 backdrop-filter 看不到桌面。實色背景不用
+  let g = null;
+  if (!island.classList.contains("app-hide") && S.material !== "solid") {
+    // 截的範圍取展開後的大小（四捨五入到 16px），島伸縮時不用一直改
+    const b = island.getBoundingClientRect(), f = v => Math.floor(v / 16) * 16, c = v => Math.ceil(v / 16) * 16;
+    const open = island.classList.contains("open");
+    const ow = open ? parseFloat(island.style.getPropertyValue("--openW")) || b.width : b.width;
+    const oh = open ? parseFloat(island.style.getPropertyValue("--openH")) || b.height : b.height;
+    const cx = (b.left + b.right) / 2;
+    g = [f(Math.min(b.left, cx - ow / 2)), f(b.top), c(Math.max(b.right, cx + ow / 2)), c(Math.max(b.bottom, b.top + oh)), S.blur || 18];
+  }
+  const gk = JSON.stringify(g);
+  if (gk !== glassKey) { glassKey = gk; appCall("glass", g); if (!g) { BD.on = false; island.classList.remove("has-bd"); } }
+  // 毛玻璃的圖跟著島的位置對齊（圖是螢幕上那一塊，島在動圖不動）
+  if (BD.on) {
+    const b = island.getBoundingClientRect(), st = island.style;
+    st.setProperty("--bdX", (BD.rect[0] - b.left).toFixed(1) + "px");
+    st.setProperty("--bdY", (BD.rect[1] - b.top).toFixed(1) + "px");
+    st.setProperty("--bdW", (BD.rect[2] - BD.rect[0]).toFixed(1) + "px");
+    st.setProperty("--bdH", (BD.rect[3] - BD.rect[1]).toFixed(1) + "px");
+  }
+}
+let glassKey = "";
+const BD = { on: false, v: 0, rect: [0, 0, 0, 0], bins: null, at: 0, lum: -1 };
+async function appBackdrop() {
+  if (appBusy.bd || !glassKey || glassKey === "null") return;
+  appBusy.bd = true;
+  try {
+    const r = await appCall("backdrop", BD.v);
+    if (r && r.url) {
+      Object.assign(BD, { on: true, v: r.v, rect: r.rect, bins: r.bins, at: performance.now() });
+      island.style.setProperty("--bd", `url("${r.url}")`);
+      island.classList.add("has-bd");
+      // 島後面明暗變了才重算字和底色
+      const L = r.bins.reduce((a, b) => a + lum(b), 0) / r.bins.length;
+      if (Math.abs(L - BD.lum) > .04) { BD.lum = L; autoColor(); }
+    }
+    if (BD.on && performance.now() - BD.at > 3000 && !r) { /* 畫面沒變，沿用上一張 */ }
+  } catch {} finally { appBusy.bd = false; }
 }
 function appInit() {
   const go = () => {
@@ -2988,7 +3102,8 @@ function appInit() {
     island.classList.toggle("app-hide", true);
     appSyncStyle();
     appMedia(); setInterval(appMedia, 500);
-    setInterval(appBeat, 33);
+    if (!RHYTHM_OFF) setInterval(appBeat, 33);
+    setInterval(appBackdrop, 120);
     setInterval(appSyncStyle, 1000);
     const loop = () => { appRegion(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);

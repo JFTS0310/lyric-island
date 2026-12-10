@@ -84,3 +84,9 @@ def set_autostart(on, name="LyricIsland"):
 
 def message_box(text, title="歌詞靈動島"):
     user32.MessageBoxW(None, text, title, 0x40)
+
+
+
+def exclude_from_capture(hwnd, on):
+    """截圖、錄影都看不到這個視窗（WDA_EXCLUDEFROMCAPTURE）。毛玻璃要截島後面的畫面，不能截到島自己。"""
+    return bool(user32.SetWindowDisplayAffinity(wt.HWND(hwnd), 0x11 if on else 0))

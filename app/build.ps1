@@ -16,6 +16,7 @@ $skip = @("clr", "pythonnet", "clr_loader", "webview.platforms.winforms", "webvi
 $ex = $skip | ForEach-Object { "--exclude-module"; $_ }
 python -m PyInstaller --noconfirm --clean --onedir --windowed --name LyricIsland --icon icon.ico `
   --add-data "..\index.html;." `
+  --add-data "..\zh-conv.js;." `
   --hidden-import pystray._win32 `
   --hidden-import webview.platforms.qt `
   --collect-submodules winsdk.windows.media `
