@@ -808,24 +808,16 @@
   .island.mat-grain .bg-stage,
   .island.mat-lyricify .bg-stage { display: block; }
 
-  /* 1. 液態玻璃：邊緣像透鏡把後面的畫面往裡折、放大。折射用 SVG 位移圖（#lgF），由顯示卡每格畫面算，
-     島在動也跟得上；位移圖只在島的大小停下來時重畫（liquidMap）。邊線和反光放在 ::before，電腦版的截圖（.bdw）蓋不到 */
-  .island.mat-liquid {
-    backdrop-filter: url(#lgF) blur(calc(var(--blur) * .1)) saturate(1.35) brightness(var(--bri, 1));
-    -webkit-backdrop-filter: url(#lgF) blur(calc(var(--blur) * .1)) saturate(1.35) brightness(var(--bri, 1));
-    box-shadow: var(--rimSh, 0 0 0 transparent), 0 8px 26px rgba(0,0,0,.22);
-  }
-  .island.mat-liquid .bg-stage { display: none; }
-  .island.mat-liquid::before {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
-    background:
-      radial-gradient(90% 70% at 18% 0%, rgba(255,255,255,calc(var(--spec, .18) * 1.3)), transparent 55%),
-      radial-gradient(60% 60% at 92% 110%, rgba(255,255,255,calc(var(--spec, .18) * .6)), transparent 60%);
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(var(--rim, .22) + .08)), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.6),
-      inset -1.5px -1.5px 1px -.5px rgba(255,255,255,.22), inset 0 0 12px rgba(255,255,255,.08);
-  }
+  /* 1. 液態玻璃：邊緣像透鏡把後面的畫面往裡折、放大（WebGL，在 materials.js 的 renderLiquidGL）。
+     畫布蓋滿整個島；邊線畫在畫布上面那層（.bg-over） */
+  #lqCanvas { display: none; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .island.mat-liquid { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    box-shadow: var(--rimSh, 0 0 0 transparent), 0 8px 26px rgba(0,0,0,.22); }
+  .island.mat-liquid #lqCanvas { display: block; }
+  .island.mat-liquid #bgCanvas { display: none; }
+  .island.mat-liquid .bg-over { box-shadow: inset 0 0 0 1px rgba(255,255,255,var(--lqRim, .34)), inset 0 1.5px 1.5px rgba(255,255,255,var(--lqTop, .64)), inset 0 -1.5px 2px rgba(255,255,255,.2); }
   html.app .island.mat-liquid { box-shadow: var(--rimSh, 0 0 0 transparent), 0 3px 9px rgba(0,0,0,.16); }
-  html.app .island.mat-liquid .bdw { filter: url(#lgF); }
+  html.app .island.mat-liquid .bdw { display: none; }
 
   /* 2. 封面流體（Apple Music 動態流光） */
   .island.mat-coverfluid {
@@ -1048,30 +1040,13 @@
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <filter id="lgF" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feImage id="lgMap" x="0" y="0" width="300" height="38" preserveAspectRatio="none" result="map"/>
-    <feDisplacementMap id="lgDisp" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>
-  <filter id="lgFC" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feImage id="lgMapC" x="0" y="0" width="300" height="38" preserveAspectRatio="none" result="map"/>
-    <feDisplacementMap id="lgDr" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="dr"/>
-    <feColorMatrix in="dr" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
-    <feDisplacementMap id="lgDg" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="dg"/>
-    <feColorMatrix in="dg" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>
-    <feDisplacementMap id="lgDb" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="db"/>
-    <feColorMatrix in="db" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/>
-    <feComposite in="r" in2="g" operator="arithmetic" k2="1" k3="1" result="rg"/>
-    <feComposite in="rg" in2="b" operator="arithmetic" k2="1" k3="1"/>
-  </filter>
-</svg>
 
 <section class="desk" id="desk" aria-label="模擬桌面">
   <canvas id="wall"></canvas>
   <div class="halo" id="halo"><i></i><i></i><i></i></div>
   <canvas id="fxc"></canvas>
   <div class="island glass compact-pill" id="island" tabindex="0" role="button" aria-label="歌詞靈動島，按一下展開或收合">
-    <div class="bg-stage" id="bgStage" aria-hidden="true"><canvas id="bgCanvas"></canvas><div class="bg-over"></div></div>
+    <div class="bg-stage" id="bgStage" aria-hidden="true"><canvas id="bgCanvas"></canvas><canvas id="lqCanvas"></canvas><div class="bg-over"></div></div>
     <div class="ambient"></div>
     <canvas class="spec" id="spec"></canvas>
     <div class="layer compact music">
@@ -1804,6 +1779,7 @@ const rgba = (c, a) => `rgba(${c.map(Math.round).join(",")},${a})`;
 let wallId = "window";
 function drawWall() {
   if (APP) return;   // 程式後面就是真的桌面
+  drawWall.v = (drawWall.v || 0) + 1;
   const c = $("wall"), dpr = window.devicePixelRatio || 1, W = desk.clientWidth, H = desk.clientHeight;
   c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px";
   const g = c.getContext("2d", { willReadFrequently: true }); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2214,60 +2190,6 @@ function loadMaterials() {
     document.head.appendChild(el);
   });
 }
-// ---------- 液態玻璃 ----------
-// 位移圖：島內離邊緣 B 以內的地方，往裡面取樣（越靠邊偏越多，平方曲線），看起來像圓弧的玻璃邊把後面的東西放大、折進來。
-// R＝水平位移、G＝垂直位移（128＝不動）。島的大小停下來才重畫（約 2～6ms）；變大變小的過程中先把同一張圖拉伸
-let lgKey = "", lgRamp = 0;
-function liquidMap() {
-  if (S.material !== "liquid") return;
-  const W = Math.round(island.offsetWidth), H = Math.round(island.offsetHeight);
-  if (!W || !H) return;
-  // 每格畫面都會呼叫：尺寸有變才改（改屬性濾鏡就要重算）；島變大變小的途中先拉伸同一張位移圖
-  if ($("lgMap").getAttribute("width") != W || $("lgMap").getAttribute("height") != H)
-    ["lgMap", "lgMapC"].forEach(id => { $(id).setAttribute("width", W); $(id).setAttribute("height", H); });
-  if (performance.now() < sizingUntil) return;
-  const r = Math.min(parseFloat(getComputedStyle(island).borderTopLeftRadius) || 0, H / 2, W / 2);
-  const key = W + "x" + H + "r" + Math.round(r);
-  if (key === lgKey) return;
-  lgKey = key;
-  // 邊寬 B 最多 22px；最多偏 .42×B：偏移的變化率要小於 1（平方曲線的最大斜率是 2×MAX/B），不然邊緣的東西會對折、看起來糊成一片
-  const B = Math.min(22, H * .5), MAX = B * .42;
-  const c = document.createElement("canvas"); c.width = W; c.height = H;
-  const g = c.getContext("2d"), im = g.createImageData(W, H), d = im.data, hw = W / 2, hh = H / 2;
-  const sdf = (x, y) => { const qx = Math.abs(x - hw) - (hw - r), qy = Math.abs(y - hh) - (hh - r); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = (y * W + x) * 4, px = x + .5, py = y + .5, dist = -sdf(px, py);
-    let ox = 0, oy = 0;
-    if (dist < B) {
-      const nx = sdf(px + 1, py) - sdf(px - 1, py), ny = sdf(px, py + 1) - sdf(px, py - 1), l = Math.hypot(nx, ny) || 1, tt = 1 - Math.max(0, dist) / B, m = MAX * tt * tt;
-      ox = -nx / l * m; oy = -ny / l * m;
-    }
-    d[i] = 128 + ox / MAX * 127; d[i + 1] = 128 + oy / MAX * 127; d[i + 2] = 128; d[i + 3] = 255;
-  }
-  g.putImageData(im, 0, 0);
-  const url = c.toDataURL(), ramp = ++lgRamp;
-  // 換圖的那一下 feImage 還沒載入時，整片會往左上偏 scale/2：先把位移歸零、等圖解碼好再換、再慢慢加回去
-  ["lgDisp", "lgDr", "lgDg", "lgDb"].forEach(id => $(id).setAttribute("scale", 0));
-  const pre = new Image(); pre.src = url;
-  pre.decode().catch(() => {}).then(() => requestAnimationFrame(() => {
-    if (ramp !== lgRamp) return;
-    ["lgMap", "lgMapC"].forEach(id => $(id).setAttribute("href", url));
-    requestAnimationFrame(() => lgRampUp(MAX, ramp));
-  }));
-}
-function lgRampUp(MAX, ramp) {
-  // 換圖後位移量從 0 在 .18 秒內加到滿，邊緣是「長出來」的，不會突然跳
-  // Chromium 在 2 倍縮放時位移會被放大，邊緣會對折成一條暗帶（1 倍、1.5 倍實測正常）：除以 devicePixelRatio 保險
-  const t0 = performance.now(), full = MAX * 2 / Math.max(1, window.devicePixelRatio || 1);
-  const step = now => {
-    if (ramp !== lgRamp) return;
-    const k = Math.min(1, (now - t0) / 180), v = (full * (1 - (1 - k) ** 2)).toFixed(2);
-    $("lgDisp").setAttribute("scale", v); $("lgDr").setAttribute("scale", v); $("lgDg").setAttribute("scale", (v * .92).toFixed(2)); $("lgDb").setAttribute("scale", (v * .84).toFixed(2));
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
 function drawBgStage(now) {
   // 平滑更新游標追光角度（供液態玻璃、稜鏡微晶、黑曜光暈使用）
   ptr.x += (ptr.tx - ptr.x) * .16; ptr.y += (ptr.ty - ptr.y) * .16;
@@ -2279,10 +2201,10 @@ function drawBgStage(now) {
     island.style.setProperty("--ptrY", ptr.y.toFixed(1) + "%");
     island.style.setProperty("--ptrAng", ptr.ang.toFixed(1) + "deg");
   }
-  if (S.material === "liquid") liquidMap();
-  if (!["coverfluid", "coverblur", "grain", "lyricify"].includes(S.material)) { bgDirty = false; return; }
+  if (!["liquid", "coverfluid", "coverblur", "grain", "lyricify"].includes(S.material)) { bgDirty = false; return; }
   if (S.material === "grain") island.style.setProperty("--grBg", auto.darkText ? "#efefed" : "#1b1b1a");
   if (typeof renderGrain !== "function") { loadMaterials(); return; }
+  if (S.material === "liquid") { renderLiquidGL(); bgDirty = false; return; }
   // 程式的島藏起來時不用畫
   if (APP && island.classList.contains("app-hide")) return;
   const cv = $("bgCanvas");
@@ -2680,7 +2602,7 @@ const LEAD = { none: .2, bounce: .35, slide: .4, blur: .45, stagger: .5, type: .
 // 程式整天開著，用不到每格畫面都算的時候就放慢：藏起來時一秒看幾次；收起來、又不是逐字打或捲動的樣式時，只要趕得上換句就好
 const nextFrame = f => {
   const ms = !APP ? 0 : island.classList.contains("app-hide") ? 150
-    : island.classList.contains("open") || S.anim === "type" || S.anim === "roll" || S.feather > 0 || anyBeat() || island.querySelector(".lyric.pan") ? 0 : 40;
+    : island.classList.contains("open") || S.material === "liquid" || S.anim === "type" || S.anim === "roll" || S.feather > 0 || anyBeat() || island.querySelector(".lyric.pan") ? 0 : 40;
   ms ? setTimeout(() => f(performance.now()), ms) : requestAnimationFrame(f);
 };
 function tick(now) {
@@ -4613,7 +4535,7 @@ function appRegion() {
     if (moving) g = [g[0] - 120, g[1] - 60, g[2] + 120, g[3] + 60];   // 拖曳中多截一圈，圖還沒更新時邊緣才不會空掉
     g = [Math.max(0, g[0]), Math.max(0, g[1]), Math.min(innerWidth, g[2]), Math.min(innerHeight, g[3])];
     const solid = S.material === "solid";
-    g = [F(g[0]), F(g[1]), C(g[2]), C(g[3]), solid ? 0 : (S.blur ?? 18) * (S.material === "liquid" ? .1 : 1), solid ? 1 : S.material === "darkglass" ? 1.4 : 1.2];
+    g = [F(g[0]), F(g[1]), C(g[2]), C(g[3]), solid || S.material === "liquid" ? 0 : S.blur ?? 18, solid ? 1 : S.material === "darkglass" ? 1.4 : 1.2];
   }
   const gk = JSON.stringify(g);
   if (gk !== glassKey) { glassKey = gk; appCall("glass", g); if (!g) bdOff(); }

@@ -202,3 +202,106 @@ function renderLyricifyMesh(cv, W, H, now) {
   g.putImageData(out, 0, 0);
 }
 
+
+// ---------- 液態玻璃（WebGL） ----------
+// 島的邊緣像一圈透鏡：越靠邊把後面的畫面往裡折得越多、中間微微放大，外圈清楚、往內變成柔焦玻璃，再疊底色和邊緣反光。
+// 公式照 Antigravity 的版本，改在顯示卡上一個像素一個像素算。後面的畫面整張當貼圖，畫面變了才重新上傳；
+// 島移動、變大變小時只改座標，每格畫面都跟得上，也能把島外 34px 的東西折進來。
+const LQ_VS = `#version 300 es
+in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
+const LQ_FS = `#version 300 es
+precision highp float;
+uniform sampler2D tex;
+uniform vec2 srcSize, origin, isl, tintScale;
+uniform float scale, R, bezel, maxDisp, blurPx, coreA, rimA, dark, dpr;
+uniform vec3 tint;
+out vec4 o;
+vec2 uv(vec2 cssPos) { return clamp((origin + cssPos) * scale / srcSize, vec2(.001), vec2(.999)); }
+vec3 at(vec2 cssPos) { return textureLod(tex, uv(cssPos), 0.).rgb; }
+float sstep(float a, float b, float x) { float k = clamp((x - a) / (b - a), 0., 1.); return k * k * (3. - 2. * k); }
+vec3 sat(vec3 c, float s) { float l = dot(c, vec3(.2126, .7152, .0722)); return mix(vec3(l), c, s); }
+void main() {
+  vec2 x = vec2(gl_FragCoord.x, isl.y * dpr - gl_FragCoord.y) / dpr;
+  vec2 h = isl * .5, b = h - R, a = abs(x - h) - b, sg = sign(x - h);
+  vec2 oo = max(a, 0.);
+  float outL = length(oo), sdf = outL + min(max(a.x, a.y), 0.) - R;
+  if (sdf > .5) { o = vec4(0.); return; }
+  float u = max(-sdf, 0.);
+  vec2 n = outL > 1e-4 ? oo / outL * sg : (a.x > a.y ? vec2(sg.x, 0.) : vec2(0., sg.y));
+  float bt = u < bezel ? 1. - u / bezel : 0.;
+  float slope = bt * bt * (2.25 - 1.25 * bt), disp = maxDisp * slope, mag = .065 * (1. - bt * .35);
+  vec2 v = -n * disp - (x - h) * mag;
+  // 清楚的那層：三個顏色各偏一點點（很細的色散）
+  vec3 sharp = sat(vec3(at(x + v * .96).r, at(x + v).g, at(x + v * 1.045).b), 1.18);
+  // 柔焦那層：先取縮小過的貼圖（mipmap，本身就是模糊的），再在圓盤上取 12 點平均，才不會有一圈一圈的花紋
+  vec2 f = x - (x - h) * mag * .6; vec3 fr = vec3(0.);
+  float lod = log2(max(1., blurPx * scale * .45));
+  for (int i = 0; i < 12; i++) { float t = float(i) * 2.39996, r = sqrt((float(i) + .5) / 12.) * blurPx; fr += textureLod(tex, uv(f + vec2(cos(t), sin(t)) * r), lod).rgb; }
+  fr = sat(fr / 12., 1.38);
+  float clr = .08 + .80 * sstep(.18, .72, bt);
+  vec3 c = mix(fr, sharp, clr);
+  float lip = sstep(.68, .98, bt), veil = mix(coreA, rimA, lip);
+  c = mix(c, tint, veil);
+  if (bt > .32) {
+    vec2 L = vec2(-.52, -.85); float ndl = -dot(n, L);
+    float s1 = pow(max(0., ndl), 3.6) * pow(bt, 2.6) * (dark > .5 ? .56 : .44);
+    float s2 = pow(max(0., -ndl), 4.4) * pow(bt, 3.) * .18, fres = pow(bt, 4.) * (dark > .5 ? .2 : .12);
+    c += s1 + s2 + fres;
+  }
+  o = vec4(clamp(c, 0., 1.), clamp(.5 - sdf, 0., 1.));
+}`;
+let lqGL = null;
+function lqInit() {
+  const cv = $("lqCanvas"), gl = cv.getContext("webgl2", { premultipliedAlpha: false, antialias: false });
+  if (!gl) return null;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, LQ_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, LQ_FS)); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const U = {}; ["srcSize", "origin", "isl", "scale", "R", "bezel", "maxDisp", "blurPx", "coreA", "rimA", "dark", "dpr", "tint"].forEach(k => U[k] = gl.getUniformLocation(pr, k));
+  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); lqGL = null; });
+  return { gl, cv, U, srcKey: "", drawKey: "" };
+}
+function renderLiquidGL() {
+  const src = APP ? (BD.on && bdCanvas.width ? bdCanvas : null) : $("wall");
+  if (!src || !src.width) return;
+  if (!lqGL && !(lqGL = lqInit())) return;
+  const { gl, cv, U } = lqGL, dpr = window.devicePixelRatio || 1;
+  const W = island.offsetWidth, H = island.offsetHeight;
+  if (W < 4 || H < 4) return;
+  const ir = island.getBoundingClientRect(), dr = desk.getBoundingClientRect();
+  const ox = APP ? ir.left - BD.rect[0] : ir.left - dr.left, oy = APP ? ir.top - BD.rect[1] : ir.top - dr.top;
+  const scale = src.width / (APP ? (BD.rect[2] - BD.rect[0] || 1) : (desk.clientWidth || 1));
+  // 後面的畫面變了才重新上傳（網頁：換桌布；電腦版：新的一張截圖）
+  const sk = APP ? "bd" + BD.v : wallId + "|" + src.width + "x" + src.height + "|" + (drawWall.v || 0);
+  if (sk !== lqGL.srcKey) {
+    lqGL.srcKey = sk;
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  const rad = Math.min(parseFloat(getComputedStyle(island).borderTopLeftRadius) || 0, W / 2, H / 2);
+  const tint = auto.tint || (auto.darkText ? [252, 253, 255] : [14, 17, 24]), coreA = auto.tintA ?? .18;
+  const dk = [sk, ox.toFixed(1), oy.toFixed(1), W, H, rad.toFixed(1), tint.join(), coreA.toFixed(2), S.blur, dpr].join("|");
+  if (dk === lqGL.drawKey) return;
+  lqGL.drawKey = dk;
+  const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  gl.viewport(0, 0, cw, ch);
+  const big = H > 80;
+  gl.uniform2f(U.srcSize, src.width, src.height); gl.uniform2f(U.origin, ox, oy); gl.uniform2f(U.isl, W, H);
+  gl.uniform1f(U.scale, scale); gl.uniform1f(U.R, rad); gl.uniform1f(U.dpr, dpr);
+  gl.uniform1f(U.bezel, big ? Math.min(23, Math.min(W, H) / 2 * .68) : Math.min(11.5, Math.min(W, H) / 2 * .6));
+  gl.uniform1f(U.maxDisp, big ? 22 : 15.5);
+  gl.uniform1f(U.blurPx, Math.max(5, (S.blur || 16) * .68));
+  gl.uniform1f(U.coreA, coreA); gl.uniform1f(U.rimA, Math.max(coreA * .62, Math.min(coreA, .18)));
+  gl.uniform1f(U.dark, auto.darkText ? 1 : 0);
+  gl.uniform3f(U.tint, tint[0] / 255, tint[1] / 255, tint[2] / 255);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
