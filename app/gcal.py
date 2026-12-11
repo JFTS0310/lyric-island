@@ -19,7 +19,8 @@ import recurring_ical_events
 
 log = logging.getLogger("gcal")
 
-DAYS = 14          # 往後看幾天，全部列出來
+DAYS = 42          # 往後看幾天，全部列出來（一週課表可以看到第 6 週）
+BACK = 7           # 往前也讀幾天（課表看上一週）
 FAR = 125          # 再往後到第幾天只列單次活動（口試、放榜這種），每週重複的課不列
 EVERY = 300        # 幾秒重抓一次
 RETRY = 60         # 抓失敗時幾秒後再試
@@ -62,15 +63,16 @@ def _declined(ev, owner):
     return False
 
 
-def parse(text, today, owner="", tz=None, days=DAYS, far=FAR):
+def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
     """把一份 .ics 展開成 today 起 days 天內的行程（重複的活動、跨日的活動都拆成一天一筆）；
     之後到第 far 天只留單次活動，跨日的只列第一天、to 寫到哪一天。"""
     cal = icalendar.Calendar.from_ical(text)
+    since = today - dt.timedelta(days=back)
     last, end_far = today + dt.timedelta(days=days - 1), today + dt.timedelta(days=max(far, days) - 1)
     repeats = {str(ev.get("UID")) for ev in cal.walk("VEVENT") if ev.get("RRULE") or ev.get("RDATE") or ev.get("RECURRENCE-ID")}
     out = []
     # 前後多抓一天：活動的時區跟這台電腦不同時，換算後可能落在隔壁那天
-    for ev in recurring_ical_events.of(cal).between(today - dt.timedelta(days=1), end_far + dt.timedelta(days=2)):
+    for ev in recurring_ical_events.of(cal).between(since - dt.timedelta(days=1), end_far + dt.timedelta(days=2)):
         if str(ev.get("STATUS", "")).upper() == "CANCELLED" or _declined(ev, owner):
             continue
         start, end = ev.start, ev.end
@@ -84,14 +86,14 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR):
         key = hashlib.sha1(f'{owner}|{ev.get("UID")}|{start.isoformat()}'.encode()).hexdigest()[:12]
         # k：同一個活動（改時間也一樣）用同一個，提早提醒的設定記在這上面
         k = "g" + hashlib.sha1(f'{owner}|{ev.get("UID")}'.encode()).hexdigest()[:12]
-        base = {"id": "g" + key, "k": k, "d0": d0.isoformat(), "title": " ".join(str(ev.get("SUMMARY") or "").split())[:80],
+        base = {"id": "g" + key, "k": k, "d0": d0.isoformat(), "r": str(ev.get("UID")) in repeats, "title": " ".join(str(ev.get("SUMMARY") or "").split())[:80],
                 "note": " ".join(str(ev.get("LOCATION") or "").split())[:80]}
         if d0 > last:
             if d0 <= end_far and str(ev.get("UID")) not in repeats:
                 out.append({**base, "date": d0.isoformat(), "time": start.strftime("%H:%M") if timed else "",
                             "end": "", "to": d1.isoformat() if d1 > d0 else ""})
             continue
-        day = max(d0, today)
+        day = max(d0, since)
         while day <= min(d1, last):
             first = timed and day == d0
             out.append({**base, "date": day.isoformat(), "time": start.strftime("%H:%M") if first else "",
@@ -227,7 +229,7 @@ class Calendar:
         if dirty:
             self._save()
         state = error or ("bad" if bad else "ok" if urls else "none")
-        events = sorted(events, key=lambda e: (e["date"], e["time"] or "99:99", e["title"]))[:300]
+        events = sorted(events, key=lambda e: (e["date"], e["time"] or "99:99", e["title"]))[:1500]
         with self._lock:
             s = self._snap
             at = time.strftime("%H:%M") if got else s["at"] if urls else ""
@@ -244,7 +246,7 @@ class Calendar:
         mark = (hash(text), today)
         if self._parsed.get(k, (None,))[0] != mark:
             owner = urllib.parse.unquote(URL_OK.fullmatch(url)[1]).lower()
-            self._parsed[k] = (mark, parse(text, today, owner))
+            self._parsed[k] = (mark, parse(text, today, owner, back=BACK))
         return self._parsed[k][1]
 
     def _save(self):

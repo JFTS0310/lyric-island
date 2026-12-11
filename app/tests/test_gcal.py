@@ -21,8 +21,8 @@ def ics(*events):
     return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\n" + tz + body + "END:VCALENDAR\r\n"
 
 
-def run(*events, today=MON, owner="me@example.com", tz=TPE):
-    return [(e["date"][5:], e["time"], e["end"], e["title"]) for e in gcal.parse(ics(*events), today, owner, tz)]
+def run(*events, today=MON, owner="me@example.com", tz=TPE, days=14):
+    return [(e["date"][5:], e["time"], e["end"], e["title"]) for e in gcal.parse(ics(*events), today, owner, tz, days=days)]
 
 
 class Urls(unittest.TestCase):
@@ -47,7 +47,14 @@ class Parse(unittest.TestCase):
         self.assertEqual(run(base), [("12-14", "09:10", "12:00", "課")])
         text = ics(base).replace("END:VCALENDAR", "BEGIN:VEVENT\r\nUID:0@x\r\nRECURRENCE-ID;TZID=Asia/Taipei:20261214T091000\r\n"
                                  "DTSTART;TZID=Asia/Taipei:20261215T100000\r\nDTEND;TZID=Asia/Taipei:20261215T110000\r\nSUMMARY:補課\r\nEND:VEVENT\r\nEND:VCALENDAR")
-        self.assertEqual([(e["date"], e["title"]) for e in gcal.parse(text, MON, tz=TPE)], [("2026-12-15", "補課")])
+        self.assertEqual([(e["date"], e["title"]) for e in gcal.parse(text, MON, tz=TPE, days=14)], [("2026-12-15", "補課")])
+
+    def test_week_back_and_six_weeks_ahead(self):
+        base = ["DTSTART;TZID=Asia/Taipei:20260907T091000", "DTEND;TZID=Asia/Taipei:20260907T120000", "RRULE:FREQ=WEEKLY;BYDAY=MO", "SUMMARY:課"]
+        r = gcal.parse(ics(base), MON, tz=TPE, back=7)
+        self.assertEqual([e["date"] for e in r], ["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18"])
+        self.assertTrue(all(e["r"] for e in r))
+        self.assertFalse(gcal.parse(ics(["DTSTART:20261215T010000Z", "SUMMARY:A"]), MON, tz=TPE)[0]["r"])
 
     def test_all_day_range_started_earlier(self):
         self.assertEqual(run(["DTSTART;VALUE=DATE:20261212", "DTEND;VALUE=DATE:20261216", "SUMMARY:展"]),
@@ -120,7 +127,7 @@ class Far(unittest.TestCase):
                    ["DTSTART;TZID=Asia/Taipei:20261214T090000", "DTEND;TZID=Asia/Taipei:20261214T100000", "RRULE:FREQ=WEEKLY", "SUMMARY:每週"],
                    ["DTSTART;VALUE=DATE:20270303", "DTEND;VALUE=DATE:20270310", "SUMMARY:一週"],
                    ["DTSTART;VALUE=DATE:20271201", "DTEND;VALUE=DATE:20271202", "SUMMARY:太遠"])
-        r = [(e["date"], e["time"], e.get("to"), e["title"]) for e in gcal.parse(text, MON, tz=TPE)]
+        r = [(e["date"], e["time"], e.get("to"), e["title"]) for e in gcal.parse(text, MON, tz=TPE, days=14)]
         self.assertEqual(r, [("2026-12-14", "09:00", None, "每週"), ("2026-12-21", "09:00", None, "每週"),
                              ("2027-01-15", "09:00", "", "單次"), ("2027-03-03", "", "2027-03-09", "一週")])
 
