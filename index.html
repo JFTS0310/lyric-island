@@ -936,9 +936,9 @@
     background-image: linear-gradient(
       90deg,
       var(--hi) 0%,
-      var(--hi) calc(var(--sp, 45%) - 1%),
-      color-mix(in srgb, var(--hi) 55%, transparent) calc(var(--sp, 45%) + 4%),
-      color-mix(in srgb, var(--hi) 32%, transparent) calc(var(--sp, 45%) + 12%),
+      var(--hi) calc(var(--sp, 45%) - 2px),
+      color-mix(in srgb, var(--hi) 55%, transparent) calc(var(--sp, 45%) + .35em),
+      color-mix(in srgb, var(--hi) 32%, transparent) calc(var(--sp, 45%) + 1.1em),
       color-mix(in srgb, var(--hi) 32%, transparent) 100%
     );
     -webkit-background-clip: text;
@@ -2653,12 +2653,14 @@ function tick(now) {
     const st = k ? ct[k - 1] : ct[0], nx = k < ct.length ? ct[k] : st + .4, frac = k ? Math.min(1, (tt - st) / Math.max(.05, nx - st)) : 0;
     const el = island.querySelector(".compact .line.cur") || island.querySelector(".compact .rl.cur");
     const chs = el && el._chs;
-    let pct = (Math.max(0, k - 1) + frac) / ct.length * 100;
-    if (chs && chs.length === ct.length && chs[0].offsetParent) {
-      const x0 = chs[0].offsetLeft, last = chs[chs.length - 1], W = last.offsetLeft + last.offsetWidth - x0;
-      if (W > 0) pct = k ? (chs[k - 1].offsetLeft - x0 + chs[k - 1].offsetWidth * frac) / W * 100 : 0;
+    let sp = ((Math.max(0, k - 1) + frac) / ct.length * 100).toFixed(1) + "%";
+    // 用像素對到那個字的位置：換句時島會彈動，這一行的框寬度跟著變，用百分比光會被拉快拉慢（第一個字最明顯）
+    const box = el && (el.classList.contains("rl") ? el.querySelector(".rin") : el);
+    if (box && chs && chs.length === ct.length && chs[0].offsetParent) {
+      const base = chs[0].offsetParent === box ? 0 : box.offsetLeft;
+      sp = (k ? chs[k - 1].offsetLeft - base + chs[k - 1].offsetWidth * frac : chs[0].offsetLeft - base).toFixed(1) + "px";
     }
-    island.style.setProperty("--sp", pct.toFixed(1) + "%");
+    island.style.setProperty("--sp", sp);
   }
   document.querySelectorAll(".line.cur").forEach(line => {
     if (!line._t0) return;
