@@ -393,7 +393,31 @@
   .sc.sp { display: inline-block; white-space: pre; inline-size: .45em; }
   .scol.in .sc { animation: scIn .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
   @keyframes scIn { from { opacity: 0; filter: blur(4px); translate: 0 -.35em; } }
+  /* 跳字歸位：下一句先淡淡地排在那裡，輪到它時由淡變深，同時整句的字一起往外跳、再落回原位（使用者 12-11：要同時跳，不要逐字），唱的時候微微晃；唱完一起往下掉。
+     --hx、--hy、--hr 是每個字跳多遠、轉多少（sideHopSet 給），--sgn：--hx 正的在兩邊都是往螢幕中間 */
+  .sb-l { --sgn: 1; } .sb-r { --sgn: -1; }
+  .scol.hop .sc:not(.sp) { animation: sdHop var(--hd, .75s) cubic-bezier(.3, 1.35, .5, 1) both, sdBoil .5s steps(1) infinite; animation-delay: var(--hl, 0s), calc(var(--hl, 0s) + var(--hd, .75s)); }
+  .scol.hop { transition: opacity .6s ease-out; }
+  .scol.tog.in .sc { animation-delay: 0s; }
+  .scol.hop.new .sc:not(.sp) { animation-name: sdHopNew, sdBoil; }
+  @keyframes sdHop {
+    0%, 100% { transform: translateX(var(--dx, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); }
+    28% { transform: translate(calc(var(--dx, 0em) + var(--hx, 0em) * var(--sgn, 1)), var(--hy, 0em)) rotate(var(--hr, 0deg)) scale(calc(var(--k, 1) * var(--hk, 1.1))); }
+  }
+  @keyframes sdHopNew {
+    0% { opacity: 0; transform: translate(calc(var(--dx, 0em) + var(--hx, 0em) * var(--sgn, 1)), var(--hy, 0em)) rotate(var(--hr, 0deg)) scale(.3); }
+    34% { opacity: 1; transform: translate(calc(var(--dx, 0em) + var(--hx, 0em) * var(--sgn, 1)), var(--hy, 0em)) rotate(var(--hr, 0deg)) scale(calc(var(--k, 1) * var(--hk, 1.1))); }
+    100% { transform: translateX(var(--dx, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); }
+  }
+  @keyframes sdBoil {
+    0% { transform: translateX(var(--dx, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); }
+    33% { transform: translate(calc(var(--dx, 0em) + .02em), .015em) rotate(calc(var(--r, 0deg) + var(--w, 0deg))) scale(var(--k, 1)); }
+    66% { transform: translate(calc(var(--dx, 0em) - .02em), -.015em) rotate(calc(var(--r, 0deg) - var(--w, 0deg))) scale(var(--k, 1)); }
+  }
+  .scol.drop .sc:not(.sp) { animation: sdDrop .5s ease-in both; }
+  @keyframes sdDrop { to { transform: translate(var(--dx, 0), 1.1em) rotate(var(--hr, 0deg)) scale(var(--k, 1)); opacity: 0; } }
   .scol.out { animation: scOut .55s ease-in both; }
+  .scol.out.drop { animation: none; }
   .sb-l .scol.out { --outX: -14px; } .sb-r .scol.out { --outX: 14px; }
   @keyframes scOut { to { opacity: 0; filter: blur(6px); translate: var(--outX) 0; } }
   /* 讓開：變透明（.18 秒變 12%）或整欄滑到螢幕外（.28 秒）；回來都等 .4 秒再慢慢回來 */
@@ -505,6 +529,7 @@
   @media (prefers-reduced-motion: reduce) {
     .island, .line, .ch, .layer, .expanded > * { animation: none !important; transition: none !important; }
     .line.leave { display: none; }
+    .scol, .scol .sc { animation: none !important; } .scol.out { display: none; }
   }
 
   /* ---------- 設定面板 ---------- */
@@ -547,7 +572,7 @@
   .setnav button:hover { background: rgba(0,0,0,.06); }
   .setnav button[aria-current="true"] { background: var(--ink); color: #fff; }
   /* 設定視窗：現在的樣式用不到的選項直接收起來，不留一排灰的 */
-  html.appset .row.off, html.appset .check.off { display: none; }
+  html.appset .row.off, html.appset .check.off, .row[data-for="side"].off { display: none; }
   [hidden] { display: none !important; }   /* .row、.check 的 display 會蓋過 hidden，藏起來的設定還看得到 */
   .tune { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   #presetsBeat { grid-template-columns: repeat(4, 1fr); }
@@ -1224,7 +1249,14 @@
           <option value="400">一般</option><option value="500">中等</option>
           <option value="700">粗</option><option value="900">特粗</option>
         </select><span></span></div>
-      <div class="row"><label for="size">字級</label><input type="range" id="size" min="12" max="28" step="1"><output for="size"></output></div>
+      <div class="row" data-for="side" id="sideSizeRow"><label for="sideSize">兩側字級</label><input type="range" id="sideSize" min="60" max="200" step="5"><output for="sideSize"></output></div>
+      <div class="row" data-for="side"><label for="sideEdge">離螢幕邊緣</label><input type="range" id="sideEdge" min="0" max="35" step="0.5"><output for="sideEdge"></output></div>
+      <div class="row" data-for="side"><label for="sideTop">上下位置</label><input type="range" id="sideTop" min="2" max="60" step="1"><output for="sideTop"></output></div>
+      <div class="row" data-for="side"><label for="sideFx">出現方式</label>
+        <select id="sideFx"><option value="hop">跳字歸位</option><option value="fade">淡入</option></select><span></span></div>
+      <div class="row" data-for="side"><label for="sideAvoid">滑鼠靠近時</label>
+        <select id="sideAvoid"><option value="fade">變透明</option><option value="slide">滑到螢幕外</option></select><span></span></div>
+      <div class="row" data-for="notSide"><label for="size">字級</label><input type="range" id="size" min="12" max="28" step="1"><output for="size"></output></div>
       <div class="row"><label for="anim">換句動畫</label>
         <select id="anim">
           <option value="slide">往上滑</option>
@@ -1260,9 +1292,6 @@
       <button class="sound-btn" id="tryOpen" type="button">試一次展開</button>
       <div class="row" data-for="scatter"><label for="jump">跳出距離</label><input type="range" id="jump" min="0" max="100"><output for="jump"></output></div>
       <div class="row" data-for="tilt"><label for="tilt">歪斜程度</label><input type="range" id="tilt" min="0" max="100"><output for="tilt"></output></div>
-      <div class="row" data-for="side"><label for="sideAvoid">滑鼠靠近時</label>
-        <select id="sideAvoid"><option value="fade">變透明</option><option value="slide">滑到螢幕外</option></select><span></span></div>
-      <div class="row" data-for="side"><label for="sideSize">兩側字級</label><input type="range" id="sideSize" min="70" max="140" step="5"><output for="sideSize"></output></div>
       <div class="row" data-for="type"><label for="typeSpeed">打字速度</label><input type="range" id="typeSpeed" min="8" max="40" step="1"><output for="typeSpeed"></output></div>
     </div>
 
@@ -1447,7 +1476,8 @@ const EN = {
   "在 Spotify 繼續播放": "Resume on Spotify", "繼續播放「{t}」": "Resume “{t}”",
   "{n} 分鐘後": "In {n} min", "{t}（剛剛）": "{t} (just now)", "這是行程提醒的樣子": "This is what a reminder looks like",
   "連結裡的行程讀不出來": "Couldn't read the plans in that link", "換成新的 {n} 筆": "Replaced with {n} plans", "加入了 {n} 筆": "Added {n} plans", "這些行程已經在裡面了": "These plans are already in your list", "，{n} 筆日期看不懂，放在今天": "; {n} had an unreadable date and went to today",
-  "螢幕兩側": "Screen sides", "歌詞直排在螢幕左右兩邊輪流出現，字有點錯落；島上只放歌名和控制。": "Lyrics run vertically down the left and right of the screen, taking turns. The island keeps the title and controls.",
+  "螢幕兩側": "Screen sides", "歌詞直排在螢幕左右兩邊輪流出現，唱到時字跳出來再落回原位；島上只放歌名和控制。": "Lyrics run vertically down the left and right of the screen, taking turns; letters jump out and settle as each line is sung. The island keeps the title and controls.",
+  "離螢幕邊緣": "From the edge", "上下位置": "Height", "出現方式": "Entrance", "淡入": "Fade in",
   "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "歌詞在螢幕兩側": "Lyrics on both sides",
   "下載 Windows 版": "Download for Windows", "跟著 Spotify 電腦版顯示歌詞，不用登入": "Follows the Spotify desktop app. No login needed.",
   "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Color & background", "歌詞": "Lyrics", "位置": "Position", "捷徑、行程": "Shortcuts & schedule",
@@ -1660,7 +1690,7 @@ const ALBUMS = [
 
 const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass", bg: "#000000", alpha: 22, blur: 18, radius: 30,
   jump: 30, tilt: 40, typeSpeed: 15, showNext: false, cover: false, eq: false, stroke: false, glow: false, wordShine: true, expandMode: "stack",
-  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideSize: 100, springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
+  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideSize: 100, sideFx: "hop", sideEdge: 2.5, sideTop: 16, springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
 const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
 const PRESETS = [
   { id: "bgLyricify", group: "bt", name: "Lyricify 舞台", desc: "封面顏色的柔霧底，展開時左邊大封面、右邊多行歌詞。",
@@ -1702,8 +1732,8 @@ const PRESETS = [
     s: { font: "Iansui", weight: 400, size: 19, anim: "scatter", cover: true, eq: true } },
   { id: "collage", special: true, name: "剪報拼貼", desc: "每個字剪自不同字體的黑白灰紙片，一張一張拍上去。",
     s: { font: "Noto Sans TC", weight: 900, size: 16, anim: "collage", radius: 10 } },
-  { id: "side", special: true, name: "螢幕兩側", desc: "歌詞直排在螢幕左右兩邊輪流出現，字有點錯落；島上只放歌名和控制。",
-    s: { font: "LXGW WenKai TC", weight: 700, size: 15, anim: "side", cover: true, eq: true, sideAvoid: "fade", sideSize: 100 } },
+  { id: "side", special: true, name: "螢幕兩側", desc: "歌詞直排在螢幕左右兩邊輪流出現，唱到時字跳出來再落回原位；島上只放歌名和控制。",
+    s: { font: "LXGW WenKai TC", weight: 700, size: 15, anim: "side", cover: true, eq: true, sideAvoid: "fade", sideSize: 100, sideFx: "hop" } },
   { id: "brush", special: true, name: "毛筆書寫", desc: "霞鶩文楷，換句時一個字一個字從左上往右下寫出來，同色系配色。",
     s: { font: "LXGW WenKai TC", weight: 700, size: 18, anim: "brush", colorMode: "analog", radius: 16 } },
 
@@ -2168,7 +2198,7 @@ function apply() {
   document.querySelectorAll("output").forEach(o => {
     const k = o.htmlFor.value, v = S[k];
     if (!(k in S)) return;   // 歌詞時間這類不在樣式裡的自己管
-    o.textContent = (k === "springBounce" || k === "lineBounce") && !v ? T("平滑") : ["alpha", "jump", "tilt", "beatAmt", "springBounce", "sideSize", "lineBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "typeSpeed" ? T("{n} 字/秒", { n: v }) : k === "radius" && v >= 30 ? T("膠囊") : k === "feather" && !v ? T("關") : k === "height" && v <= 36 ? T("自動") : v + "px";
+    o.textContent = (k === "springBounce" || k === "lineBounce") && !v ? T("平滑") : ["alpha", "jump", "tilt", "beatAmt", "springBounce", "sideSize", "sideEdge", "sideTop", "lineBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "typeSpeed" ? T("{n} 字/秒", { n: v }) : k === "radius" && v >= 30 ? T("膠囊") : k === "feather" && !v ? T("關") : k === "height" && v <= 36 ? T("自動") : v + "px";
   });
   if (APP_HOST) setTimeout(syncLocalFonts, 0);
   // 沒作用的設定變灰：上深下玻璃的底色是固定的（底色濃度沒用）；實色沒有模糊；毛筆不會歪；捲動樣式沒有「下一句」、只有捲動樣式能露出前後句。
@@ -2176,8 +2206,9 @@ function apply() {
   const noBd = APPSET && store.get("appGlass", true) === false;
   const fixedBg = ["darkglass", "covergrad", "coverfluid", "coverblur", "obsidian", "grain", "lyricify"].includes(S.material);
   const noBlur = ["solid", "covergrad", "coverfluid", "coverblur", "obsidian", "grain", "lyricify"].includes(S.material);
-  const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter", char: CHAR_MODES.includes(S.anim), type: S.anim === "type", fixed: S.widthMode === "fixed",
-    tint: !fixedBg && !noBd, glassy: !noBlur && !noBd, tilt: ["type", "scatter", "collage"].includes(S.anim), notRoll: !["roll", "side"].includes(S.anim), roll: S.anim === "roll", side: S.anim === "side" };
+  const sideHop = S.anim === "side" && S.sideFx !== "fade";
+  const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter" || sideHop, notSide: S.anim !== "side", char: CHAR_MODES.includes(S.anim), type: S.anim === "type", fixed: S.widthMode === "fixed",
+    tint: !fixedBg && !noBd, glassy: !noBlur && !noBd, tilt: ["type", "scatter", "collage"].includes(S.anim) || sideHop, notRoll: !["roll", "side"].includes(S.anim), roll: S.anim === "roll", side: S.anim === "side" };
   if ($("glassOff")) $("glassOff").hidden = !noBd;
   document.querySelectorAll(".row[data-for], .check[data-for]").forEach(r => {
     const ok = on[r.dataset.for];
@@ -2621,15 +2652,18 @@ function songNeeds2(maxW) {
 
 // ---------- 歌詞在螢幕兩側 ----------
 // 位置和字級照螢幕高度算；網頁的預覽把假桌面當成縮小的 1920×1080 螢幕，所有尺寸乘同一個比例
+const sideBand = H => { const t = H * (S.sideTop ?? 16) / 100; return [t, Math.min(t + H * .68, H * .96)]; };
 function sideGeom() {
   const H = desk.clientHeight, W = desk.clientWidth, s = APP ? 1 : H / 1080;
   const fs = (APP ? Math.min(44, Math.max(22, H * .032)) : 34.56 * s) * (S.sideSize || 100) / 100;
   const ds = desk.style;
   ds.setProperty("--sdFs", fs.toFixed(1) + "px");
-  ds.setProperty("--sdIn", Math.max(24 * s, W * .025).toFixed(1) + "px");
-  ds.setProperty("--sdTop", (H * .16).toFixed(1) + "px");
-  ds.setProperty("--sdH", (H * .68).toFixed(1) + "px");
-  ds.setProperty("--sdW", (fs * 1.6 * 2).toFixed(1) + "px");
+  // 位置可以調：離左右邊緣多遠（螢幕寬的 %）、從多高開始排（螢幕高的 %）；往下調時可用的高度跟著變短，下面至少留 4%
+  ds.setProperty("--sdIn", Math.max(4 * s, W * (S.sideEdge ?? 2.5) / 100).toFixed(1) + "px");
+  const [t0, t1] = sideBand(H);
+  ds.setProperty("--sdTop", t0.toFixed(1) + "px");
+  ds.setProperty("--sdH", (t1 - t0).toFixed(1) + "px");
+  ds.setProperty("--sdW", (fs * 1.6 * 3).toFixed(1) + "px");
   sideClear();
   requestAnimationFrame(() => sideTone());
 }
@@ -2643,7 +2677,9 @@ function sideClear() {
   const op = island.classList.contains("open") ? anchorRect(n(island, "--openW", 400), n(island, "--openH", 142)) : null;
   let moved = false;
   [["sideL", inn, inn + sw], ["sideR", W - inn - sw, W - inn]].forEach(([id, x0, x1]) => {
-    const b = $(id), t0 = H * .16, t1 = H * .84, hit = r[0] < x1 + 10 && r[2] > x0 - 10 && r[1] < t1 && r[3] > t0;
+    const b = $(id), [t0, t1] = sideBand(H);
+    // 避開之後剩不到螢幕的兩成就不避了，字會擠不下
+    const hit = r[0] < x1 + 10 && r[2] > x0 - 10 && r[1] < t1 && r[3] > t0 && Math.max(r[1] - 24 - t0, t1 - r[3] - 24) > H * .2;
     let top = t0, h = t1 - t0;
     if (hit) { const up = r[1] - 24 - t0, dn = t1 - r[3] - 24; if (up > dn) h = up; else { top = r[3] + 24; h = dn; } }
     const k = hit ? Math.round(top) + "|" + Math.round(h) : "";
@@ -2658,6 +2694,8 @@ function sideClear() {
 // 一句排成一欄：中日文一個字一格、英文一個字（word）一格；每格沿著很緩的波浪左右偏一點，再加一點亂數的偏移、角度、大小、間距
 function sideCol(text, idx) {
   const d = document.createElement("div"), r = rng(idx * 613 + 7), sp = a => (r() - .5) * 2 * a, ph = r() * 6;
+  // 跳字歸位用另一組亂數，字平常的位置才不會因為選了跳字而改變。歪多少照「歪斜程度」；跳去哪裡在 sideHopSet
+  const r2 = rng(idx * 419 + 31), hop = S.sideFx !== "fade", K = hop ? S.tilt / 40 : 1;
   d.className = "scol"; setLang(d, text);
   let wd = null, n = 0;
   for (const c of [...text]) {
@@ -2668,19 +2706,44 @@ function sideCol(text, idx) {
     if (c !== " ") {
       const k = n++;
       // 波浪：每 11 個字左右擺一次，振幅 .24em；再加 ±.07em 的亂數偏移、±6° 的角度、88%～114% 的大小、0～.28em 的間距
-      e.style.cssText = `--i:${k};--dx:${(Math.sin(k * .58 + ph) * .24 + sp(.07)).toFixed(3)}em;--r:${sp(6).toFixed(1)}deg;--k:${(1.01 + sp(.13)).toFixed(3)};--gp:${(r() * .28).toFixed(3)}em`;
+      e.style.cssText = `--i:${k};--dx:${(Math.sin(k * .58 + ph) * .24 + sp(.07)).toFixed(3)}em;--r:${(sp(6) * K).toFixed(1)}deg;--k:${(1.01 + sp(.13)).toFixed(3)};--gp:${(r() * .28).toFixed(3)}em`;
+      // 跳字歸位停下來時跟島上那個一樣亂歪，不排成波浪
+      if (hop) {
+        const q = a => (r2() - .5) * 2 * a;
+        e.style.setProperty("--dx", q(.26 * Math.max(.4, K)).toFixed(3) + "em"); e.style.setProperty("--r", q(10 * K).toFixed(1) + "deg");
+        e.style.setProperty("--k", (1.01 + q(.17)).toFixed(3)); e.style.setProperty("--gp", (r2() * .32).toFixed(3) + "em");
+      }
+      if (hop) e.style.setProperty("--w", ((r2() - .5) * 4 * K).toFixed(1) + "deg");
     }
     wd = latin ? e : null;
     d.appendChild(e);
   }
+  if (hop) d.classList.add("tog");   // 整句一起出現、一起跳
   return d;
 }
-// 最多兩欄（第二欄往螢幕中間）：放不下就整句縮小（每次 9 折，最小 72%），還放不下就從尾巴拿掉字、最後一格換成「…」
+// 輪到這一句時決定每個字怎麼跳，跟島上的「跳字歸位」同一種感覺：位置、角度、大小、快慢全部各自亂數，
+// 不平均分配、不排隊形（使用者 12-11：分配過的看起來還是太規則）。整句一起跳，只是每個字差零點幾秒，不逐字。
+// 每次重新給，同一句副歌再出現也不會一樣
+function sideHopSet(c, box) {
+  const R = Math.random, J = S.jump / 100, fs = parseFloat(getComputedStyle(c).fontSize) || 30;
+  const out = (parseFloat(desk.style.getPropertyValue("--sdIn")) || 24) / fs * .85;   // 往螢幕外那一邊最多跳到螢幕邊
+  c.querySelectorAll(".sc:not(.sp)").forEach(e => {
+    const x = (R() - .5) * 10 * J, st = e.style;   // 正的是往螢幕中間
+    st.setProperty("--hx", (x < -out ? -out * R() : x).toFixed(2) + "em");
+    st.setProperty("--hy", ((R() - .5) * 7 * J).toFixed(2) + "em");
+    st.setProperty("--hr", ((R() - .5) * 150 * J).toFixed(0) + "deg");
+    st.setProperty("--hk", (.85 + R() * .55).toFixed(2));
+    st.setProperty("--hd", (.6 + R() * .4).toFixed(2) + "s");
+    st.setProperty("--hl", (R() * .14).toFixed(2) + "s");
+  });
+}
+// 最多三欄（往螢幕中間排）：調大字級時長句是多一欄，不是又縮回去。三欄還放不下才整句縮小（每次 9 折），還放不下就從尾巴拿掉字、最後一格換成「…」
 function sideFit(d) {
-  const fs = parseFloat(desk.style.getPropertyValue("--sdFs")) || 30, maxW = fs * 1.6 * 2;   // 一欄實際約 1.55em 寬（字是 inline-block）
-  for (let f = 1; d.offsetWidth > maxW && f > .72; ) { f = Math.max(.72, f * .9); d.style.fontSize = fs * f + "px"; }
+  const fs = parseFloat(desk.style.getPropertyValue("--sdFs")) || 30, maxW = fs * 1.6 * 3;   // 一欄實際約 1.55em 寬（字是 inline-block）
+  const min = Math.min(1, 16 / fs);   // 長句寧可縮小（最小 16px）也不要少字
+  for (let f = 1; d.offsetWidth > maxW && f > min; ) { f = Math.max(min, f * .9); d.style.fontSize = fs * f + "px"; }
   const cells = [...d.querySelectorAll(".sc:not(.sp)")];
-  while (d.offsetWidth > maxW * (parseFloat(d.style.fontSize || fs) / fs) && cells.length > 2) { cells.pop().remove(); cells[cells.length - 1].textContent = "…"; }
+  while (d.offsetWidth > maxW + 1 && cells.length > 2) { cells.pop().remove(); cells[cells.length - 1].textContent = "…"; }
 }
 const sideOf = k => (k % 2 ? $("sideR") : $("sideL"));
 // 每一邊看自己後面亮不亮：平均亮度 > .5 換黑字白暈，< .4 換回白字黑暈，中間維持原狀（才不會一直換）。
@@ -2701,7 +2764,11 @@ function sideTone(lums) {
     if (L > .5) b.classList.add("ink-dark"); else if (L < .4) b.classList.remove("ink-dark");
   });
 }
-function sideLeave(c) { c.classList.remove("cur", "nxt", "in"); c.classList.add("out"); setTimeout(() => c.remove(), 650); }
+function sideLeave(c) {
+  const drop = S.sideFx !== "fade" && c.classList.contains("cur");   // 唱完的那句掉下去；還沒唱就被換掉的照樣淡出
+  c.classList.remove("cur", "nxt", "in", "hop", "new"); c.classList.add("out"); c.classList.toggle("drop", drop);
+  setTimeout(() => c.remove(), 650);
+}
 function sidePut(box, k, animate) {
   const c = sideCol(LRC[k][1], k);
   c.dataset.k = k; c.dataset.t = LRC[k][1]; if (animate) c.classList.add("in");
@@ -2715,8 +2782,10 @@ function showSide(i, animate) {
   if (!animate) { $("sideL").replaceChildren(); $("sideR").replaceChildren(); }
   let cc = [...cs.querySelectorAll(`.scol.nxt[data-k="${i}"]`)].find(c => c.dataset.t === LRC[i][1]);
   cs.querySelectorAll(".scol:not(.out)").forEach(c => { if (c !== cc) sideLeave(c); });
+  const fresh = !cc;
   if (!cc) cc = sidePut(cs, i, animate);
   cc.classList.remove("nxt"); cc.classList.add("cur");
+  if (animate && S.sideFx !== "fade") { cc.classList.remove("in"); sideHopSet(cc, cs); cc.classList.add("hop"); cc.classList.toggle("new", fresh); }
   if (os !== cs) os.querySelectorAll(".scol:not(.out)").forEach(sideLeave);
   if (i + 1 < LRC.length && os !== cs) sidePut(os, i + 1, animate).classList.add("nxt");
 }
@@ -2738,24 +2807,26 @@ function fitSide() {
   island.style.width = (open ? ow : w) + "px"; island.style.height = (open ? oh : h) + "px";
   sideClear();
 }
+// 兩側歌詞周圍多留多少（px）：跳字歸位時字會跳到欄外
+const sidePad = () => S.sideFx === "fade" ? 24 : Math.max(24, (parseFloat(desk.style.getPropertyValue("--sdFs")) || 30) * (5.6 * S.jump / 100 + 1.1));
 // 那一邊的字現在佔哪一塊。用排版的位置算，不受讓開時滑出去、進退場動畫的 transform 影響
 function sideRect(b) {
+  const d = desk.getBoundingClientRect(), x0 = d.left + b.offsetLeft, y0 = d.top + b.offsetTop;
   let r = null;
-  const o = b.getBoundingClientRect();
-  if (!b.classList.contains("avoid")) b._box = [o.left, o.top];
   b.querySelectorAll(".scol").forEach(c => {
-    const x = (b._box ? b._box[0] : o.left) + c.offsetLeft, y = (b._box ? b._box[1] : o.top) + c.offsetTop, q = [x, y, x + c.offsetWidth, y + c.offsetHeight];
+    const x = x0 + c.offsetLeft, y = y0 + c.offsetTop, q = [x, y, x + c.offsetWidth, y + c.offsetHeight];
     r = r ? union(r, q) : q;
   });
   return r;
 }
-// 滑鼠靠近（離那一欄 48px 內）就讓開，離開 72px 外才回來；網頁用 pointermove，電腦版由程式定時給游標位置
+// 滑鼠靠近（離那一欄約 48px 內，字跳得越遠越早）就讓開，再離開一點才回來；網頁用 pointermove，電腦版由程式定時給游標位置
 function sideAvoid(x, y) {
   ["sideL", "sideR"].forEach(id => {
     const b = $(id), q = sideRect(b), on = b.classList.contains("avoid");
     if (!q) { b.classList.remove("avoid"); return; }
     const dd = Math.hypot(Math.max(q[0] - x, 0, x - q[2]), Math.max(q[1] - y, 0, y - q[3]));
-    if (on ? dd > 72 : dd < 48) { b.classList.toggle("avoid", !on); b._av = performance.now(); if (APP) appKick(500); }
+    const near = sidePad() + 24;
+    if (on ? dd > near + 24 : dd < near) { b.classList.toggle("avoid", !on); b._av = performance.now(); if (APP) appKick(500); }
   });
 }
 desk.addEventListener("pointermove", e => { if (S.anim === "side") sideAvoid(e.clientX, e.clientY); });
@@ -3304,13 +3375,13 @@ function usePreset(id) {
 
 ["font", "weight", "size", "anim", "jump", "tilt", "colorMode", "hi", "fg", "material", "bg", "alpha", "blur", "radius",
  "typeSpeed", "showNext", "cover", "eq", "stroke", "glow", "wordShine", "expandMode",
- "feather", "hollow", "fxParticles", "widthMode", "width", "height", "peek", "sideAvoid", "sideSize", "springBounce", "lineBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
+ "feather", "hollow", "fxParticles", "widthMode", "width", "height", "peek", "sideAvoid", "sideSize", "sideFx", "sideEdge", "sideTop", "springBounce", "lineBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
   const el = $(k);
   el.addEventListener("input", () => {
     S[k] = el.type === "checkbox" ? el.checked : (el.type === "range" || k === "weight") ? Number(el.value) : el.value;
     apply();
     store.set("myStyle", S); renderMine(); markPreset();
-    if (["anim", "jump", "tilt", "peek", "sideSize", "expandMode"].includes(k)) showLine(cur);
+    if (["anim", "jump", "tilt", "peek", "sideSize", "sideFx", "sideTop", "expandMode"].includes(k)) showLine(cur);
   });
 });
 
@@ -4802,7 +4873,8 @@ function appRegion() {
   if (S.anim === "side" && shapes.length && !idle) ["sideL", "sideR"].forEach(id => {
     const b = $(id), q = sideRect(b);
     if (!q || (b.classList.contains("avoid") && now2 - (b._av || 0) > 260)) return;
-    rects.push([f(Math.max(0, q[0] - 24)), f(Math.max(0, q[1] - 24)), c(q[2] + 24), c(q[3] + 24)]);
+    const pd = sidePad();
+    rects.push([f(Math.max(0, q[0] - pd)), f(Math.max(0, q[1] - pd)), c(q[2] + pd), c(q[3] + pd)]);
   });
   // 拖曳中島移得很快，整個視窗都先留著（滑鼠本來就按著島），放開再縮回來
   const moving = APP_FULL && !!(drag && drag.moved);
