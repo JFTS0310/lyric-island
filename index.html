@@ -385,7 +385,6 @@
   .scol { position: absolute; top: 0; max-height: var(--sdH); white-space: normal; transition: opacity .5s ease; }
   .sb-l .scol { left: 0; writing-mode: vertical-lr; }
   .sb-r .scol { right: 0; writing-mode: vertical-rl; }
-  .scol.nxt { opacity: .55; }
   /* 欄後面是亮的：黑字白暈（每一邊自己判斷） */
   .sidebox.ink-dark { color: #111;
     text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 3px rgba(255,255,255,.7), 0 0 10px rgba(255,255,255,.5), 0 0 22px rgba(255,255,255,.3); }
@@ -393,21 +392,15 @@
   .sc.sp { display: inline-block; white-space: pre; inline-size: .45em; }
   .scol.in .sc { animation: scIn .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
   @keyframes scIn { from { opacity: 0; filter: blur(4px); translate: 0 -.35em; } }
-  /* 跳字歸位：下一句先淡淡地排在那裡，輪到它時由淡變深，同時整句的字一起往外跳、再落回原位（使用者 12-11：要同時跳，不要逐字），唱的時候微微晃；唱完一起往下掉。
-     --hx、--hy、--hr 是每個字跳多遠、轉多少（sideHopSet 給），--sgn：--hx 正的在兩邊都是往螢幕中間 */
+  /* 跳字歸位：輪到它時整句的字一起從亂數的位置冒出來（由淡變深、由小變大），再落回原位，唱的時候微微晃；唱完一起往下掉。
+     --hx、--hy、--hr、--hk 是每個字跳到哪、轉多少、多大（sideHopSet 給），--sgn：--hx 正的在兩邊都是往螢幕中間 */
   .sb-l { --sgn: 1; } .sb-r { --sgn: -1; }
-  .scol.hop .sc:not(.sp) { animation: sdHop var(--hd, .75s) cubic-bezier(.3, 1.35, .5, 1) both, sdBoil .5s steps(1) infinite; animation-delay: var(--hl, 0s), calc(var(--hl, 0s) + var(--hd, .75s)); }
-  .scol.hop { transition: opacity .6s ease-out; }
-  .scol.tog.in .sc { animation-delay: 0s; }
-  .scol.hop.new .sc:not(.sp) { animation-name: sdHopNew, sdBoil; }
+  .scol.hop .sc:not(.sp) { animation: sdHop var(--hd, 1s) cubic-bezier(.3, 1.3, .5, 1) both, sdBoil .5s steps(1) infinite; animation-delay: var(--hl, 0s), calc(var(--hl, 0s) + var(--hd, 1s)); }
   @keyframes sdHop {
-    0%, 100% { transform: translateX(var(--dx, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); }
-    28% { transform: translate(calc(var(--dx, 0em) + var(--hx, 0em) * var(--sgn, 1)), var(--hy, 0em)) rotate(var(--hr, 0deg)) scale(calc(var(--k, 1) * var(--hk, 1.1))); }
-  }
-  @keyframes sdHopNew {
-    0% { opacity: 0; transform: translate(calc(var(--dx, 0em) + var(--hx, 0em) * var(--sgn, 1)), var(--hy, 0em)) rotate(var(--hr, 0deg)) scale(.3); }
-    34% { opacity: 1; transform: translate(calc(var(--dx, 0em) + var(--hx, 0em) * var(--sgn, 1)), var(--hy, 0em)) rotate(var(--hr, 0deg)) scale(calc(var(--k, 1) * var(--hk, 1.1))); }
-    100% { transform: translateX(var(--dx, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); }
+    0% { opacity: 0; transform: translate(calc(var(--dx, 0em) + var(--hx, 0em) * var(--sgn, 1)), var(--hy, 0em)) rotate(calc(var(--hr, 0deg) * 1.6)) scale(.2); }
+    30% { opacity: .75; transform: translate(calc(var(--dx, 0em) + var(--hx, 0em) * var(--sgn, 1)), var(--hy, 0em)) rotate(var(--hr, 0deg)) scale(calc(var(--k, 1) * var(--hk, 1.2))); }
+    55% { opacity: 1; }
+    100% { opacity: 1; transform: translateX(var(--dx, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); }
   }
   @keyframes sdBoil {
     0% { transform: translateX(var(--dx, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); }
@@ -415,7 +408,7 @@
     66% { transform: translate(calc(var(--dx, 0em) - .02em), -.015em) rotate(calc(var(--r, 0deg) - var(--w, 0deg))) scale(var(--k, 1)); }
   }
   .scol.drop .sc:not(.sp) { animation: sdDrop .5s ease-in both; }
-  @keyframes sdDrop { to { transform: translate(var(--dx, 0), 1.1em) rotate(var(--hr, 0deg)) scale(var(--k, 1)); opacity: 0; } }
+  @keyframes sdDrop { to { transform: translate(var(--dx, 0), 1.8em) rotate(var(--hr, 0deg)) scale(var(--k, 1)); opacity: 0; } }
   .scol.out { animation: scOut .55s ease-in both; }
   .scol.out.drop { animation: none; }
   .sb-l .scol.out { --outX: -14px; } .sb-r .scol.out { --outX: 14px; }
@@ -2718,22 +2711,21 @@ function sideCol(text, idx) {
     wd = latin ? e : null;
     d.appendChild(e);
   }
-  if (hop) d.classList.add("tog");   // 整句一起出現、一起跳
   return d;
 }
 // 輪到這一句時決定每個字怎麼跳，跟島上的「跳字歸位」同一種感覺：位置、角度、大小、快慢全部各自亂數，
 // 不平均分配、不排隊形（使用者 12-11：分配過的看起來還是太規則）。整句一起跳，只是每個字差零點幾秒，不逐字。
 // 每次重新給，同一句副歌再出現也不會一樣
-function sideHopSet(c, box) {
+function sideHopSet(c) {
   const R = Math.random, J = S.jump / 100, fs = parseFloat(getComputedStyle(c).fontSize) || 30;
   const out = (parseFloat(desk.style.getPropertyValue("--sdIn")) || 24) / fs * .85;   // 往螢幕外那一邊最多跳到螢幕邊
   c.querySelectorAll(".sc:not(.sp)").forEach(e => {
-    const x = (R() - .5) * 10 * J, st = e.style;   // 正的是往螢幕中間
+    const x = (R() - .5) * 17 * J, st = e.style;   // 正的是往螢幕中間
     st.setProperty("--hx", (x < -out ? -out * R() : x).toFixed(2) + "em");
-    st.setProperty("--hy", ((R() - .5) * 7 * J).toFixed(2) + "em");
-    st.setProperty("--hr", ((R() - .5) * 150 * J).toFixed(0) + "deg");
-    st.setProperty("--hk", (.85 + R() * .55).toFixed(2));
-    st.setProperty("--hd", (.6 + R() * .4).toFixed(2) + "s");
+    st.setProperty("--hy", ((R() - .5) * 12 * J).toFixed(2) + "em");
+    st.setProperty("--hr", ((R() - .5) * 220 * J).toFixed(0) + "deg");
+    st.setProperty("--hk", (1 + R() * .8).toFixed(2));
+    st.setProperty("--hd", (.8 + R() * .4).toFixed(2) + "s");
     st.setProperty("--hl", (R() * .14).toFixed(2) + "s");
   });
 }
@@ -2766,7 +2758,8 @@ function sideTone(lums) {
 }
 function sideLeave(c) {
   const drop = S.sideFx !== "fade" && c.classList.contains("cur");   // 唱完的那句掉下去；還沒唱就被換掉的照樣淡出
-  c.classList.remove("cur", "nxt", "in", "hop", "new"); c.classList.add("out"); c.classList.toggle("drop", drop);
+  if (drop) c.parentElement._big = Math.max(c.parentElement._big || 0, performance.now() + 700);
+  c.classList.remove("cur", "in", "hop"); c.classList.add("out"); c.classList.toggle("drop", drop);
   setTimeout(() => c.remove(), 650);
 }
 function sidePut(box, k, animate) {
@@ -2775,19 +2768,15 @@ function sidePut(box, k, animate) {
   box.appendChild(c); sideFit(c);
   return c;
 }
-// 第 i 句放在 i 的單雙數那一邊；另一邊先放下一句（淡淡的）。換句時下一句那欄直接變亮，原本那句離開、再下一句在那邊淡淡地進來
+// 第 i 句放在 i 的單雙數那一邊，輪到它才出現；另一邊空著（使用者 12-11：不要先預告下一句）
 function showSide(i, animate) {
-  const cs = sideOf(i), os = sideOf(i + 1);
+  const cs = sideOf(i);
   // 一開始、跳很多句、換歌：兩邊清空重放
   if (!animate) { $("sideL").replaceChildren(); $("sideR").replaceChildren(); }
-  let cc = [...cs.querySelectorAll(`.scol.nxt[data-k="${i}"]`)].find(c => c.dataset.t === LRC[i][1]);
-  cs.querySelectorAll(".scol:not(.out)").forEach(c => { if (c !== cc) sideLeave(c); });
-  const fresh = !cc;
-  if (!cc) cc = sidePut(cs, i, animate);
-  cc.classList.remove("nxt"); cc.classList.add("cur");
-  if (animate && S.sideFx !== "fade") { cc.classList.remove("in"); sideHopSet(cc, cs); cc.classList.add("hop"); cc.classList.toggle("new", fresh); }
-  if (os !== cs) os.querySelectorAll(".scol:not(.out)").forEach(sideLeave);
-  if (i + 1 < LRC.length && os !== cs) sidePut(os, i + 1, animate).classList.add("nxt");
+  ["sideL", "sideR"].forEach(id => $(id).querySelectorAll(".scol:not(.out)").forEach(sideLeave));
+  const c = sidePut(cs, i, animate);
+  c.classList.add("cur");
+  if (animate && S.sideFx !== "fade") { c.classList.remove("in"); sideHopSet(c); c.classList.add("hop"); cs._big = performance.now() + 1500; }
 }
 // 島：收合時放封面、歌名、歌手、律動條；展開時沒有歌詞那一塊
 function fitSide() {
@@ -2807,8 +2796,12 @@ function fitSide() {
   island.style.width = (open ? ow : w) + "px"; island.style.height = (open ? oh : h) + "px";
   sideClear();
 }
-// 兩側歌詞周圍多留多少（px）：跳字歸位時字會跳到欄外
-const sidePad = () => S.sideFx === "fade" ? 24 : Math.max(24, (parseFloat(desk.style.getPropertyValue("--sdFs")) || 30) * (5.6 * S.jump / 100 + 1.1));
+// 兩側歌詞周圍多留多少（px）：平常貼著字；字跳出去、往下掉的那一秒多放大，不然會被視窗邊緣切掉。
+// 留著的地方會擋滑鼠，所以滑鼠就在那附近時不放大，寧可切到一點字
+const sidePad = b => {
+  const big = (parseFloat(desk.style.getPropertyValue("--sdFs")) || 30) * (8.6 * S.jump / 100 + 1.9);
+  return performance.now() < (b._big || 0) && (b._md ?? 1e9) > big + 12 ? Math.max(24, big) : 24;
+};
 // 那一邊的字現在佔哪一塊。用排版的位置算，不受讓開時滑出去、進退場動畫的 transform 影響
 function sideRect(b) {
   const d = desk.getBoundingClientRect(), x0 = d.left + b.offsetLeft, y0 = d.top + b.offsetTop;
@@ -2819,14 +2812,14 @@ function sideRect(b) {
   });
   return r;
 }
-// 滑鼠靠近（離那一欄約 48px 內，字跳得越遠越早）就讓開，再離開一點才回來；網頁用 pointermove，電腦版由程式定時給游標位置
+// 滑鼠靠近（離那一欄 48px 內）就讓開，離開 72px 外才回來；網頁用 pointermove，電腦版由程式定時給游標位置
 function sideAvoid(x, y) {
   ["sideL", "sideR"].forEach(id => {
     const b = $(id), q = sideRect(b), on = b.classList.contains("avoid");
     if (!q) { b.classList.remove("avoid"); return; }
     const dd = Math.hypot(Math.max(q[0] - x, 0, x - q[2]), Math.max(q[1] - y, 0, y - q[3]));
-    const near = sidePad() + 24;
-    if (on ? dd > near + 24 : dd < near) { b.classList.toggle("avoid", !on); b._av = performance.now(); if (APP) appKick(500); }
+    b._md = dd;
+    if (on ? dd > 72 : dd < 48) { b.classList.toggle("avoid", !on); b._av = performance.now(); if (APP) appKick(500); }
   });
 }
 desk.addEventListener("pointermove", e => { if (S.anim === "side") sideAvoid(e.clientX, e.clientY); });
@@ -4873,7 +4866,7 @@ function appRegion() {
   if (S.anim === "side" && shapes.length && !idle) ["sideL", "sideR"].forEach(id => {
     const b = $(id), q = sideRect(b);
     if (!q || (b.classList.contains("avoid") && now2 - (b._av || 0) > 260)) return;
-    const pd = sidePad();
+    const pd = sidePad(b);
     rects.push([f(Math.max(0, q[0] - pd)), f(Math.max(0, q[1] - pd)), c(q[2] + pd), c(q[3] + pd)]);
   });
   // 拖曳中島移得很快，整個視窗都先留著（滑鼠本來就按著島），放開再縮回來
