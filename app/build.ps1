@@ -22,6 +22,7 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed --name LyricIslan
   --add-data "$wv\lib\runtimes\win-x64\native\WebView2Loader.dll;webview2" `
   --hidden-import pystray._win32 `
   --hidden-import clr `
+  --collect-data tzdata `
   --collect-submodules winsdk.windows.media `
   --collect-submodules winsdk.windows.storage `
   --collect-submodules winsdk.windows.foundation `

@@ -5,4 +5,7 @@ pywebview==6.2.1      # 只借用裡面附的 WebView2 DLL
 winsdk==1.0.0b10
 pystray==0.19.5
 pillow==13.0.0
+icalendar==7.3.3             # Google 日曆（gcal.py）
+recurring-ical-events==3.10.3 # 展開每週重複的活動
+tzdata==2026.6
 pyinstaller==6.22.3

@@ -2,6 +2,7 @@
 import ctypes
 import ctypes.wintypes as wt
 import sys
+import time
 import winreg
 
 user32, gdi32, kernel32 = ctypes.windll.user32, ctypes.windll.gdi32, ctypes.windll.kernel32
@@ -141,6 +142,30 @@ def set_autostart(on, name="LyricIsland"):
                 winreg.DeleteValue(k, name)
             except OSError:
                 pass
+
+
+def clipboard_text():
+    """剪貼簿裡的文字，沒有文字就是空字串。"""
+    user32.GetClipboardData.restype = wt.HANDLE
+    kernel32.GlobalLock.argtypes, kernel32.GlobalLock.restype = [wt.HANDLE], ctypes.c_void_p
+    kernel32.GlobalUnlock.argtypes = [wt.HANDLE]
+    for _ in range(10):   # 別的程式剛好在用剪貼簿時會打不開，等一下再試
+        if user32.OpenClipboard(None):
+            break
+        time.sleep(0.03)
+    else:
+        return ""
+    try:
+        h = user32.GetClipboardData(13)
+        p = h and kernel32.GlobalLock(h)
+        if not p:
+            return ""
+        try:
+            return ctypes.wstring_at(p)
+        finally:
+            kernel32.GlobalUnlock(h)
+    finally:
+        user32.CloseClipboard()
 
 
 def refresh_autostart(name="LyricIsland"):

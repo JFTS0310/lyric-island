@@ -27,6 +27,7 @@ import pystray
 import qrc
 from PIL import Image, ImageDraw
 
+import gcal
 import winutil
 import wvhost
 from backdrop import Backdrop, grab
@@ -37,7 +38,7 @@ SITE = "https://jfts0310.github.io/lyric-island/"
 DATA = os.environ.get("LYRIC_DATA") or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
 os.makedirs(DATA, exist_ok=True)
 CFG_PATH = os.path.join(DATA, "config.json")
-APP_VERSION = 2   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
+APP_VERSION = 3   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
 FROZEN = getattr(sys, "frozen", False)
 RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -129,6 +130,8 @@ class Api:
         self._excl, self._glass_lock = None, threading.Lock()   # 現在有沒有從截圖裡消失
         self._font_lock = threading.Lock()
         self._wl, self._wl_lock = None, threading.Lock()
+        self._gcal = gcal.Calendar(DATA)
+        self._gcal.start()
 
     def _px(self, v):
         return int(round(v * self._win.ratio))
@@ -352,6 +355,26 @@ class Api:
 
     def version(self):
         return APP_VERSION
+
+    def gcal(self, have=None):
+        """Google 行事曆的行程和連動狀態；have＝網頁手上的版本，沒變回 None。網址不會給網頁。"""
+        return self._gcal.get(have)
+
+    def gcal_paste(self):
+        """把剪貼簿裡的 iCal 網址加進設定檔。網址由程式直接讀剪貼簿，不經過網頁。回傳 ok／same／bad。"""
+        return self._gcal.add(winutil.clipboard_text())
+
+    def gcal_open(self):
+        """用記事本打開放網址的設定檔（%APPDATA%\\LyricIsland\\gcal.txt），讓使用者自己貼。"""
+        self._gcal.open_file()
+
+    def gcal_clear(self):
+        """中斷連動：刪掉存著的網址和行程。"""
+        self._gcal.clear()
+
+    def gcal_reload(self):
+        self._gcal.reload()
+
 
     def lang(self, code):
         """網頁的介面語言換了：系統匣選單跟著換。"""

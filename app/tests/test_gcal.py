@@ -1,0 +1,149 @@
+"""gcal.py：網址檢查、重複活動、時區、整天、跨日、抓失敗時的處理。不連網，行程都是假的。"""
+import datetime as dt
+import os
+import sys
+import tempfile
+import unittest
+import urllib.error
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import gcal  # noqa: E402
+
+TPE = dt.timezone(dt.timedelta(hours=8))
+MON = dt.date(2026, 12, 14)
+URL = "https://calendar.google.com/calendar/ical/me%40example.com/private-0123abcd/basic.ics"
+
+
+def ics(*events):
+    body = "".join("BEGIN:VEVENT\r\nUID:%d@x\r\n%s\r\nEND:VEVENT\r\n" % (i, "\r\n".join(e)) for i, e in enumerate(events))
+    tz = ("BEGIN:VTIMEZONE\r\nTZID:Asia/Taipei\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:+0800\r\nTZOFFSETTO:+0800\r\n"
+          "TZNAME:CST\r\nDTSTART:19700101T000000\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n")
+    return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\n" + tz + body + "END:VCALENDAR\r\n"
+
+
+def run(*events, today=MON, owner="me@example.com", tz=TPE):
+    return [(e["date"][5:], e["time"], e["end"], e["title"]) for e in gcal.parse(ics(*events), today, owner, tz)]
+
+
+class Urls(unittest.TestCase):
+    def test_accepts_only_google_ical(self):
+        text = f"# 說明\n\n {URL} \n{URL}\n{URL.replace('https', 'webcal')}\nhttps://evil.example/basic.ics\nhttps://calendar.google.com/calendar/embed?src=x\n"
+        self.assertEqual(gcal.read_urls(text), ([URL], 2))
+
+    def test_template_has_no_url(self):
+        self.assertEqual(gcal.read_urls(gcal.TEMPLATE), ([], 0))
+
+
+class Parse(unittest.TestCase):
+    def test_utc_to_local_crosses_midnight(self):
+        self.assertEqual(run(["DTSTART:20261214T170000Z", "DTEND:20261214T180000Z", "SUMMARY:A"]), [("12-15", "01:00", "02:00", "A")])
+
+    def test_first_day_early_morning_from_previous_utc_day(self):
+        self.assertEqual(run(["DTSTART:20261213T170000Z", "DTEND:20261213T180000Z", "SUMMARY:A"]), [("12-14", "01:00", "02:00", "A")])
+
+    def test_weekly_with_exception_and_moved_one(self):
+        base = ["DTSTART;TZID=Asia/Taipei:20260907T091000", "DTEND;TZID=Asia/Taipei:20260907T120000", "RRULE:FREQ=WEEKLY;BYDAY=MO",
+                "EXDATE;TZID=Asia/Taipei:20261221T091000", "SUMMARY:課"]
+        self.assertEqual(run(base), [("12-14", "09:10", "12:00", "課")])
+        text = ics(base).replace("END:VCALENDAR", "BEGIN:VEVENT\r\nUID:0@x\r\nRECURRENCE-ID;TZID=Asia/Taipei:20261214T091000\r\n"
+                                 "DTSTART;TZID=Asia/Taipei:20261215T100000\r\nDTEND;TZID=Asia/Taipei:20261215T110000\r\nSUMMARY:補課\r\nEND:VEVENT\r\nEND:VCALENDAR")
+        self.assertEqual([(e["date"], e["title"]) for e in gcal.parse(text, MON, tz=TPE)], [("2026-12-15", "補課")])
+
+    def test_all_day_range_started_earlier(self):
+        self.assertEqual(run(["DTSTART;VALUE=DATE:20261212", "DTEND;VALUE=DATE:20261216", "SUMMARY:展"]),
+                         [("12-14", "", "", "展"), ("12-15", "", "", "展")])
+
+    def test_overnight_and_until_midnight(self):
+        self.assertEqual(run(["DTSTART;TZID=Asia/Taipei:20261214T220000", "DTEND;TZID=Asia/Taipei:20261215T020000", "SUMMARY:夜"]),
+                         [("12-14", "22:00", "24:00", "夜"), ("12-15", "", "", "夜")])
+        self.assertEqual(run(["DTSTART;TZID=Asia/Taipei:20261214T220000", "DTEND;TZID=Asia/Taipei:20261215T000000", "SUMMARY:夜"]),
+                         [("12-14", "22:00", "24:00", "夜")])
+
+    def test_skips_cancelled_declined_past_and_far(self):
+        t = ["DTSTART:20261215T010000Z", "DTEND:20261215T020000Z"]
+        self.assertEqual(run([*t, "STATUS:CANCELLED", "SUMMARY:A"], [*t, "ATTENDEE;PARTSTAT=DECLINED:mailto:me@example.com", "SUMMARY:B"],
+                             [*t, "ATTENDEE;PARTSTAT=DECLINED:mailto:you@example.com", "SUMMARY:C"],
+                             ["DTSTART:20261212T010000Z", "DTEND:20261212T020000Z", "SUMMARY:D"],
+                             ["DTSTART:20270301T010000Z", "DTEND:20270301T020000Z", "SUMMARY:E"]), [("12-15", "09:00", "10:00", "C")])
+
+    def test_no_end_no_title(self):
+        self.assertEqual(run(["DTSTART:20261215T010000Z"]), [("12-15", "09:00", "09:00", "")])
+
+
+class Refresh(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.cal = gcal.Calendar(self.dir.name)
+        day = dt.date.today().strftime("%Y%m%d")
+        self.text = ics([f"DTSTART;VALUE=DATE:{day}", "SUMMARY:今天"])
+
+    def fail(self, exc):
+        def f(url):
+            raise exc
+        return f
+
+    def test_states(self):
+        c = self.cal
+        self.assertTrue(c.refresh(""))
+        self.assertEqual(c.get()["state"], "none")
+        self.assertTrue(c.refresh(URL, lambda u: self.text))
+        snap = c.get()
+        self.assertEqual((snap["state"], snap["cals"], len(snap["events"])), ("ok", 1, 1))
+        self.assertNotIn("private-", str(snap))
+        self.assertIsNone(c.get(snap["v"]))
+        # 沒網路：留著上次的；重開程式也還在
+        self.assertFalse(c.refresh(URL, self.fail(OSError())))
+        self.assertEqual((c.get()["state"], len(c.get()["events"])), ("offline", 1))
+        c2 = gcal.Calendar(self.dir.name)
+        c2.refresh(URL, self.fail(OSError()))
+        self.assertEqual(len(c2.get()["events"]), 1)
+        # 網址被重設：舊的行程拿掉
+        self.assertFalse(c.refresh(URL, self.fail(urllib.error.HTTPError(URL, 404, "x", {}, None))))
+        self.assertEqual((c.get()["state"], c.get()["events"]), ("gone", []))
+
+    def test_removed_url_clears_cache(self):
+        self.cal.refresh(URL, lambda u: self.text)
+        self.cal.refresh("")
+        self.assertEqual(self.cal.get()["events"], [])
+        with open(os.path.join(self.dir.name, "gcal_cache.json"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), "{}")
+
+    def test_bad_line(self):
+        self.cal.refresh("https://calendar.google.com/calendar/u/0/r")
+        self.assertEqual(self.cal.get()["state"], "bad")
+
+
+class TwoCalendars(unittest.TestCase):
+    def test_one_gone_keeps_the_other_when_it_is_only_offline(self):
+        """第一個網址失效（404）、第二個只是暫時連不到（500）：第二個上次抓到的行程要留著。"""
+        a, b = URL, URL.replace("0123", "9999")
+        ev = lambda t: ics([f"DTSTART;VALUE=DATE:{dt.date.today():%Y%m%d}", f"SUMMARY:{t}"])
+        with tempfile.TemporaryDirectory() as d:
+            c = gcal.Calendar(d)
+            c.refresh(f"{a}\n{b}", lambda u: ev("甲" if u == a else "乙"))
+            self.assertEqual(sorted(e["title"] for e in c.get()["events"]), ["乙", "甲"])
+
+            def bad(u):
+                raise urllib.error.HTTPError(u, 404 if u == a else 500, "x", {}, None)
+            c.refresh(f"{a}\n{b}", bad)
+            self.assertEqual([e["title"] for e in c.get()["events"]], ["乙"])
+            self.assertEqual(c.get()["state"], "gone")
+
+
+class AddAndClear(unittest.TestCase):
+    def test_add_same_bad_clear(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = gcal.Calendar(d)
+            self.assertEqual(c.add("隨便的文字 https://example.com"), "bad")
+            self.assertFalse(os.path.exists(c.path))
+            self.assertEqual(c.add(f"  {URL}\n"), "ok")
+            self.assertEqual(c.add(URL), "same")
+            self.assertEqual(c.add(URL.replace("0123", "9999")), "ok")
+            self.assertEqual(len(gcal.read_urls(c._read_file())[0]), 2)
+            c.clear()
+            self.assertEqual(gcal.read_urls(c._read_file()), ([], 0))
+
+
+if __name__ == "__main__":
+    unittest.main()

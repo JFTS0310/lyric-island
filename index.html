@@ -358,6 +358,14 @@
   .x-ctrl button:hover { background: color-mix(in srgb, var(--hi) 14%, transparent); }
   .x-ctrl button:focus-visible { outline: 2px solid var(--hi); }
   .x-ctrl svg { width: 18px; height: 18px; fill: currentColor; }
+  /* 展開時最下面一行：接下來的行程。沒有行程時不佔高度（--nx、fit 的 nextH） */
+  .x-next { display: none; position: absolute; left: 20px; right: 20px; bottom: 12px; height: 30px; align-items: center; gap: 8px; font: 500 13px/1 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; color: var(--fg); }
+  html.app .x-next { right: 88px; }
+  .island.has-next .x-next { display: flex; }
+  .x-next svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .x-next b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .x-next span { min-width: 0; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hi); }
+  .island.stage-mode.has-next .layer.expanded.music { padding-bottom: 46px; }
   .x-tools { display: none; }
   html.app .x-tools { display: flex; gap: 2px; position: absolute; z-index: 3; right: 16px; bottom: 12px; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
   html.app .island.open .x-tools { opacity: 1; pointer-events: auto; transition: opacity .3s ease .16s; }
@@ -739,6 +747,9 @@
   .ev .t { color: #a9adb8; font-variant-numeric: tabular-nums; font-size: 13px; }
   .ev .x b { display: block; font-weight: 500; overflow-wrap: anywhere; }
   .ev .x small { display: block; color: #a9adb8; font-size: 12px; overflow-wrap: anywhere; }
+  .gcal-how { margin: 4px 0 10px; padding-left: 1.5em; }
+  .ev i.g { width: 8px; height: 8px; margin: 7px 0 0 3px; border-radius: 50%; background: #8ab4f8; }
+  .ev.g .x { grid-column: 3 / -1; }
   .ev.done .x b { text-decoration: line-through; color: #8f94a0; }
   .ev button { width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: #8f94a0; cursor: pointer; font-size: 16px; line-height: 1; }
   .ev button:hover { background: rgba(255,255,255,.1); color: #fff; }
@@ -1142,6 +1153,7 @@
         <button id="bNext" aria-label="下一句"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
         <button id="bStop" aria-label="停止播放"><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></svg></button>
       </div>
+      <div class="x-next" data-dyn><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><b id="xnxTime"></b><span id="xnxText"></span></div>
     </div>
     <!-- 沒播歌時：收合顯示下一個行程或「沒有在播放」，展開可以選專輯 -->
     <div class="layer compact idlel">
@@ -1152,7 +1164,7 @@
     <div class="layer expanded idlel" id="idleX">
       <div class="ix-head"><b>沒有在播放</b><span id="ixClock"></span></div>
       <div class="ix-sec ix-albums" id="ixAlbums"><p class="ix-lab" id="alLab">選一張專輯</p><div class="al-row" id="alRow" data-dyn></div></div>
-      <div class="ix-sec ix-events" id="ixEvents"><p class="ix-lab">今天</p><div id="ixList" data-dyn></div></div>
+      <div class="ix-sec ix-events" id="ixEvents"><p class="ix-lab" id="ixDay" data-dyn>今天</p><div id="ixList" data-dyn></div></div>
       <div class="ix-sec ix-empty" id="ixEmpty"><button class="ix-resume" id="ixResume" type="button">繼續播放</button></div>
     </div>
     <!-- 行程提醒：時間到時蓋過收合的島幾秒 -->
@@ -1422,6 +1434,17 @@
       <label class="check"><input type="checkbox" id="calEarly"> 提前 10 分鐘也提醒</label>
       <div class="btns"><button class="sound-btn" id="testNotice" type="button">試一次提醒</button><button class="sound-btn" id="calClear" type="button">清空所有行程</button></div>
       <p class="note">行程和捷徑只存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。</p>
+      <div id="gcalBox" hidden>
+        <h3>Google 日曆</h3>
+        <p class="note" id="gcalInfo" data-dyn role="status"></p>
+        <div class="btns"><button class="sound-btn" id="gcalPaste" type="button">貼上複製好的網址</button><button class="sound-btn" id="gcalOpen" type="button">打開設定檔自己貼</button><button class="sound-btn" id="gcalReload" type="button" hidden>現在重新讀取</button><button class="sound-btn" id="gcalClear" type="button" hidden>中斷連動</button></div>
+        <ol class="note gcal-how">
+          <li>用電腦打開 <a href="https://calendar.google.com/calendar/r/settings" target="_blank" rel="noopener">Google 日曆的設定</a>，左邊點你的日曆。</li>
+          <li>捲到最下面「整合日曆」，複製「iCal 格式的私人網址」。</li>
+          <li>回來按「貼上複製好的網址」，或打開設定檔自己貼、存檔。有好幾個日曆就一個一個加。</li>
+        </ol>
+        <p class="note">島上會顯示接下來 14 天的行程，時間到也會提醒。只能看，要改請到 Google 日曆改。這個網址等同密碼，只存在這台電腦的 %APPDATA%\LyricIsland\gcal.txt，不會上傳，也不要傳給別人。學校帳號可能沒有這一項。</p>
+      </div>
     </div>
   </div>
 
@@ -1471,6 +1494,17 @@ const EN = {
   "模擬桌面": "Simulated desktop", "歌詞靈動島，按一下展開或收合": "Lyric island. Click to expand or collapse",
   "上一句": "Previous line", "下一句": "Next line", "上一首": "Previous track", "下一首": "Next track", "暫停": "Pause", "播放": "Play", "停止播放": "Stop playback", "開始播放": "Start playback",
   "測試桌布": "Test wallpapers", "新增行程": "Add a plan", "例如：明天 14:00 電子學考試": "e.g. tomorrow 14:00 Physics exam",
+  "明天": "Tomorrow", "（沒有標題）": "(no title)", "Google 日曆": "Google Calendar", "貼上複製好的網址": "Paste the copied link", "現在重新讀取": "Refresh now", "中斷連動": "Disconnect", "再按一次中斷": "Press again to disconnect",
+  "用電腦打開": "On a computer, open", "Google 日曆的設定": "Google Calendar settings", "，左邊點你的日曆。": " and click your calendar on the left.",
+  "捲到最下面「整合日曆」，複製「iCal 格式的私人網址」。": "Scroll down to “Integrate calendar” and copy the “Secret address in iCal format”.",
+  "回來按「貼上複製好的網址」，或打開設定檔自己貼、存檔。有好幾個日曆就一個一個加。": "Come back and press “Paste the copied link”, or open the settings file, paste it there and save. Add several calendars one at a time.", "打開設定檔自己貼": "Open the settings file",
+  "加好了，讀取中…": "Added. Loading…", "這個日曆已經加過了。": "That calendar is already added.", "剪貼簿裡沒有 iCal 私人網址。照下面的步驟複製後再按一次。": "There's no secret iCal address on the clipboard. Copy it using the steps below, then press again.", "讀取中…": "Loading…",
+  "島上會顯示接下來 14 天的行程，時間到也會提醒。只能看，要改請到 Google 日曆改。這個網址等同密碼，只存在這台電腦的 %APPDATA%\\LyricIsland\\gcal.txt，不會上傳，也不要傳給別人。學校帳號可能沒有這一項。": "The island shows the next 14 days and reminds you on time. Read-only: make changes in Google Calendar. Treat the link like a password: it stays on this computer in %APPDATA%\\LyricIsland\\gcal.txt, is never uploaded, and shouldn't be shared. School accounts may not offer it.",
+  "還沒連動。": "Not connected yet.", "已連動 {n} 個日曆，接下來 14 天有 {m} 筆（{t} 更新）": "{n} calendar(s) connected, {m} entries in the next 14 days (updated {t})",
+  "存著的網址有看不懂的。按「中斷連動」後重新加一次。": "A saved link can't be used. Press “Disconnect” and add it again.",
+  "Google 說這個網址不能用。可能沒複製完整、已經重設，或貼成沒有公開的「公開網址」。": "Google rejected this link. It may be incomplete, reset, or the public address of a private calendar.",
+  "連不到 Google 日曆，先顯示上次讀到的，等一下會再試。": "Can't reach Google Calendar. Showing the last copy; it will retry shortly.",
+  "日曆內容讀不出來，先跳過。": "Couldn't read this calendar's contents, so it was skipped.",
   "整天": "All day", "今天沒有行程": "Nothing scheduled today", "過期還沒完成": "Overdue",
   "還沒有行程。在上面輸入「明天 14:00 電子學考試」試試看。": "No plans yet. Try typing “tomorrow 14:00 Physics exam” above.",
   "還沒有捷徑，按「編輯」新增。": "No shortcuts yet. Press “Edit” to add some.",
@@ -2635,7 +2669,7 @@ function fit() {
   const two = songNeeds2(maxW), stage = S.expandMode === "stage";
   // 雙欄固定一個寬度：右欄的長句會換行，寬度跟著每句變的話整欄會一直重排
   const ow = stage ? Math.min(600, maxW) : Math.min(Math.max(400, w + 60, mainNat * 1.35 + 42), maxW);
-  const oh = stage ? 264 : 158 + S.size * 3.3 + (roll ? S.size * 1.35 * 1.5 * 1.4 : 0) + (two ? S.size * 1.35 * 1.5 : 0);
+  const oh = nextH() + (stage ? 264 : 158 + S.size * 3.3 + (roll ? S.size * 1.35 * 1.5 * 1.4 : 0) + (two ? S.size * 1.35 * 1.5 : 0));
   island.style.setProperty("--openW", ow + "px");
   island.style.setProperty("--openH", oh + "px");
   island.style.setProperty("--closedR", h / 2 + "px");
@@ -2854,6 +2888,7 @@ function showSide(i, animate) {
   if (animate && S.sideFx !== "fade") { c.classList.remove("in"); sideHopSet(c); c.classList.add("hop"); cs._big = performance.now() + 1500; }
 }
 // 島：收合時放封面、歌名、歌手、律動條；展開時沒有歌詞那一塊
+const nextH = () => island.classList.contains("has-next") ? 32 : 0;   // 「接下來」那一行的高度
 function fitSide() {
   const open = island.classList.contains("open"), maxW = maxOpenW();
   $("tierInfo").textContent = "";
@@ -2865,7 +2900,7 @@ function fitSide() {
   w += 8 + Math.ceil(meas.getBoundingClientRect().width);
   const h = S.height > 36 ? S.height : 38, cv = Math.min(64, Math.max(24, h * .62));
   w = Math.min(maxPillW(), Math.max(150, w + 28 + (S.cover ? cv + 10 : 0) + (S.eq ? 28 : 0) + 6 + Math.max(0, (h - cv) * .375 - 14)));
-  const ow = Math.min(maxW, Math.max(400, w + 60)), oh = 142;
+  const ow = Math.min(maxW, Math.max(400, w + 60)), oh = 142 + nextH();
   island.style.setProperty("--openW", ow + "px"); island.style.setProperty("--openH", oh + "px");
   island.style.setProperty("--closedR", h / 2 + "px");
   desk.style.setProperty("--iw", w + "px"); desk.style.setProperty("--ih", h + "px");
@@ -3561,9 +3596,9 @@ $("ixResume").addEventListener("click", resumeButton);
 $("stopNow").addEventListener("click", () => { if (idle) resumeButton(); else stopButton(); });
 
 function renderIdle() {
-  const now = new Date(), nx = M.modCal ? nextToday() : null;
+  const now = new Date(), nx = nextUp();
   $("icText").textContent = nx ? nx.title : T("沒有在播放");
-  $("icTime").textContent = nx ? (nx.time || T("今天")) : hm(now);
+  $("icTime").textContent = nx ? nextWhen(nx) : hm(now);
   $("ixClock").textContent = `${dateShort(now)} ${hm(now)}`;
   // 連到 Spotify 但還沒有最近聽過的專輯時，改成一顆「繼續播放」
   $("ixAlbums").hidden = !M.modAlbums || (spOn() && !spRecent.length);
@@ -3571,7 +3606,9 @@ function renderIdle() {
   $("ixEmpty").hidden = !$("ixAlbums").hidden;
   $("ixResume").textContent = APP ? T(appHasTrack ? "繼續播放" : "打開 Spotify") : spOn() ? T("在 Spotify 繼續播放") : T("繼續播放「{t}」", { t: ALBUMS[albumIdx].title });
   if (M.modCal) {
-    const list = todayEvents().filter(e => !e.done).slice(0, 3);
+    // 今天的都結束了就先看明天的
+    const left = todayLeft(), list = (left.length ? left : dayEvents(tomorrowStr())).slice(0, 3);
+    $("ixDay").textContent = T(!left.length && list.length ? "明天" : "今天");
     $("ixList").innerHTML = list.length
       ? list.map(e => `<div class="ix-ev"><span>${e.time || T("整天")}</span><b>${esc(e.title)}</b></div>`).join("")
       : `<p class="ix-none">${T("今天沒有行程")}</p>`;
@@ -3638,10 +3675,25 @@ function loadEvents() {
 }
 loadEvents();
 const sortEv = (a, b) => (a.date + (a.time || "99:99")).localeCompare(b.date + (b.time || "99:99"));
-const todayEvents = () => { const d = todayStr(); return events.filter(e => e.date === d).sort(sortEv); };
+// Google 日曆的行程（電腦版才有，唯讀）：只放在記憶體，不寫進 localStorage，同網域的其他網頁讀不到
+let gEvents = [];
+const allEvents = () => gEvents.length ? events.concat(gEvents) : events;
+const tomorrowStr = () => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); };
+const dayEvents = d => allEvents().filter(e => e.date === d && !e.done).sort(sortEv);
+// 今天還沒結束的。自己打的行程要勾完成才算；Google 的不能勾，過了結束時間就算結束
+const todayLeft = () => { const now = hm(new Date()); return dayEvents(todayStr()).filter(e => !e.g || !e.time || e.end > now); };
 function nextToday() {
-  const now = hm(new Date()), l = todayEvents().filter(e => !e.done);
+  const now = hm(new Date()), l = todayLeft();
   return l.find(e => e.time && e.time >= now) || l.find(e => !e.time) || null;
+}
+// 島上「接下來」要顯示哪一筆：今天的下一個，今天沒有了就明天第一個
+const nextUp = () => M.modCal ? nextToday() || dayEvents(tomorrowStr())[0] || null : null;
+const nextWhen = e => e.date === todayStr() ? e.time || T("今天") : `${T("明天")} ${e.time}`.trim();
+function renderNext() {
+  const e = nextUp(), had = island.classList.contains("has-next");
+  $("xnxTime").textContent = e ? nextWhen(e) : ""; $("xnxText").textContent = e ? e.title : "";
+  island.classList.toggle("has-next", !!e);
+  if (had !== !!e && !idle) fit();
 }
 function saveEvents() { store.set("events", events); renderCal(); }
 
@@ -3653,19 +3705,21 @@ function dayLabel(ds) {
 }
 function renderCal() {
   const td = todayStr();
-  const row = e => `<div class="ev${e.done ? " done" : ""}"><input type="checkbox" data-id="${esc(e.id)}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`
+  const row = e => e.g ? `<div class="ev g"><i class="g" title="${T("Google 日曆")}"></i><span class="t">${e.time || T("整天")}</span><span class="x"><b>${esc(e.title)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}</span></div>`
+    : `<div class="ev${e.done ? " done" : ""}"><input type="checkbox" data-id="${esc(e.id)}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`
     + `<span class="t">${e.time || T("整天")}</span><span class="x"><b>${esc(e.title)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}</span>`
     + `<button type="button" data-del="${esc(e.id)}" aria-label="${T("刪除「{t}」", { t: esc(e.title) })}">×</button></div>`;
   const late = events.filter(e => e.date < td && !e.done).sort(sortEv);
   let html = late.length ? `<p class="cal-grp late">${T("過期還沒完成")}</p>` + late.map(row).join("") : "", day = "";
-  for (const e of events.filter(e => e.date >= td).sort(sortEv)) {
+  for (const e of allEvents().filter(e => e.date >= td).sort(sortEv)) {
     if (e.date !== day) { day = e.date; html += `<p class="cal-grp">${dayLabel(day)}</p>`; }
     html += row(e);
   }
   $("calList").innerHTML = html || `<p class="cal-empty">${T("還沒有行程。在上面輸入「明天 14:00 電子學考試」試試看。")}</p>`;
-  const n = todayEvents().filter(e => !e.done).length, now = new Date();
+  const n = todayLeft().length, now = new Date();
   $("calBadge").textContent = n || "";
   $("calToday").textContent = dateShort(now);
+  renderNext();
   if (idle) { renderIdle(); fit(); }
 }
 $("calList").addEventListener("change", e => {
@@ -3840,7 +3894,7 @@ const notified = new Set();
 function checkReminders() {
   if (!M.modCal || !M.calRemind || appHidden) return;   // 藏起來的時候（上課、報告）不跳；15 分鐘內叫回來會補
   const now = new Date(), d = ymd(now), mins = now.getHours() * 60 + now.getMinutes();
-  for (const e of events) {
+  for (const e of allEvents()) {
     if (e.done || e.date !== d || !e.time) continue;
     const em = +e.time.slice(0, 2) * 60 + +e.time.slice(3);
     // 錯過那一分鐘（電腦睡著、程式剛開）15 分鐘內還會補跳
@@ -3863,7 +3917,7 @@ setInterval(() => {
   if (mk === lastMinute) return;
   lastMinute = mk;
   if (ymd(now) !== lastDay) { lastDay = ymd(now); renderCal(); }
-  else { const n = todayEvents().filter(e => !e.done).length; $("calBadge").textContent = n || ""; if (idle) { renderIdle(); fit(); } }
+  else { $("calBadge").textContent = todayLeft().length || ""; renderNext(); if (idle) { renderIdle(); fit(); } }
 }, 5000);
 
 // ---------- 捷徑 ----------
@@ -4039,6 +4093,7 @@ function applyMods() {
   MOD_KEYS.forEach(k => { $(k).checked = M[k]; });
   $("calRemind").disabled = $("calEarly").disabled = !M.modCal;
   applyPos();
+  renderNext();
   if (idle) { renderIdle(); fit(); }
 }
 MOD_KEYS.forEach(k => $(k).addEventListener("change", () => { M[k] = $(k).checked; store.set("mods", M); applyMods(); }));
@@ -4110,6 +4165,47 @@ const SYNC = {
   appNow: () => renderNow(),
   appGlass: () => { if (APPSET) apply(); },
 };
+// ---------- Google 日曆（電腦版）----------
+// 程式（app/gcal.py）去抓 iCal，這裡只拿整理好的行程，拿不到網址。舊版 exe 沒有這個功能，整塊不顯示
+const GCAL = (APP || APPSET) && !!window.pywebview?.api?.gcal;
+let gSnap = null;
+async function syncGcal() {
+  const r = await appCall("gcal", gSnap ? gSnap.v : null);
+  if (!r || !Array.isArray(r.events)) return;
+  gSnap = r;
+  gEvents = r.events.map(e => ({ id: e.id, date: e.date, time: e.time, end: e.end, title: e.title || T("（沒有標題）"), note: e.note, done: false, g: true }));
+  renderCal(); renderGcal();
+}
+const GCAL_MSG = {
+  none: "還沒連動。", bad: "存著的網址有看不懂的。按「中斷連動」後重新加一次。",
+  gone: "Google 說這個網址不能用。可能沒複製完整、已經重設，或貼成沒有公開的「公開網址」。",
+  offline: "連不到 Google 日曆，先顯示上次讀到的，等一下會再試。", parse: "日曆內容讀不出來，先跳過。",
+};
+function renderGcal() {
+  const s = gSnap;
+  $("gcalReload").hidden = $("gcalClear").hidden = !(s && s.cals);
+  $("gcalInfo").textContent = !s ? T("讀取中…") : s.state === "ok" ? T("已連動 {n} 個日曆，接下來 14 天有 {m} 筆（{t} 更新）", { n: s.cals, m: s.events.length, t: s.at }) : T(GCAL_MSG[s.state] || GCAL_MSG.offline);
+}
+if (GCAL) {
+  $("gcalBox").hidden = false;
+  $("gcalOpen").addEventListener("click", () => appCall("gcal_open"));
+  // 網址由程式直接讀剪貼簿，網頁只知道加好了沒
+  $("gcalPaste").addEventListener("click", async () => {
+    const r = await appCall("gcal_paste");
+    $("gcalInfo").textContent = T(r === "ok" ? "加好了，讀取中…" : r === "same" ? "這個日曆已經加過了。" : "剪貼簿裡沒有 iCal 私人網址。照下面的步驟複製後再按一次。");
+    if (r === "same") setTimeout(renderGcal, 4000);
+  });
+  let gcArm = 0;
+  $("gcalClear").addEventListener("click", () => {
+    const b = $("gcalClear");
+    if (Date.now() - gcArm < 3000) { gcArm = 0; b.textContent = T("中斷連動"); appCall("gcal_clear"); return; }
+    gcArm = Date.now(); b.textContent = T("再按一次中斷");
+    setTimeout(() => { if (gcArm && Date.now() - gcArm >= 2900) { gcArm = 0; b.textContent = T("中斷連動"); } }, 3000);
+  });
+  $("gcalReload").addEventListener("click", () => { $("gcalInfo").textContent = T("讀取中…"); appCall("gcal_reload"); setTimeout(() => { gSnap = null; syncGcal(); }, 4000); });
+  renderGcal(); syncGcal(); setInterval(syncGcal, 3000);
+}
+
 const syncRaw = {};
 function syncStores(first) {
   for (const k in SYNC) {
@@ -5160,7 +5256,7 @@ function applyUILang() {
   $("stopNow").textContent = T(idle ? "開始播放" : "停止播放");
   $("copy").textContent = T("複製設定");
   setPlayIcon(); apply();
-  renderCal(); renderLinks(); renderLinkEditor(); renderAlbums(); spRenderStatus(); spLyrStatus(); renderOffset();
+  renderCal(); renderGcal(); renderLinks(); renderLinkEditor(); renderAlbums(); spRenderStatus(); spLyrStatus(); renderOffset();
   if (idle) renderIdle();
   renderNow();
   fit();
