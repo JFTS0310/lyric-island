@@ -1350,9 +1350,29 @@
 <script>
 // 存在這個瀏覽器的 localStorage；可能被停用，所以每次都包 try/catch
 const store = {
-  get(k, d) { try { const v = localStorage.getItem("lyricIslandPreview." + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("lyricIslandPreview." + k, JSON.stringify(v)); } catch {} },
+  get(k, d) { try { const v = localStorage.getItem("lyricIsland." + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("lyricIsland." + k, JSON.stringify(v)); } catch {} },
 };
+// 12-10 有一版誤把鍵名改成 lyricIslandPreview.，那段時間存的設定比較新，搬回 lyricIsland.；
+// 行程、捷徑是清單，兩邊合併（同一筆不重複），其他以那段時間存的為準
+try {
+  const OLD = "lyricIslandPreview.";
+  Object.keys(localStorage).filter(k => k.startsWith(OLD)).forEach(k => {
+    const name = k.slice(OLD.length), v = localStorage.getItem(k), main = localStorage.getItem("lyricIsland." + name);
+    let out = v;
+    if (main && (name === "events" || name === "links")) {
+      try {
+        const a = JSON.parse(main), b = JSON.parse(v);
+        if (Array.isArray(a) && Array.isArray(b)) {
+          const seen = new Set(a.map(x => JSON.stringify(x)));
+          out = JSON.stringify(a.concat(b.filter(x => !seen.has(JSON.stringify(x)))));
+        }
+      } catch {}
+    }
+    localStorage.setItem("lyricIsland." + name, out);
+    localStorage.removeItem(k);
+  });
+} catch {}
 
 // ---------- 介面語言：中文／English ----------
 // 介面文字用中文寫在 HTML 和程式裡，英文版查這張表；{a} 這種是要代入的值
