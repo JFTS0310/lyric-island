@@ -273,7 +273,8 @@ class Api:
                     self._wl = {}
             hit = self._wl.get(key)
         # 找不到的一週後再找一次（QQ 可能之後才有）
-        if hit and (hit.get("lrc") or time.time() - hit.get("at", 0) < 7 * 86400):
+        # v2：搜尋會去掉「 - Remaster」之類的版本說明，舊版找不到的要重找
+        if hit and (hit.get("lrc") or (hit.get("v") == 2 and time.time() - hit.get("at", 0) < 7 * 86400)):
             return hit if hit.get("lrc") else None
         res = None
         for wait in (0, 5, 15, 30):   # QQ 一下查太多次會擋，通常等 5～15 秒就好
@@ -287,7 +288,7 @@ class Api:
         else:
             return None   # 一直被擋：這次先不記，下次再試
         with self._wl_lock:
-            self._wl[key] = dict(res or {}, at=time.time())
+            self._wl[key] = dict(res or {}, at=time.time(), v=2)
             if len(self._wl) > 2000:
                 for k in sorted(self._wl, key=lambda k: self._wl[k].get("at", 0))[:500]:
                     del self._wl[k]

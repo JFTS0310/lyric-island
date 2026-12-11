@@ -92,5 +92,23 @@ class FindTest(unittest.TestCase):
             self.assertIsNone(qrc.find("嘉賓", "張遠", 300))
 
 
+class BaseTitleTest(unittest.TestCase):
+    def test_suffixes(self):
+        for t, b in [("Hotel California - 2013 Remaster", "Hotel California"), ("渡口 - Remastered", "渡口"),
+                     ("Sparkle - Original Version", "Sparkle"), ("汝、星のごとく -たったひとつの光-", "汝、星のごとく"),
+                     ("Love Story (Taylor's Version)", "Love Story"), ("富士山下", "富士山下"), ("A-ha", "A-ha")]:
+            self.assertEqual(qrc.base_title(t), b, t)
+
+    def test_retries_without_suffix(self):
+        seen = []
+        def search(q):
+            seen.append(q)
+            return [{"id": 9, "name": "Hotel California", "artists": ["Eagles"], "dur": 391, "album": ""}]
+        with mock.patch.object(qrc, "search", side_effect=search), mock.patch.object(qrc, "qrc_of", return_value=LRC_QRC):
+            r = qrc.find("Hotel California - 2013 Remaster", "Eagles", 391)
+        self.assertEqual(seen, ["Hotel California - 2013 Remaster Eagles", "Hotel California Eagles"])
+        self.assertIsNotNone(r)
+
+
 if __name__ == "__main__":
     unittest.main()

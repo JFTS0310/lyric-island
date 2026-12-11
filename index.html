@@ -936,9 +936,10 @@
     background-image: linear-gradient(
       90deg,
       var(--hi) 0%,
-      var(--hi) calc(var(--sp, 45%) - 6%),
-      color-mix(in srgb, var(--hi) 46%, transparent) calc(var(--sp, 45%) + 20%),
-      color-mix(in srgb, var(--hi) 40%, transparent) 100%
+      var(--hi) calc(var(--sp, 45%) - 1%),
+      color-mix(in srgb, var(--hi) 55%, transparent) calc(var(--sp, 45%) + 4%),
+      color-mix(in srgb, var(--hi) 32%, transparent) calc(var(--sp, 45%) + 12%),
+      color-mix(in srgb, var(--hi) 32%, transparent) 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
@@ -4728,6 +4729,8 @@ if (!PRESETS.some(p => p.id === hp) && !qs.get("mat") && savedStyle && typeof sa
   delete S.karaoke; delete S.sync;   // 逐字填色和「唱到才出現」已經拿掉（只有每句時間，怎麼估都會忽快忽慢）
   // 打字速度預設從 35 改成 15 字/秒：前一版存下來的 35 換成新預設（只換一次）
   if (!store.get("typeSpeed15", false)) { if (S.typeSpeed === 35) S.typeSpeed = 15; store.set("typeSpeed15", true); }
+  // 逐字發光在有逐字時間之前預設是關的，舊的存檔都是 false：打開一次（之後使用者自己關掉就尊重）
+  if (!store.get("wordShineOn", false)) { S.wordShine = true; store.set("wordShineOn", true); }
   allPresetBtns().forEach(b => b.setAttribute("aria-pressed", PRESETS.some(p => p.id === b.dataset.id && Object.entries({ ...BASE, ...p.s }).every(([k, v]) => S[k] === v))));
   apply();
 }

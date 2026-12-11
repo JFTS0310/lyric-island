@@ -213,12 +213,31 @@ def _norm(s):
     return re.sub(r"[\s\-_()（）\[\]【】'\"·・.,，。!?！？]+", "", (s or "").lower())
 
 
+# Spotify 的歌名常帶版本說明：「Hotel California - 2013 Remaster」「渡口 - Remastered」「Sparkle - Original Version」
+# 「汝、星のごとく -たったひとつの光-」「Song (feat. X)」；QQ 音樂上通常只有歌名本身
+_SUFFIX = re.compile(r"\s+-\s+.*$|\s*[(（\[【][^)）\]】]*[)）\]】]\s*$|\s+-[^-]+-\s*$")
+
+
+def base_title(t):
+    t = (t or "").strip()
+    for _ in range(3):
+        b = _SUFFIX.sub("", t).strip()
+        if b == t or not b:
+            break
+        t = b
+    return t
+
+
 def find(title, artist, dur, simp=None):
     """找最符合的歌（歌名一樣、歌手有一個對得上、長度差 4 秒內），回傳逐字歌詞（LRC 格式）或 None。
     simp：(簡體歌名, 簡體歌手)。Windows 給的歌名常是繁體，QQ 音樂存簡體。查太多次會丟 RateLimited。"""
     tries = [(title, artist)]
     if simp and simp[0]:
         tries.insert(0, simp)
+    for t, a in list(tries):
+        b = base_title(t)
+        if b and b != t:
+            tries.append((b, a))
     seen = set()
     for t, a in tries:
         q = f"{t} {a}".strip()
