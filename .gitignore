@@ -1,0 +1,9 @@
+# 只留在本機的進度紀錄（repo 是公開的）
+PROGRESS.md
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+*.log
+Thumbs.db
+desktop.ini

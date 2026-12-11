@@ -1,5 +1,5 @@
 ﻿# 打包成單一個 dist\LyricIsland.exe。
-# 需要的套件見 requirements.txt（建議開一個 conda 環境：conda create -n lyric python=3.12）
+# 需要的套件見 requirements.txt（版本已鎖住；建議開一個 conda 環境：conda create -n lyric python=3.12）。GitHub 上每次改到 app/ 也會自動打包，見 .github/workflows/build-exe.yml
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 # conda 的 Python 把 ffi、ssl 等 DLL 放在 Library\bin；沒啟動環境時 PyInstaller 找不到，要自己加進 PATH

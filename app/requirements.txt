@@ -1,9 +1,8 @@
-pythonnet
-pywebview>=6      # 只借用裡面附的 WebView2 DLL
-winsdk
-pystray
-pillow
-pyinstaller
-# 節奏效果（目前關掉）才需要：
-pyaudiowpatch
-numpy
+# 版本照目前能正常打包的環境鎖住（Python 3.12），要升級時一次升一個、打包測過再改
+pythonnet==3.2.1
+clr_loader==0.3.1
+pywebview==6.2.1      # 只借用裡面附的 WebView2 DLL
+winsdk==1.0.0b10
+pystray==0.19.5
+pillow==13.0.0
+pyinstaller==6.22.3

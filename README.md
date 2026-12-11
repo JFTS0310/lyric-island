@@ -4,6 +4,8 @@
 
 網站：https://jfts0310.github.io/lyric-island/
 
+電腦版（Windows）：到 [Releases 的 latest](../../releases/tag/latest) 下載 `LyricIsland.exe` 直接執行，會讀 Windows 的媒體控制，Spotify、YouTube 等播放器都能顯示。第一次開如果跳出「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」。每次改到電腦版的程式，GitHub 會自動重新打包。
+
 ## 可以測的東西
 
 - **連動 Spotify**：在「新功能 → 連動 Spotify」貼上 Client ID 按「連接 Spotify」，島上就會顯示你 Spotify 正在播的歌和歌詞（歌詞來自 LRCLIB）。Client ID 的申請步驟寫在網頁上。Spotify 規定開發中的 app 擁有者要有 Premium，一個 Client ID 最多給 5 個人用，要先把對方的 Spotify email 加進 app 的 User Management
