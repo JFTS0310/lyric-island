@@ -408,6 +408,9 @@
     66% { transform: translate(calc(var(--dx, 0em) - .02em), -.015em) rotate(calc(var(--r, 0deg) - var(--w, 0deg))) scale(var(--k, 1)); }
   }
   .scol.drop .sc:not(.sp) { animation: sdDrop .5s ease-in both; }
+  /* 上一句還留著，稍微淡一點，看得出現在唱的是哪一句 */
+  .scol.prev { opacity: .72; }
+  .scol.prev.out { opacity: 1; }
   @keyframes sdDrop { to { transform: translate(var(--dx, 0), 1.8em) rotate(var(--hr, 0deg)) scale(var(--k, 1)); opacity: 0; } }
   .scol.out { animation: scOut .55s ease-in both; }
   .scol.out.drop { animation: none; }
@@ -1248,7 +1251,7 @@
       <div class="row" data-for="side"><label for="sideFx">出現方式</label>
         <select id="sideFx"><option value="hop">跳字歸位</option><option value="fade">淡入</option></select><span></span></div>
       <div class="row" data-for="side"><label for="sideAvoid">滑鼠靠近時</label>
-        <select id="sideAvoid"><option value="fade">變透明</option><option value="slide">滑到螢幕外</option></select><span></span></div>
+        <select id="sideAvoid"><option value="fade">變透明</option><option value="slide">滑到螢幕外</option><option value="none">不動</option></select><span></span></div>
       <div class="row" data-for="notSide"><label for="size">字級</label><input type="range" id="size" min="12" max="28" step="1"><output for="size"></output></div>
       <div class="row"><label for="anim">換句動畫</label>
         <select id="anim">
@@ -1471,7 +1474,7 @@ const EN = {
   "連結裡的行程讀不出來": "Couldn't read the plans in that link", "換成新的 {n} 筆": "Replaced with {n} plans", "加入了 {n} 筆": "Added {n} plans", "這些行程已經在裡面了": "These plans are already in your list", "，{n} 筆日期看不懂，放在今天": "; {n} had an unreadable date and went to today",
   "螢幕兩側": "Screen sides", "歌詞直排在螢幕左右兩邊輪流出現，唱到時字跳出來再落回原位；島上只放歌名和控制。": "Lyrics run vertically down the left and right of the screen, taking turns; letters jump out and settle as each line is sung. The island keeps the title and controls.",
   "離螢幕邊緣": "From the edge", "上下位置": "Height", "出現方式": "Entrance", "淡入": "Fade in",
-  "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "歌詞在螢幕兩側": "Lyrics on both sides",
+  "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "不動": "Stay", "歌詞在螢幕兩側": "Lyrics on both sides",
   "下載 Windows 版": "Download for Windows", "跟著 Spotify 電腦版顯示歌詞，不用登入": "Follows the Spotify desktop app. No login needed.",
   "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Color & background", "歌詞": "Lyrics", "位置": "Position", "捷徑、行程": "Shortcuts & schedule",
   "Lyricify 舞台、封面流體、模糊封面、黑曜光暈、紙墨消光：截圖、錄影拍得到島。其他樣式是玻璃，要先在系統匣把「毛玻璃」關掉。": "Lyricify stage, Cover fluid, Blurred cover, Obsidian and Matte grain show up in screenshots and recordings. The other styles are glass; turn off “Frosted glass” in the tray menu first.",
@@ -2162,7 +2165,7 @@ function apply() {
   // 歌詞在螢幕兩側：網頁的假桌面換成 16:9；兩欄讓開的方式；尺寸照螢幕高度
   const sideOn = S.anim === "side";
   if (desk.classList.contains("side-mode") !== sideOn) { desk.classList.toggle("side-mode", sideOn); drawWall(); applyPos(); }
-  ["sideL", "sideR"].forEach(id => { $(id).classList.toggle("av-fade", S.sideAvoid !== "slide"); $(id).classList.toggle("av-slide", S.sideAvoid === "slide"); });
+  ["sideL", "sideR"].forEach(id => { $(id).classList.toggle("av-fade", S.sideAvoid === "fade"); $(id).classList.toggle("av-slide", S.sideAvoid === "slide"); });
   if (sideOn) sideGeom();
   island.classList.toggle("show-next", S.showNext);
   island.classList.toggle("no-cover", !S.cover);
@@ -2757,9 +2760,9 @@ function sideTone(lums) {
   });
 }
 function sideLeave(c) {
-  const drop = S.sideFx !== "fade" && c.classList.contains("cur");   // 唱完的那句掉下去；還沒唱就被換掉的照樣淡出
+  const drop = S.sideFx !== "fade";
   if (drop) c.parentElement._big = Math.max(c.parentElement._big || 0, performance.now() + 700);
-  c.classList.remove("cur", "in", "hop"); c.classList.add("out"); c.classList.toggle("drop", drop);
+  c.classList.remove("cur", "prev", "in", "hop"); c.classList.add("out"); c.classList.toggle("drop", drop);
   setTimeout(() => c.remove(), 650);
 }
 function sidePut(box, k, animate) {
@@ -2768,12 +2771,20 @@ function sidePut(box, k, animate) {
   box.appendChild(c); sideFit(c);
   return c;
 }
-// 第 i 句放在 i 的單雙數那一邊，輪到它才出現；另一邊空著（使用者 12-11：不要先預告下一句）
+// 第 i 句放在 i 的單雙數那一邊，唱到才跳出來。畫面上最多兩句：上一句留在另一邊，等同一邊的下一句（i+2）快出來前一點點
+// 才掉下去，馬上接上新的（使用者 12-11；不預告還沒唱到的）
+const SIDE_GAP = .4;   // 提早多久讓位（秒），差不多是字掉下去的時間
+function sideExpire(tl) {
+  document.querySelectorAll(".scol:not(.out)").forEach(c => { const nx = LRC[+c.dataset.k + 2]; if (nx && tl >= nx[0] - SIDE_GAP) sideLeave(c); });
+}
 function showSide(i, animate) {
   const cs = sideOf(i);
   // 一開始、跳很多句、換歌：兩邊清空重放
   if (!animate) { $("sideL").replaceChildren(); $("sideR").replaceChildren(); }
-  ["sideL", "sideR"].forEach(id => $(id).querySelectorAll(".scol:not(.out)").forEach(sideLeave));
+  let prev = null;
+  document.querySelectorAll(".scol:not(.out)").forEach(c => { if (+c.dataset.k === i - 1 && c.dataset.t === (LRC[i - 1] || [])[1]) prev = c; else sideLeave(c); });
+  if (!prev && !animate && i > 0) prev = sidePut(sideOf(i - 1), i - 1, false);   // 跳著播、改設定時把上一句也補上
+  if (prev) { prev.classList.remove("cur"); prev.classList.add("prev"); }
   const c = sidePut(cs, i, animate);
   c.classList.add("cur");
   if (animate && S.sideFx !== "fade") { c.classList.remove("in"); sideHopSet(c); c.classList.add("hop"); cs._big = performance.now() + 1500; }
@@ -2800,6 +2811,7 @@ function fitSide() {
 // 留著的地方會擋滑鼠，所以滑鼠就在那附近時不放大，寧可切到一點字
 const sidePad = b => {
   const big = (parseFloat(desk.style.getPropertyValue("--sdFs")) || 30) * (8.6 * S.jump / 100 + 1.9);
+  if (APP_ZONES) return Math.max(24, big);   // 不擋滑鼠，一直留大的就好
   return performance.now() < (b._big || 0) && (b._md ?? 1e9) > big + 12 ? Math.max(24, big) : 24;
 };
 // 那一邊的字現在佔哪一塊。用排版的位置算，不受讓開時滑出去、進退場動畫的 transform 影響
@@ -2861,7 +2873,7 @@ function tick(now) {
   const lead = LEAD[S.anim] ?? .35;
   const tl = t + lead + (spTrack ? lyrOffset : 0);   // 真的歌可以再微調歌詞時間
   const i = lineAt(tl);
-  if (i !== cur) showLine(i);
+  if (i !== cur) showLine(i); else if (S.anim === "side") sideExpire(tl);
 
   const start = LRC[i][0], end = i + 1 < LRC.length ? LRC[i + 1][0] : DUR;
   const p = Math.min(1, Math.max(0, (tl - lead - start) / singDur(i, end - start)));
@@ -4044,6 +4056,7 @@ window.addEventListener("storage", () => syncStores());
 // h：l 靠左（x＝離左邊 px）、c 置中（x＝在畫面寬度的比例）、r 靠右（x＝離右邊 px）
 // v：t 上半部（y＝離上緣 px，往下展開）、b 下半部（y＝離下緣 px，往上展開）
 // 程式的視窗蓋住整個螢幕（扣掉工作列），位置和排版跟網頁版同一套；舊版程式只有一個小視窗，島固定在視窗正中間
+const APP_ZONES = APP && !!window.pywebview?.api?.zones;   // 程式能把歌詞那一塊設成「看得到、點不到」
 const APP_FULL = APP && !!window.pywebview?.api?.hop, POS_KEY = APP ? "appPos" : "pos";
 const TASKBAR = APP ? 0 : 44;
 const POS_PRESETS = {
@@ -4863,19 +4876,21 @@ function appRegion() {
     return [f(Math.max(0, r[0] - m)), f(Math.max(0, r[1] - m)), c(r[2] + m), c(r[3] + m)];
   });
   // 兩側的歌詞：字佔的那一塊也要留著才看得到。留著就會收到滑鼠，所以滑鼠靠近、淡掉之後整塊放掉，點得到底下的視窗
+  // 新版程式（有 zones）這一塊完全不收滑鼠，直接點到底下的視窗，不用放掉
+  const passive = [];
   if (S.anim === "side" && shapes.length && !idle) ["sideL", "sideR"].forEach(id => {
     const b = $(id), q = sideRect(b);
-    if (!q || (b.classList.contains("avoid") && now2 - (b._av || 0) > 260)) return;
+    if (!q || (!APP_ZONES && b.classList.contains("avoid") && now2 - (b._av || 0) > 260)) return;
     const pd = sidePad(b);
-    rects.push([f(Math.max(0, q[0] - pd)), f(Math.max(0, q[1] - pd)), c(q[2] + pd), c(q[3] + pd)]);
+    (APP_ZONES ? passive : rects).push([f(Math.max(0, q[0] - pd)), f(Math.max(0, q[1] - pd)), c(q[2] + pd), c(q[3] + pd)]);
   });
   // 拖曳中島移得很快，整個視窗都先留著（滑鼠本來就按著島），放開再縮回來
   const moving = APP_FULL && !!(drag && drag.moved);
   if (moving && shapes.length) rects.splice(0, rects.length, [0, 0, innerWidth, innerHeight]);
-  const key = JSON.stringify(rects);
+  const key = JSON.stringify(passive.length ? [rects, passive] : rects);
   if (key !== regKey && !regBusy) {
     regKey = key; regBusy = true;
-    (APP_SATS ? appCall("regions", rects) : appCall("region", rects[0] || null, window.devicePixelRatio || 1)).finally(() => { regBusy = false; });
+    (APP_ZONES ? appCall("zones", rects, passive) : APP_SATS ? appCall("regions", rects) : appCall("region", rects[0] || null, window.devicePixelRatio || 1)).finally(() => { regBusy = false; });
   }
   // 毛玻璃要截的範圍：島展開後的大小加上小圓、面板（四捨五入到 16px），島伸縮時不用一直改。實色背景不用
   let g = null;

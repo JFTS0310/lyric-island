@@ -22,6 +22,7 @@ gdi32.CreateRectRgn.restype = wt.HRGN
 gdi32.DeleteObject.argtypes = [wt.HGDIOBJ]
 
 GWL_EXSTYLE = -20
+WS_EX_TRANSPARENT, WS_EX_LAYERED = 0x20, 0x80000
 WS_EX_TOOLWINDOW, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOPMOST = 0x80, 0x40000, 0x8000000, 0x8
 user32.GetCursorPos.argtypes = [ctypes.POINTER(wt.POINT)]
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -61,6 +62,21 @@ def set_focusable(hwnd, on):
     user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & ~WS_EX_NOACTIVATE if on else ex | WS_EX_NOACTIVATE)
     if on:
         user32.SetForegroundWindow(hwnd)
+
+
+def set_through(hwnd, on):
+    """on：整個視窗不收滑鼠（看得到、點不到，直接點到底下的視窗）。LAYERED 要跟 TRANSPARENT 一起才穿得過別的程式的視窗，
+    一開始就要設成完全不透明，不然整個視窗會看不見。"""
+    ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+    if on and not ex & WS_EX_LAYERED:
+        user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED)
+        user32.SetLayeredWindowAttributes(hwnd, 0, 255, 2)
+        ex |= WS_EX_LAYERED
+    user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_TRANSPARENT if on else ex & ~WS_EX_TRANSPARENT)
+
+
+def mouse_down():
+    return any(user32.GetAsyncKeyState(k) & 0x8000 for k in (1, 2, 4))
 
 
 def clicked_outside(hwnd):

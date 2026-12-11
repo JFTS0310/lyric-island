@@ -117,6 +117,7 @@ class Api:
         self._media, self._beat = media, None
         self._host = self._win = None
         self._rects, self._shape = [], None    # 網頁最後一次回報的範圍（網頁像素）
+        self._passive, self._active_px, self._watching = [], [], False   # 見 zones()
         self._bd = Backdrop()
         self._area = None                      # 視窗現在蓋住的範圍（某個螢幕扣掉工作列，實際像素）
         self._panel_lock = threading.Lock()
@@ -155,8 +156,36 @@ class Api:
 
     def regions(self, rects):
         """島、小圓、面板現在各佔哪一塊（網頁像素）；空的＝整個藏起來。"""
-        self._rects = rects or []
-        winutil.set_region(self._win.hwnd, [[self._px(v) for v in r] for r in self._rects])
+        self.zones(rects, [])
+
+    def zones(self, rects, passive):
+        """rects：島、小圓、面板，收滑鼠的；passive：只給看的（兩側的歌詞），滑鼠直接點到底下的視窗。都是網頁像素。"""
+        px = lambda rs: [[self._px(v) for v in r] for r in rs or []]
+        self._rects, self._passive = rects or [], passive or []
+        self._active_px = px(self._rects)
+        winutil.set_region(self._win.hwnd, self._active_px + px(self._passive))
+        if self._passive and not self._watching:
+            self._watching = True
+            threading.Thread(target=self._watch_mouse, name="through", daemon=True).start()
+
+    def _watch_mouse(self):
+        """有「只給看的」範圍時跑：滑鼠不在島、小圓、面板上，整個視窗就不收滑鼠；移到島上才收。
+        按著滑鼠時不換，從別的視窗拖東西經過、或正在拖島都不會中斷。"""
+        through = False
+        while self._passive:
+            if not winutil.mouse_down():
+                x, y = winutil.cursor()
+                x, y = x - self._area[0], y - self._area[1]
+                want = not any(a <= x < c and b <= y < d for a, b, c, d in self._active_px)
+                if want != through:
+                    through = want
+                    winutil.set_through(self._win.hwnd, through)
+            time.sleep(0.008)
+        if through:
+            winutil.set_through(self._win.hwnd, False)
+        self._watching = False
+        if self._passive:   # 剛要停又有了
+            self.zones(self._rects, self._passive)
 
     def glass(self, shape):
         """shape：[x0, y0, x1, y1, 模糊, 飽和度]（網頁像素）；None＝不用毛玻璃（實色背景或島藏起來）。"""
@@ -181,7 +210,7 @@ class Api:
     def _refresh(self):
         """毛玻璃開關或螢幕縮放變了：照最後一次回報的範圍重設一次。"""
         self.glass(self._shape)
-        self.regions(self._rects)
+        self.zones(self._rects, self._passive)
 
     def _cover(self):
         """把視窗蓋在上次放島的那個螢幕（沒有就主螢幕）。在主執行緒跑。"""
