@@ -4389,7 +4389,7 @@ $("lkGrid").addEventListener("click", e => {
   if (APP) { e.preventDefault(); appCall("open_link", a.href).then(ok => { if (ok === false) showNotice(T("捷徑"), T("這種連結打不開")); }); }
   setTimeout(closePanels, 150);
 });
-document.addEventListener("pointerdown", e => { if (!e.target.closest(".panel, .sat")) closePanels(); });
+document.addEventListener("pointerdown", e => { if (!e.target.closest(".panel, .sat, .peek")) closePanels(); });   // 預覽小卡本身要能點（點了開一週）
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (document.querySelector(".panel.on")) { closePanels(); return; }
