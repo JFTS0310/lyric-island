@@ -12,7 +12,7 @@
 
 ## 使用
 
-執行 `LyricIsland.exe`（單一檔案，不用安裝；要有 Windows 10／11 內建的 Microsoft Edge WebView2）。已經開著時再執行一次，會打開設定視窗。右下角系統匣會多一個圖示，按右鍵：
+執行 `LyricIsland.exe`（單一檔案，不用安裝；要有 Windows 10／11 內建的 Microsoft Edge WebView2）。已經開著時再執行一次，會打開設定視窗。右下角系統匣會多一個圖示，點一下打開設定，按右鍵有：
 
 | 選項 | 作用 |
 |---|---|

@@ -37,6 +37,7 @@ SITE = "https://jfts0310.github.io/lyric-island/"
 DATA = os.environ.get("LYRIC_DATA") or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
 os.makedirs(DATA, exist_ok=True)
 CFG_PATH = os.path.join(DATA, "config.json")
+APP_VERSION = 2   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
 FROZEN = getattr(sys, "frozen", False)
 RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -349,6 +350,9 @@ class Api:
         log.info("word lyrics %s: %s", info.get("title"), "found" if res else "none")
         return res
 
+    def version(self):
+        return APP_VERSION
+
     def lang(self, code):
         """網頁的介面語言換了：系統匣選單跟著換。"""
         if code in ("zh", "en") and cfg.get("lang") != code:
@@ -392,6 +396,8 @@ def main():
     online = "--local" not in sys.argv and site_up()
     state = {"base": SITE if online else OFFLINE}
     log.info("start, page %s", state["base"])
+    if FROZEN and not os.environ.get("LYRIC_DATA"):
+        winutil.refresh_autostart()   # 重新下載、搬了資料夾：開機啟動改成現在這個 exe
     origin = f"https://{HOST}/"
     icon_path = os.path.join(RES if FROZEN else os.path.dirname(os.path.abspath(__file__)), "icon.ico")
     try:

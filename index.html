@@ -384,6 +384,7 @@
   .island.idle ~ .sidebox, html.app .island.app-hide ~ .sidebox { display: none; }
   .sb-l { left: var(--sdIn); }
   .sb-r { right: var(--sdIn); }
+  .scol:lang(ja) { font-family: var(--fontJa), "Yu Gothic UI", sans-serif; }
   .scol { position: absolute; top: 0; max-height: var(--sdH); white-space: normal; transition: opacity .5s ease; }
   .sb-l .scol { left: 0; writing-mode: vertical-lr; }
   .sb-r .scol { right: 0; writing-mode: vertical-rl; }
@@ -559,6 +560,8 @@
   .desk:has(.island.open) .desk-hint { opacity: 0; }   /* 島展開會蓋到，兩邊露出半截字 */
   .preset { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
   .tune + h2 { margin-top: 30px; }
+  .upd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 14px 0 18px; padding: 10px 16px; border: 1px solid var(--ink); border-radius: 10px; background: #fff; font-size: 13px; color: var(--muted); }
+  .upd b { color: var(--ink); } .upd a { padding: 5px 14px; border-radius: 7px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
   .dl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 12px; font-size: 13px; color: var(--muted); }
   .dl a { padding: 8px 16px; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
   .dl a:hover { opacity: .88; }
@@ -1166,7 +1169,7 @@
     <!-- 第一次開電腦版：島先出現 10 秒，說開好了、設定在哪 -->
     <div class="layer compact wel">
       <svg class="ic-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
-      <div class="wl-text"><b id="welA">歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞</b><span id="welB">設定：工作列右下角「^」裡的圖示，按右鍵</span></div>
+      <div class="wl-text"><b id="welA">歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞</b><span id="welB">設定：點一下工作列右下角「^」裡的圖示</span></div>
     </div>
   </div>
   <button class="sat sat-l" id="satCal" type="button" aria-label="行程" aria-expanded="false" aria-controls="pnCal">
@@ -1203,6 +1206,7 @@
     <div class="langsw" role="group" aria-label="介面語言 / Language"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div>
   </div>
   <p class="dl"><a href="https://github.com/jfts0310/lyric-island/releases/tag/latest" target="_blank" rel="noopener">下載 Windows 版</a><span>跟著 Spotify 電腦版顯示歌詞，不用登入</span></p>
+  <p class="upd" id="appUpd" hidden><b>程式有新版</b><a href="https://github.com/jfts0310/lyric-island/releases/tag/latest" target="_blank" rel="noopener">下載</a><span>先從右下角的圖示把現在這個結束，再開新的。設定都會留著。</span></p>
   <p class="lead" data-en="Pick a style, then fine-tune it below. The text color adapts to the wallpaper behind the island so it stays readable; switch wallpapers at the top to test. When nothing is playing, expand the island to pick an album. The two bubbles next to the island are your schedule and shortcuts; turn them off under “New features” if you don't need them. Connect Spotify to see the song you're actually playing; otherwise the demo songs (with original lyrics) play in a simulation. Questions or ideas? Post them on &lt;a href=&quot;https://github.com/JFTS0310/lyric-island/issues&quot;&gt;GitHub Issues&lt;/a&gt;.">先選一個樣式，再用下面的選項微調。文字顏色會依照島後面的桌布自動換成看得清楚的顏色，上方可以換桌布測試。沒播歌時展開島可以選專輯；島旁邊的兩顆小圓是行程和捷徑，用不到可以在「新功能」關掉。連動 Spotify 就會顯示你正在播的歌，沒連的話播的是模擬的示範歌曲（歌詞是自己寫的）。有問題或建議請到 <a href="https://github.com/JFTS0310/lyric-island/issues">GitHub Issues</a> 回報。</p>
 
   <div id="styleTop"></div>
@@ -1247,14 +1251,16 @@
           <option value="400">一般</option><option value="500">中等</option>
           <option value="700">粗</option><option value="900">特粗</option>
         </select><span></span></div>
+      <div class="row" data-for="notSide"><label for="size">字級</label><input type="range" id="size" min="12" max="28" step="1"><output for="size"></output></div>
       <div class="row" data-for="side" id="sideSizeRow"><label for="sideSize">兩側字級</label><input type="range" id="sideSize" min="60" max="200" step="5"><output for="sideSize"></output></div>
       <div class="row" data-for="side"><label for="sideEdge">離螢幕邊緣</label><input type="range" id="sideEdge" min="0" max="35" step="0.5"><output for="sideEdge"></output></div>
       <div class="row" data-for="side"><label for="sideTop">上下位置</label><input type="range" id="sideTop" min="2" max="60" step="1"><output for="sideTop"></output></div>
       <div class="row" data-for="side"><label for="sideFx">出現方式</label>
         <select id="sideFx"><option value="hop">跳字歸位</option><option value="fade">淡入</option></select><span></span></div>
+      <div class="row" data-for="scatter"><label for="jump">跳出距離</label><input type="range" id="jump" min="0" max="100"><output for="jump"></output></div>
+      <div class="row" data-for="tilt"><label for="tilt">歪斜程度</label><input type="range" id="tilt" min="0" max="100"><output for="tilt"></output></div>
       <div class="row" data-for="side"><label for="sideAvoid">滑鼠靠近時</label>
         <select id="sideAvoid"><option value="fade">變透明</option><option value="slide">滑到螢幕外</option><option value="none">不動</option></select><span></span></div>
-      <div class="row" data-for="notSide"><label for="size">字級</label><input type="range" id="size" min="12" max="28" step="1"><output for="size"></output></div>
       <div class="row"><label for="anim">換句動畫</label>
         <select id="anim">
           <option value="slide">往上滑</option>
@@ -1271,25 +1277,23 @@
             <option value="side">歌詞在螢幕兩側</option>
           </optgroup>
         </select><span></span></div>
-      <div class="row"><label for="widthMode">島的寬度</label>
+      <div class="row" data-for="notSide"><label for="widthMode">島的寬度</label>
         <select id="widthMode">
           <option value="auto">跟著歌詞長度</option>
           <option value="fixed">固定寬度</option>
         </select><span></span></div>
       <div class="row" data-for="fixed"><label for="width">固定寬度</label><input type="range" id="width" min="200" max="640" step="10"><output for="width"></output></div>
       <div class="row"><label for="height">島的高度</label><input type="range" id="height" min="36" max="130" step="2"><output for="height"></output></div>
-      <div class="row"><label for="expandMode">展開版型</label>
+      <div class="row" data-for="notSide"><label for="expandMode">展開版型</label>
         <select id="expandMode">
           <option value="stack">標準單欄</option>
           <option value="stage">Lyricify 雙欄舞台（左封面右歌詞）</option>
         </select><span></span></div>
       <p class="readout" id="tierInfo" data-dyn></p>
-      <div class="row"><label for="lineBounce">換句彈性</label><input type="range" id="lineBounce" min="0" max="100" step="5"><output for="lineBounce"></output></div>
+      <div class="row" data-for="notSide"><label for="lineBounce">換句彈性</label><input type="range" id="lineBounce" min="0" max="100" step="5"><output for="lineBounce"></output></div>
       <div class="row"><label for="springBounce">展開彈性</label><input type="range" id="springBounce" min="0" max="70"><output for="springBounce"></output></div>
       <div class="row"><label for="springDur">展開時間</label><input type="range" id="springDur" min="300" max="900" step="20"><output for="springDur"></output></div>
       <button class="sound-btn" id="tryOpen" type="button">試一次展開</button>
-      <div class="row" data-for="scatter"><label for="jump">跳出距離</label><input type="range" id="jump" min="0" max="100"><output for="jump"></output></div>
-      <div class="row" data-for="tilt"><label for="tilt">歪斜程度</label><input type="range" id="tilt" min="0" max="100"><output for="tilt"></output></div>
       <div class="row" data-for="type"><label for="typeSpeed">打字速度</label><input type="range" id="typeSpeed" min="8" max="40" step="1"><output for="typeSpeed"></output></div>
     </div>
 
@@ -1341,9 +1345,9 @@
       <label class="check"><input type="checkbox" id="toTrad"> 簡體歌詞轉成繁體</label>
       <label class="check"><input type="checkbox" id="eq"> 音樂律動條</label>
       <label class="check"><input type="checkbox" id="wordShine"> 逐字發光（電腦版找得到逐字時間的歌才有）</label>
-      <label class="check"><input type="checkbox" id="hollow"> 換句時字從空心填成實心</label>
-      <label class="check"><input type="checkbox" id="stroke"> 文字外框</label>
-      <label class="check"><input type="checkbox" id="glow"> 文字柔光</label>
+      <label class="check" data-for="notSide"><input type="checkbox" id="hollow"> 換句時字從空心填成實心</label>
+      <label class="check" data-for="notSide"><input type="checkbox" id="stroke"> 文字外框</label>
+      <label class="check" data-for="notSide"><input type="checkbox" id="glow"> 文字柔光</label>
     </div>
 
     <div class="group" id="fxGroup">
@@ -1403,6 +1407,7 @@
           <option value="bc">下方置中（工作列上面）</option><option value="bl">左下角</option><option value="br">右下角</option>
           <option value="custom" disabled>自己拖的位置</option>
         </select></div>
+      <p class="note" id="sideWhere" hidden>這裡是島的位置。兩側歌詞的位置在「文字與動畫」裡的「離螢幕邊緣」「上下位置」。</p>
       <p class="note">也可以直接按住島拖到任何地方，放開時靠近邊緣或正中間會自動吸過去。島在左邊時往右長、在右邊時往左長、在下半部時往上展開，兩顆小圓也會跟著排到有空間的那一邊。</p>
     </div>
     <div class="group" id="linkSettings">
@@ -1486,7 +1491,10 @@ const EN = {
   "♪ 純音樂": "♪ Instrumental", "找歌詞中…": "Looking for lyrics…", "找不到這首的歌詞": "No lyrics found for this song",
   "連不到歌詞網站，稍後會再找": "Can't reach the lyrics site. Will try again soon.",
   "歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞": "Lyric Island is running. Play a song on Spotify to see lyrics.",
-  "設定：工作列右下角「^」裡的圖示，按右鍵": "Settings: right-click its icon under ^ on the taskbar",
+  "設定：點一下工作列右下角「^」裡的圖示": "Settings: click its icon under ^ on the taskbar",
+  "程式有新版": "New version available", "打開設定就能下載": "Open settings to download it", "下載": "Download", "先從右下角的圖示把現在這個結束，再開新的。設定都會留著。": "Quit this one from its tray icon, then open the new one. Your settings stay.",
+  "這裡是島的位置。兩側歌詞的位置在「文字與動畫」裡的「離螢幕邊緣」「上下位置」。": "This is where the island goes. To move the side lyrics, use “From the edge” and “Height” under Text and motion.",
+  "預覽（字放大過，實際大小看螢幕兩邊）": "Preview (text enlarged; see the sides of your screen for the real size)",
   // 頁面
   "歌詞靈動島 測試版": "Lyric Island (beta)", "一般樣式": "Styles", "特別模式": "Special modes", "捲動歌詞": "Scrolling lyrics", "黑底＋節奏": "Black + rhythm",
   "微調": "Fine-tune", "文字與動畫": "Text & animation", "字體": "Font",
@@ -1731,7 +1739,7 @@ const PRESETS = [
   { id: "collage", special: true, name: "剪報拼貼", desc: "每個字剪自不同字體的黑白灰紙片，一張一張拍上去。",
     s: { font: "Noto Sans TC", weight: 900, size: 16, anim: "collage", radius: 10 } },
   { id: "side", special: true, name: "螢幕兩側", desc: "歌詞直排在螢幕左右兩邊輪流出現，唱到時字跳出來再落回原位；島上只放歌名和控制。",
-    s: { font: "LXGW WenKai TC", weight: 700, size: 15, anim: "side", cover: true, eq: true, sideAvoid: "fade", sideSize: 100, sideFx: "hop" } },
+    s: { font: "Noto Sans TC", weight: 700, size: 15, anim: "side", cover: true, eq: true, sideAvoid: "fade", sideSize: 100, sideFx: "hop" } },
   { id: "brush", special: true, name: "毛筆書寫", desc: "霞鶩文楷，換句時一個字一個字從左上往右下寫出來，同色系配色。",
     s: { font: "LXGW WenKai TC", weight: 700, size: 18, anim: "brush", colorMode: "analog", radius: 16 } },
 
@@ -2149,6 +2157,8 @@ function apply() {
   const FP = FONT_PAIRS[S.font] || {};
   $("fontInfo").textContent = T("英文用 {a}，日文用 {b}", { a: FP.latin || T("同一個字體"), b: FP.ja || S.font });
   st.setProperty("--weight", S.weight);
+  // 兩側的歌詞不在島裡面，拿不到島上的變數，也要設一份
+  ["sideL", "sideR"].forEach(id => ["--font", "--fontZh", "--fontJa", "--weight"].forEach(k => $(id).style.setProperty(k, st.getPropertyValue(k))));
   st.setProperty("--size", S.size + "px");
   st.setProperty("--blur", S.blur + "px");
   st.setProperty("--radius", S.radius >= 30 ? "999px" : S.radius + "px");
@@ -2159,7 +2169,7 @@ function apply() {
   island.classList.toggle("covergrad", S.material === "covergrad");
   ["liquid", "coverfluid", "coverblur", "obsidian", "prism", "grain", "lyricify"].forEach(m => island.classList.toggle("mat-" + m, S.material === m));
   ["glass", "solid", "darkglass"].forEach(m => desk.classList.toggle("mat-" + m, island.classList.contains(m)));
-  island.classList.toggle("stage-mode", S.expandMode === "stage");
+  island.classList.toggle("stage-mode", S.expandMode === "stage" && S.anim !== "side");   // 兩側模式島上沒有歌詞，套雙欄會把播放鍵擠掉
   island.classList.toggle("hollow", S.hollow);
   island.classList.toggle("peek", S.peek && S.anim === "roll");
   island.style.setProperty("--rg", S.glow ? .45 : .22);
@@ -2205,9 +2215,12 @@ function apply() {
   const fixedBg = ["darkglass", "covergrad", "coverfluid", "coverblur", "obsidian", "grain", "lyricify"].includes(S.material);
   const noBlur = ["solid", "covergrad", "coverfluid", "coverblur", "obsidian", "grain", "lyricify"].includes(S.material);
   const sideHop = S.anim === "side" && S.sideFx !== "fade";
-  const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter" || sideHop, notSide: S.anim !== "side", char: CHAR_MODES.includes(S.anim), type: S.anim === "type", fixed: S.widthMode === "fixed",
+  const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter" || sideHop, notSide: S.anim !== "side", char: CHAR_MODES.includes(S.anim), type: S.anim === "type", fixed: S.widthMode === "fixed" && S.anim !== "side",
     tint: !fixedBg && !noBd, glassy: !noBlur && !noBd, tilt: ["type", "scatter", "collage"].includes(S.anim) || sideHop, notRoll: !["roll", "side"].includes(S.anim), roll: S.anim === "roll", side: S.anim === "side" };
   if ($("glassOff")) $("glassOff").hidden = !noBd;
+  $("sideWhere").hidden = S.anim !== "side";
+  const cap = document.querySelector(".pv-cap");
+  if (cap) cap.textContent = T(S.anim === "side" ? "預覽（字放大過，實際大小看螢幕兩邊）" : "預覽（示範歌詞）");
   document.querySelectorAll(".row[data-for], .check[data-for]").forEach(r => {
     const ok = on[r.dataset.for];
     r.classList.toggle("off", !ok);
@@ -2700,7 +2713,7 @@ function songNeeds2(maxW) {
 const sideBand = H => { const t = H * (S.sideTop ?? 16) / 100; return [t, Math.min(t + H * .68, H * .96)]; };
 function sideGeom() {
   const H = desk.clientHeight, W = desk.clientWidth, s = APP ? 1 : H / 1080;
-  const fs = (APP ? Math.min(44, Math.max(22, H * .032)) : 34.56 * s) * (S.sideSize || 100) / 100;
+  const fs = (APP ? Math.min(44, Math.max(22, H * .032)) : 34.56 * s * (APPSET ? 2 : 1)) * (S.sideSize || 100) / 100;   // 設定視窗的預覽很小，字放大一倍才看得出字體
   const ds = desk.style;
   ds.setProperty("--sdFs", fs.toFixed(1) + "px");
   // 位置可以調：離左右邊緣多遠（螢幕寬的 %）、從多高開始排（螢幕高的 %）；往下調時可用的高度跟著變短，下面至少留 4%
@@ -2784,7 +2797,7 @@ function sideHopSet(c) {
 // 最多三欄（往螢幕中間排）：調大字級時長句是多一欄，不是又縮回去。三欄還放不下才整句縮小（每次 9 折），還放不下就從尾巴拿掉字、最後一格換成「…」
 function sideFit(d) {
   const fs = parseFloat(desk.style.getPropertyValue("--sdFs")) || 30, maxW = fs * 1.6 * 3;   // 一欄實際約 1.55em 寬（字是 inline-block）
-  const min = Math.min(1, 16 / fs);   // 長句寧可縮小（最小 16px）也不要少字
+  const min = Math.min(1, (APP ? 16 : 16 * desk.clientHeight / 1080 * (APPSET ? 2 : 1)) / fs);   // 長句寧可縮小（最小 16px）也不要少字
   phraseWrap(d, d.dataset.t || d.textContent);
   for (let f = 1; d.offsetWidth > maxW && f > min; ) { f = Math.max(min, f * .9); d.style.fontSize = fs * f + "px"; }
   keepPhrase(d, () => d.offsetWidth, d.parentElement.clientHeight, fs * .6, true);
@@ -2843,6 +2856,7 @@ function showSide(i, animate) {
 // 島：收合時放封面、歌名、歌手、律動條；展開時沒有歌詞那一塊
 function fitSide() {
   const open = island.classList.contains("open"), maxW = maxOpenW();
+  $("tierInfo").textContent = "";
   island.classList.remove("tier-s", "tier-l"); island.classList.add("tier-m");   // 從固定寬度的樣式切過來時，右邊的歌名要收掉
   const F = `"Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`;
   meas.style.font = `600 14px ${F}`; meas.textContent = island.querySelector(".sm b").textContent;
@@ -3399,7 +3413,7 @@ PRESETS.forEach(p => {
 // 存檔裡沒有的欄位（之後新加的設定）一律用最基本的值補，不能用 PRESETS[0]：樣式的順序會變，舊存檔就會被改掉
 const fillStyle = v => Object.assign({}, BASE, PRESETS.find(p => p.id === "classic").s, v);
 // 「我的樣式」：動過微調就自動存一份，去試別的樣式之後點一下就能換回來
-const sameStyle = (a, b) => Object.keys(b).every(k => k === "wordShine" || a[k] === b[k]);
+const sameStyle = (a, b) => Object.keys(b).every(k => k === "wordShine" || SIDE_KEEP.includes(k) || a[k] === b[k]);
 const matchPreset = () => (PRESETS.find(p => sameStyle(S, { ...BASE, ...p.s, ...(APP_HOST ? { feather: 0 } : {}) })) || {}).id || "mine";
 const markPreset = () => { const id = matchPreset(); allPresetBtns().forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id)); };
 function renderMine() {
@@ -3413,7 +3427,7 @@ function renderMine() {
   n.textContent = T("我的樣式"); d.textContent = T("你調過的設定。點別的樣式也不會不見，點這張就換回來。");
   b.append(sw, n, d);
   b.addEventListener("click", () => {
-    const w = fillStyle(store.get("myStyle", {}));
+    const w = { ...fillStyle(store.get("myStyle", {})), ...sidePrefs() };
     for (const k in S) delete S[k];
     Object.assign(S, w);
     apply(); markPreset();
@@ -3421,9 +3435,13 @@ function renderMine() {
   });
   $("presetsMine").replaceChildren(b);
 }
+// 兩側歌詞的大小、位置、出現和讓開的方式是照自己的螢幕調的，不算樣式的一部分：換樣式時留著，調一次就好
+const SIDE_KEEP = ["sideSize", "sideEdge", "sideTop", "sideFx", "sideAvoid"];
+const sidePrefs = () => Object.fromEntries(SIDE_KEEP.filter(k => k in S).map(k => [k, S[k]]));
 function usePreset(id) {
+  const keep = sidePrefs();
   for (const k in S) delete S[k];
-  Object.assign(S, BASE, PRESETS.find(p => p.id === id).s);
+  Object.assign(S, BASE, PRESETS.find(p => p.id === id).s, keep);
   allPresetBtns().forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id));
   apply();
   if (cur >= 0) showLine(cur);
@@ -3436,7 +3454,8 @@ function usePreset(id) {
   el.addEventListener("input", () => {
     S[k] = el.type === "checkbox" ? el.checked : (el.type === "range" || k === "weight") ? Number(el.value) : el.value;
     apply();
-    store.set("myStyle", S); renderMine(); markPreset();
+    if (!SIDE_KEEP.includes(k)) store.set("myStyle", S);   // 只調兩側的大小、位置，不要蓋掉「我的樣式」
+    renderMine(); markPreset();
     if (["anim", "jump", "tilt", "peek", "sideSize", "sideFx", "sideTop", "expandMode"].includes(k)) showLine(cur);
   });
 });
@@ -4111,7 +4130,7 @@ const APP_ZONES = APP && !!window.pywebview?.api?.zones;   // 程式能把歌詞
 const APP_FULL = APP && !!window.pywebview?.api?.hop, POS_KEY = APP ? "appPos" : "pos";
 const TASKBAR = APP ? 0 : 44;
 const POS_PRESETS = {
-  tc: { h: "c", x: .5, v: "t", y: 12 }, tl: { h: "l", x: 12, v: "t", y: 12 }, tr: { h: "r", x: 12, v: "t", y: 12 },
+  tc: { h: "c", x: .5, v: "t", y: 12 }, tl: { h: "l", x: 12, v: "t", y: 12 }, tr: { h: "r", x: 12, v: "t", y: APP || APPSET ? 90 : 12 },   // 電腦版往下放一點，才不會蓋住視窗的縮小、放大、關閉
   bc: { h: "c", x: .5, v: "b", y: TASKBAR + 12 }, bl: { h: "l", x: 12, v: "b", y: TASKBAR + 12 }, br: { h: "r", x: 12, v: "b", y: TASKBAR + 12 },
 };
 let POS = (() => {
@@ -5026,6 +5045,21 @@ async function appBackdrop() {
     } catch { await new Promise(r => setTimeout(r, 300)); }
   }
 }
+// exe 有新版：網頁會自己更新，exe 不會。網站上的 app-version.json 比程式的版本新就提示（舊版沒有 version()，當作 0）。
+// 設定視窗最上面一直顯示；島上同一版只說一次
+async function checkAppUpdate() {
+  if (!APP && !APPSET || !window.pywebview?.api) return;
+  try {
+    const now = window.pywebview.api.version ? await appCall("version") : 0;
+    const r = await fetch("app-version.json?" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const v = +(await r.json()).version || 0;
+    if (!(v > now)) return;
+    if (APPSET) { $("appUpd").hidden = false; return; }
+    if (store.get("updSeen", 0) < v && !appHidden) { store.set("updSeen", v); showNotice(T("程式有新版"), T("打開設定就能下載")); }
+  } catch {}
+}
+if (APPSET) setTimeout(checkAppUpdate, 300);
 // 先藏起來：說一下怎麼叫回來，2.5 秒後整個淡出
 $("tHide").addEventListener("click", () => {
   if (hideMsg) return;
@@ -5046,6 +5080,7 @@ function appInit() {
     appMedia().then(() => { if (!store.get("welcomed", false) && idle) showWelcome(); });
     setInterval(appMedia, 500);
     appCall("lang", UI_LANG);
+    setTimeout(checkAppUpdate, 20000); setInterval(checkAppUpdate, 12 * 3600 * 1000);
     if (!RHYTHM_OFF) setInterval(appBeat, 33);
     appBackdrop();
     setInterval(() => { appSyncStyle(); syncStores(); }, 1000);
@@ -5055,7 +5090,7 @@ function appInit() {
     setInterval(() => {
       if (!sideShown()) return;
       const rs = ["sideL", "sideR"].map(id => { const b = $(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; });
-      appCall("side_lum", rs).then(l => { if (l) sideTone(l); });
+      appCall("side_lum", rs).then(l => sideTone(l || [0, 0]));   // 量不到（不透明的背景）就用白字黑暈，不要停在上一次的顏色
     }, 1000);
     // 島或小圓在動時每格對齊一次，停下來就只偶爾看一下
     document.addEventListener("transitionrun", () => appKick(1000));
@@ -5167,6 +5202,11 @@ if (!PRESETS.some(p => p.id === hp) && !qs.get("mat") && savedStyle && typeof sa
   Object.assign(S, fillStyle(savedStyle));
   // 12-10、12-11 的版本會把舊樣式的展開方式補成雙欄；雙欄只配捲動歌詞，其他動畫的改回單欄（只修一次）
   if (!store.get("stageFix", false)) { if (S.expandMode === "stage" && S.anim !== "roll") S.expandMode = "stack"; store.set("stageFix", true); }
+  // 兩側的字體以前沒作用，看到的一直是思源黑體；修好後保持原本看到的樣子（只換一次）
+  if (!store.get("sideFontFix", false)) {
+    const fix = o => { if (o && o.anim === "side" && o.font === "LXGW WenKai TC") o.font = "Noto Sans TC"; return o; };
+    fix(S); const m = store.get("myStyle", null); if (m) store.set("myStyle", fix(m)); store.set("sideFontFix", true);
+  }
   delete S.karaoke; delete S.sync;   // 逐字填色和「唱到才出現」已經拿掉（只有每句時間，怎麼估都會忽快忽慢）
   // 打字速度預設從 35 改成 15 字/秒：前一版存下來的 35 換成新預設（只換一次）
   if (!store.get("typeSpeed15", false)) { if (S.typeSpeed === 35) S.typeSpeed = 15; store.set("typeSpeed15", true); }

@@ -9,6 +9,7 @@ on:
       - "index.html"
       - "materials.js"
       - "zh-conv.js"
+      - "app-version.json"
       - ".github/workflows/build-exe.yml"
   pull_request:
     paths: ["app/**"]

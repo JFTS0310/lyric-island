@@ -143,6 +143,17 @@ def set_autostart(on, name="LyricIsland"):
                 pass
 
 
+def refresh_autostart(name="LyricIsland"):
+    """已經開了開機啟動、但記的是別的位置的 exe：改成現在這個。"""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+            old = winreg.QueryValueEx(k, name)[0]
+        if old != f'"{sys.executable}"':
+            set_autostart(True, name)
+    except OSError:
+        pass
+
+
 def message_box(text, title="歌詞靈動島"):
     user32.MessageBoxW(None, text, title, 0x40)
 

@@ -16,6 +16,7 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed --name LyricIslan
   --add-data "..\index.html;." `
   --add-data "..\zh-conv.js;." `
   --add-data "..\materials.js;." `
+  --add-data "..\app-version.json;." `
   --add-data "icon.ico;." `
   --add-data "$wv\lib\Microsoft.Web.WebView2.Core.dll;webview2" `
   --add-data "$wv\lib\runtimes\win-x64\native\WebView2Loader.dll;webview2" `
