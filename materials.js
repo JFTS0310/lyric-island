@@ -217,7 +217,7 @@ uniform float scale, R, bezel, maxDisp, blurPx, coreA, rimA, dark, dpr;
 uniform vec3 tint;
 out vec4 o;
 vec2 uv(vec2 cssPos) { return clamp((origin + cssPos) * scale / srcSize, vec2(.001), vec2(.999)); }
-vec3 at(vec2 cssPos) { return textureLod(tex, uv(cssPos), 0.).rgb; }
+vec3 at(vec2 cssPos, float l) { return textureLod(tex, uv(cssPos), l).rgb; }
 float sstep(float a, float b, float x) { float k = clamp((x - a) / (b - a), 0., 1.); return k * k * (3. - 2. * k); }
 vec3 sat(vec3 c, float s) { float l = dot(c, vec3(.2126, .7152, .0722)); return mix(vec3(l), c, s); }
 void main() {
@@ -231,8 +231,9 @@ void main() {
   float bt = u < bezel ? 1. - u / bezel : 0.;
   float slope = bt * bt * (2.25 - 1.25 * bt), disp = maxDisp * slope, mag = .065 * (1. - bt * .35);
   vec2 v = -n * disp - (x - h) * mag;
-  // 清楚的那層：三個顏色各偏一點點（很細的色散）
-  vec3 sharp = sat(vec3(at(x + v * .96).r, at(x + v).g, at(x + v * 1.045).b), 1.18);
+  // 清楚的那層：三個顏色各偏一點點（很細的色散）。越靠邊壓縮得越多，改取縮小過的貼圖，後面有字時才不會拉成一條一條的彩色直線
+  float sl = clamp(log2(max(1., scale)) + 2.8 * smoothstep(0., .55, bt), 0., 4.5);
+  vec3 sharp = sat(vec3(at(x + v * .985, sl).r, at(x + v, sl).g, at(x + v * 1.015, sl).b), 1.12);
   // 柔焦那層：先取縮小過的貼圖（mipmap，本身就是模糊的），再在圓盤上取 12 點平均，才不會有一圈一圈的花紋
   vec2 f = x - (x - h) * mag * .6; vec3 fr = vec3(0.);
   float lod = log2(max(1., blurPx * scale * .45));
@@ -299,7 +300,7 @@ function renderLiquidGL() {
   gl.uniform1f(U.scale, scale); gl.uniform1f(U.R, rad); gl.uniform1f(U.dpr, dpr);
   gl.uniform1f(U.bezel, big ? Math.min(23, Math.min(W, H) / 2 * .68) : Math.min(11.5, Math.min(W, H) / 2 * .6));
   gl.uniform1f(U.maxDisp, big ? 22 : 15.5);
-  gl.uniform1f(U.blurPx, Math.max(5, (S.blur || 16) * .68));
+  gl.uniform1f(U.blurPx, Math.max(5, (S.blur || 16) * .95));
   gl.uniform1f(U.coreA, coreA); gl.uniform1f(U.rimA, Math.max(coreA * .62, Math.min(coreA, .18)));
   gl.uniform1f(U.dark, auto.darkText ? 1 : 0);
   gl.uniform3f(U.tint, tint[0] / 255, tint[1] / 255, tint[2] / 255);

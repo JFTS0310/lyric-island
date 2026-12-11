@@ -88,6 +88,25 @@ def single_instance(name="LyricIsland.SingleInstance"):
     return h if kernel32.GetLastError() != 183 else None   # 183：已經有一個在跑
 
 
+def open_event(name):
+    """同名的 Windows 事件：第二次執行 exe 時用它通知已經開著的那個。回傳 (事件, 之前就有了沒)。"""
+    h = kernel32.CreateEventW(None, False, False, name)
+    return h, kernel32.GetLastError() == 183
+
+
+def set_event(h):
+    kernel32.SetEvent(h)
+
+
+def wait_event(h):
+    return kernel32.WaitForSingleObject(h, 0xFFFFFFFF) == 0
+
+
+def is_zh():
+    """Windows 的介面語言是不是中文。"""
+    return kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x04
+
+
 def autostart_enabled(name="LyricIsland"):
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:

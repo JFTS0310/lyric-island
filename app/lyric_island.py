@@ -98,6 +98,11 @@ LINK_OK = re.compile(r"^(https?|mailto|spotify|discord|obsidian|notion|vscode|li
                      r"|ms-(word|excel|powerpoint|outlook|todo|settings)):", re.I)
 
 
+def tr(zh, en):
+    """系統匣和訊息的語言跟著設定視窗的「中文／English」；還沒選過就看 Windows 的語言。"""
+    return en if (cfg.get("lang") or ("zh" if winutil.is_zh() else "en")) == "en" else zh
+
+
 def open_external(url):
     if not LINK_OK.match(str(url)):
         log.warning("link refused: %s", str(url)[:80])
@@ -117,7 +122,7 @@ class Api:
         self._panel_lock = threading.Lock()
         self._seq = 0                          # 面板開關的順序編號，晚到的舊呼叫不理
         self._prev = None                      # 開面板前在用的視窗
-        self._open_settings = None
+        self._open_settings = self._tray = None
         self._font_lock = threading.Lock()
         self._wl, self._wl_lock = None, threading.Lock()
 
@@ -300,6 +305,15 @@ class Api:
         log.info("word lyrics %s: %s", info.get("title"), "found" if res else "none")
         return res
 
+    def lang(self, code):
+        """網頁的介面語言換了：系統匣選單跟著換。"""
+        if code in ("zh", "en") and cfg.get("lang") != code:
+            cfg["lang"] = code
+            save_cfg()
+            if self._tray:
+                self._tray.title = tr("歌詞靈動島", "Lyric Island")
+                self._tray.update_menu()
+
     def open_link(self, url):
         self._prev = None   # 焦點要給瀏覽器，關面板時不要搶回來
         return open_external(url)
@@ -321,8 +335,14 @@ def tray_image():
 
 
 def main():
-    if not winutil.single_instance("LyricIsland.SingleInstance" + (DATA if os.environ.get("LYRIC_DATA") else "").replace("\\", "/")):
-        winutil.message_box("歌詞靈動島已經開著了，右下角系統匣找得到它的圖示。")
+    inst = "LyricIsland.SingleInstance" + (DATA if os.environ.get("LYRIC_DATA") else "").replace("\\", "/")
+    again, listening = winutil.open_event(inst + ".Again")
+    if not winutil.single_instance(inst):
+        if listening:
+            winutil.set_event(again)   # 已經開著：請那一個把設定視窗打開，不用去找系統匣的圖示
+        else:
+            winutil.message_box(tr("舊版的歌詞靈動島還開著。先按系統匣圖示的右鍵 → 結束，再開這一個。",
+                                   "An older Lyric Island is still running. Right-click its tray icon, quit it, then open this one again."))
         return
     # 沒網路（或開發時加 --local）就用 exe 附的網頁，網路回來再換成網站上的新版
     online = "--local" not in sys.argv and site_up()
@@ -334,8 +354,10 @@ def main():
         host = wvhost.Host(os.path.join(DATA, "webview2"), icon_path if os.path.exists(icon_path) else None)
     except Exception:  # noqa: BLE001
         log.exception("webview2 init failed")
-        winutil.message_box("開不起來：這台電腦沒有 Microsoft Edge WebView2 執行階段，或是版本太舊。\n"
-                            "到 https://developer.microsoft.com/microsoft-edge/webview2/ 下載安裝後再開一次。")
+        winutil.message_box(tr("開不起來：這台電腦沒有 Microsoft Edge WebView2 執行階段，或是版本太舊。\n"
+                               "到 https://developer.microsoft.com/microsoft-edge/webview2/ 下載安裝後再開一次。",
+                               "Can't start: the Microsoft Edge WebView2 Runtime is missing or too old.\n"
+                               "Install it from https://developer.microsoft.com/microsoft-edge/webview2/ and try again."))
         return
 
     def island_url():
@@ -383,6 +405,11 @@ def main():
         return f"setTimeout(() => document.getElementById('{section}')?.scrollIntoView({{block:'start'}}), 300)" if section else ""
 
     api._open_settings = lambda section="": host.call(show_settings, section)
+
+    def wait_again():
+        while winutil.wait_event(again):
+            api._open_settings()
+    threading.Thread(target=wait_again, daemon=True).start()
 
     def go_online():
         state["base"] = SITE
@@ -450,17 +477,30 @@ def main():
         host.quit()
 
     menu = pystray.Menu(
-        pystray.MenuItem("開啟設定（換樣式、字體、行程、捷徑）", lambda *_: api._open_settings(), default=True),
-        pystray.MenuItem("島回到螢幕正上方", to_top_center),
-        pystray.MenuItem("沒在播放時隱藏島", toggle_hide, checked=lambda i: cfg["hideIdle"]),
-        pystray.MenuItem("毛玻璃（開著時截圖、錄影看不到島）", toggle_glass, checked=lambda i: cfg["glass"]),
-        pystray.MenuItem("開機自動啟動", toggle_auto, checked=lambda i: winutil.autostart_enabled(), enabled=FROZEN),
-        pystray.MenuItem("重新載入", lambda *_: host.call(island.load, island_url())),
+        pystray.MenuItem(lambda i: tr("開啟設定（換樣式、字體、行程、捷徑）", "Settings (styles, fonts, schedule, shortcuts)"), lambda *_: api._open_settings(), default=True),
+        pystray.MenuItem(lambda i: tr("島回到螢幕正上方", "Move the island back to the top center"), to_top_center),
+        pystray.MenuItem(lambda i: tr("沒在播放時隱藏島", "Hide the island when nothing is playing"), toggle_hide, checked=lambda i: cfg["hideIdle"]),
+        pystray.MenuItem(lambda i: tr("毛玻璃（開著時截圖、錄影看不到島）", "Frosted glass (hides the island in screenshots)"), toggle_glass, checked=lambda i: cfg["glass"]),
+        pystray.MenuItem(lambda i: tr("開機自動啟動", "Start with Windows"), toggle_auto, checked=lambda i: winutil.autostart_enabled(), enabled=FROZEN),
+        pystray.MenuItem(lambda i: tr("重新載入（畫面怪怪的時候按）", "Reload (if something looks wrong)"), lambda *_: host.call(island.load, island_url())),
         pystray.Menu.SEPARATOR,
-        pystray.MenuItem("結束", quit_app),
+        pystray.MenuItem(lambda i: tr("結束", "Quit"), quit_app),
     )
-    icon = pystray.Icon("LyricIsland", tray_image(), "歌詞靈動島", menu)
-    threading.Thread(target=icon.run, name="tray", daemon=True).start()
+    icon = api._tray = pystray.Icon("LyricIsland", tray_image(), tr("歌詞靈動島", "Lyric Island"), menu)
+
+    def tray_ready(icon):
+        icon.visible = True
+        # Windows 11 會把新圖示收進「^」，第一次開的人看不到，跳一則通知說明在哪
+        if not cfg.get("hello") and not os.environ.get("LYRIC_DATA"):
+            cfg["hello"] = True
+            save_cfg()
+            try:
+                icon.notify(tr("用 Spotify 播歌，歌詞就會出現在螢幕上方。\n要換樣式：再開一次程式，或按工作列右下角「^」裡的圖示。",
+                               "Play a song on Spotify and the lyrics show up at the top of your screen.\nTo change styles, open the app again or click its icon under ^ on the taskbar."),
+                            tr("歌詞靈動島開好了", "Lyric Island is running"))
+            except Exception:  # noqa: BLE001
+                log.exception("notify failed")
+    threading.Thread(target=icon.run, args=(tray_ready,), name="tray", daemon=True).start()
 
     host.run()
     try:

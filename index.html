@@ -149,13 +149,15 @@
   .rl.cur .rin { filter: var(--fx) drop-shadow(0 0 calc(7px + var(--gk, 0) * 12px) rgba(var(--glowRGB), var(--rg, .3))); }
   .roll.jump .rl { transition: none; }
   /* 捲動樣式的長句往左移時：不再露出欄外 18px，改成在歌詞欄邊緣淡出（跟一般樣式同一套 --fl、--fr），上下多留 20px 給光暈 */
-  .rl.pan {
+  .rl.pan, .rl.over {
     --ext: 20px; padding-block: var(--ext); overflow: visible;
     margin-top: calc(var(--size) * var(--fs, 1) * -.75 - var(--ext));
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent);
     mask-image: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent);
   }
-  .x-lyric .rl.pan { margin-top: calc(var(--size) * 1.35 * var(--fs, 1) * -.75 - var(--ext)); }
+  .x-lyric .rl.pan, .x-lyric .rl.over { margin-top: calc(var(--size) * 1.35 * var(--fs, 1) * -.75 - var(--ext)); }
+  /* 縮到最小還放不下：句尾淡出，不要壓到旁邊的律動條、歌名 */
+  .rl.over, .lyric.over { --fr: 28px; }
   [data-anim="roll"] .next-line { display: none !important; }
   [data-anim="roll"] .x-lyric .lyric { height: calc(var(--size) * 1.35 * 1.5 * 2.4); }
 
@@ -258,13 +260,13 @@
      歌詞欄左右淡出：--fl＝已經移出去的長度、--fr＝還沒移進來的長度，各最多 12px，句首、句尾停住時不會被淡掉。
      遮罩上下多留 --ext，跳字歸位往上下跳的字不會被切掉 */
   .compact .line { font-size: calc(var(--size) * var(--fs, 1)); line-height: calc(var(--size) * 1.5); }
-  .lyric.pan {
+  .lyric.pan, .lyric.over {
     --ext: calc(var(--size) * 2);
     box-sizing: content-box; padding-block: var(--ext); margin-block: calc(var(--ext) * -1);
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent);
     mask-image: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent);
   }
-  .lyric.pan .line { top: var(--ext); overflow: visible; text-overflow: clip; translate: var(--pan, 0px) 0; }
+  .lyric.pan .line, .lyric.over .line { top: var(--ext); overflow: visible; text-overflow: clip; translate: var(--pan, 0px) 0; }
   /* 長句（展開）：這首歌只要有一句一行放不下，整首的歌詞欄都留兩行高（換句時島不會忽高忽低），一行的句子上下置中 */
   .lyr2 .x-lyric .lyric { height: calc(var(--size) * 1.35 * 1.5 * 2); }
   .line .wd { display: inline-block; white-space: nowrap; }
@@ -286,7 +288,7 @@
   .ch { color: var(--hi); }
   /* 空心字：換句時一個字一個字由空心填成實心 */
   .hollow .ch { -webkit-text-stroke: max(.6px, calc(var(--size) * .032)) color-mix(in srgb, var(--hi) 80%, transparent); }
-  .hollow .line.enter .ch { animation: hollowFill .3s ease-out both; animation-delay: calc(120ms + var(--i) * 28ms); }
+  .hollow .line.enter .ch { animation: hollowFill .3s ease-out both; animation-delay: calc(120ms + var(--i) * 28ms * var(--q, 1)); }
   @keyframes hollowFill { from { color: transparent; } }
 
   .next-line {
@@ -386,7 +388,7 @@
   .sb-l .scol.out { --outX: -14px; } .sb-r .scol.out { --outX: 14px; }
   @keyframes scOut { to { opacity: 0; filter: blur(6px); translate: var(--outX) 0; } }
   /* 讓開：變透明（.18 秒變 12%）或整欄滑到螢幕外（.28 秒）；回來都等 .4 秒再慢慢回來 */
-  .sidebox.avoid.av-fade { opacity: .12; transition: opacity .18s ease-out; }
+  .sidebox.avoid.av-fade, .sidebox.under { opacity: .12; transition: opacity .18s ease-out; }
   .sb-l.avoid.av-slide { translate: calc(-1 * (var(--sdW) + var(--sdIn) + 16px)) 0; transition: translate .28s cubic-bezier(.4, 0, 1, 1); }
   .sb-r.avoid.av-slide { translate: calc(var(--sdW) + var(--sdIn) + 16px) 0; transition: translate .28s cubic-bezier(.4, 0, 1, 1); }
   /* 網頁預覽：假桌面改成 16:9，當成縮小的螢幕 */
@@ -405,7 +407,7 @@
   @keyframes blurOut { to { filter: blur(8px); opacity: 0; } }
 
   [data-anim="stagger"] .line .ch { display: inline-block; }
-  [data-anim="stagger"] .line.enter .ch { animation: chIn .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 40ms); }
+  [data-anim="stagger"] .line.enter .ch { animation: chIn .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 40ms * var(--q, 1)); }
   [data-anim="stagger"] .line.leave { animation: blurOut .3s ease both; }
   @keyframes chIn { from { opacity: 0; transform: translateY(.5em); filter: blur(3px); } }
 
@@ -457,22 +459,23 @@
     33%  { transform: translateY(var(--y1)) rotate(var(--r1)) scale(var(--s0)); }
     66%  { transform: translateY(var(--y2)) rotate(var(--r2)) scale(var(--s0)); }
   }
-  [data-anim="scatter"] .line.leave .ch { animation: drop .45s ease-in both; animation-delay: calc(var(--i) * 15ms); }
+  [data-anim="scatter"] .line.leave .ch { animation: drop .45s ease-in both; animation-delay: calc(var(--i) * 15ms * var(--q, 1)); }
   @keyframes drop { to { transform: translate(calc(var(--fx) * .5), 22px) rotate(var(--fr)); opacity: 0; } }
 
   /* 剪報拼貼：黑白灰紙片，每個字不同字體、大小、角度 */
   [data-anim="collage"] .line { overflow: visible; }
   [data-anim="collage"] .ch {
     display: inline-block; margin: 0 1px; padding: 0 .12em; border-radius: 2px;
-    font-family: var(--cf), var(--cfs, "Noto Sans SC"); font-weight: var(--cw); font-size: calc(var(--size) * var(--cs)); line-height: 1.25;
+    font-family: var(--cf), var(--cfs, "Noto Sans SC"); font-weight: var(--cw); font-size: calc(var(--size) * var(--fs, 1) * var(--cs)); line-height: 1.25;
     color: var(--cc); background: var(--cb); -webkit-background-clip: border-box; background-clip: border-box;
     transform: translateY(var(--y0)) rotate(var(--r0));
     box-shadow: 0 1px 2px rgba(0,0,0,.35);
   }
+  [data-anim="collage"] .ch.sp { background: none; box-shadow: none; }
   [data-anim="collage"] .ch:not(.on) { visibility: hidden; }
   [data-anim="collage"] .ch.on { animation: slap .3s cubic-bezier(.3,1.6,.5,1) both; animation-delay: var(--d, 0s); }
   @keyframes slap { from { transform: scale(1.9) rotate(calc(var(--r0) * -3)); opacity: 0; } }
-  [data-anim="collage"] .line.leave .ch { animation: peel .35s ease-in both; animation-delay: calc(var(--i) * 20ms); }
+  [data-anim="collage"] .line.leave .ch { animation: peel .35s ease-in both; animation-delay: calc(var(--i) * 20ms * var(--q, 1)); }
   @keyframes peel { to { transform: translateY(-26px) rotate(calc(var(--r0) * 5)); opacity: 0; } }
 
   /* 毛筆書寫：換句時每個字從左上往右下寫出來 */
@@ -520,6 +523,11 @@
   .preset b { display: block; font-size: 14px; margin-bottom: 3px; }
   .preset span { display: block; font-size: 12px; line-height: 1.55; color: var(--muted); }
 
+  .desk-hint { transition: opacity .2s ease; }
+  .desk:has(.island.open) .desk-hint { opacity: 0; }   /* 島展開會蓋到，兩邊露出半截字 */
+  .preset { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
+  .tune + h2 { margin-top: 30px; }
+  [hidden] { display: none !important; }   /* .row、.check 的 display 會蓋過 hidden，藏起來的設定還看得到 */
   .tune { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   #presetsBeat { grid-template-columns: repeat(4, 1fr); }
   #presetsRoll { grid-template-columns: repeat(3, 1fr); }
@@ -581,6 +589,12 @@
   @keyframes ntPulse { 50% { box-shadow: 0 0 0 7px rgba(255,107,94,0); } }
   .nt-time { flex: none; color: #ffb4ab; font-weight: 600; font-variant-numeric: tabular-nums; }
   .island.notice .notel .nt-time { color: color-mix(in srgb, #ff6b5e 70%, var(--hi)); }
+  .x-notice { position: absolute; z-index: 5; left: 8px; right: 8px; top: 8px; height: 60px; padding: 0 20px; border-radius: min(22px, calc(var(--radius) - 6px)); display: flex; align-items: center; gap: 11px;
+    font: 600 14px/1 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; color: #fff; background: rgba(24,25,30,.96); box-shadow: 0 4px 14px rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,255,255,.12);
+    opacity: 0; visibility: hidden; transform: translateY(-10px); pointer-events: none; transition: opacity .2s ease, transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s linear .3s; }
+  .island.open.notice .x-notice { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .3s cubic-bezier(.2,.9,.3,1); }
+  .x-notice b { flex: none; color: #ffb4ab; font-variant-numeric: tabular-nums; }
+  .x-notice #xnText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
   .nt-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--hi); font-weight: 600; }
 
   .island .idlel.expanded { font-family: "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif; font-weight: 500; }
@@ -642,7 +656,7 @@
 
   /* ---------- 小圓按下去彈出的面板 ---------- */
   .panel {
-    position: fixed; z-index: 30; top: 60px; left: 8px; width: min(360px, calc(100vw - 16px)); max-height: min(72vh, 540px); overflow: auto;
+    position: fixed; z-index: 30; top: 60px; left: 8px; width: min(360px, calc(100vw - 16px)); max-height: min(72vh, 540px); overflow: hidden auto; color-scheme: dark; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.28) transparent;
     padding: 14px 14px 12px; border-radius: 22px; color: #f2f3f6; font-size: 14px; line-height: 1.5;
     background: rgba(24, 26, 32, .84); backdrop-filter: blur(26px) saturate(1.3); -webkit-backdrop-filter: blur(26px) saturate(1.3);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 20px 50px rgba(0,0,0,.35);
@@ -670,7 +684,7 @@
   .cal-add input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.08); color: #fff; }
   .cal-add input::placeholder { color: #8f94a0; }
   .cal-add button { font: inherit; font-size: 13px; padding: 0 14px; border: 0; border-radius: 10px; background: #f2f3f6; color: #15171c; cursor: pointer; }
-  .cal-parse { margin: 6px 2px 4px; min-height: 1.5em; font-size: 12px; color: #a9adb8; }
+  .cal-parse { overflow-wrap: anywhere; margin: 6px 2px 4px; min-height: 1.5em; font-size: 12px; color: #a9adb8; }
   .cal-grp { margin: 10px 0 2px; font-size: 12px; color: #a9adb8; }
   .cal-grp.late { color: #ffb4ab; }
   .ev { display: grid; grid-template-columns: 20px 3.4em minmax(0, 1fr) 26px; align-items: start; gap: 6px; padding: 5px 0; border-top: 1px solid rgba(255,255,255,.07); }
@@ -769,7 +783,7 @@
   }
   /* 毛玻璃：網頁看不到桌面，由程式截後面的畫面、模糊好傳過來，畫在 .bdw 的畫布上、對齊螢幕位置，上面再蓋各材質原本的底色（--over）。
      沒有毛玻璃時（關掉、或第一張圖還沒到）上深下玻璃的下半部改成不透，才不會直接看到後面的字 */
-  html.app .island.darkglass { background: linear-gradient(180deg, rgba(0,0,0,.97) 0%, rgba(0,0,0,.95) 42%, rgba(16,16,19,.93) 76%, rgba(40,40,46,.92) 100%); }
+  html.app .island.darkglass { background: linear-gradient(180deg, #000 0%, #000 42%, #101013 76%, #28282e 100%); }
   .bdw { display: none; }
   html.app.bd-on .island, html.app.bd-on .sat, html.app.bd-on .panel { background: none; }
   html.app.bd-on .bdw { display: block; position: absolute; z-index: -1; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
@@ -818,6 +832,9 @@
   .island.mat-liquid .bg-over { box-shadow: inset 0 0 0 1px rgba(255,255,255,var(--lqRim, .34)), inset 0 1.5px 1.5px rgba(255,255,255,var(--lqTop, .64)), inset 0 -1.5px 2px rgba(255,255,255,.2); }
   html.app .island.mat-liquid { box-shadow: var(--rimSh, 0 0 0 transparent), 0 3px 9px rgba(0,0,0,.16); }
   html.app .island.mat-liquid .bdw { display: none; }
+  /* 毛玻璃關著（或第一張截圖還沒到）時沒有東西可以折射：改成一般的深色底 */
+  html.app:not(.bd-on) .island.mat-liquid { background: var(--tint) !important; }
+  html.app:not(.bd-on) .island.mat-liquid #lqCanvas { display: none; }
 
   /* 2. 封面流體（Apple Music 動態流光） */
   .island.mat-coverfluid {
@@ -1009,34 +1026,32 @@
   }
   .island.stage-mode[data-anim="roll"] .x-lyric .lyric { height: 100%; }
   .island.stage-mode[data-anim="roll"] .x-lyric .roll { --fade: 28px; top: 0; bottom: 0; }
+  /* 每句字一樣大，長的換行；每句的位置 --y 由 layStage 照實際高度排 */
   .island.stage-mode[data-anim="roll"] .x-lyric .rl {
-    top: 39%;
-    --gap: calc(var(--size) * 1.30 * 1.68);
-    font-size: calc(var(--size) * 1.30 * var(--fs, 1));
-    margin-top: calc(var(--size) * 1.30 * var(--fs, 1) * -.75);
+    top: 33%; margin-top: 0;
+    font-size: calc(var(--size) * 1.30); line-height: 1.4;
+    white-space: normal; overflow-wrap: anywhere; overflow: visible;
+    transform-origin: left top;
+    transform: translateY(var(--y, 0px)) scale(var(--sc, 1));
   }
 
   /* 示範封面插畫底圖 */
   .desk.has-demo-art:not(.has-art) .cover { background: var(--demoArt) center / cover no-repeat; }
+  html.app .desk:not(.has-art) .cover { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d8dbe2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 17V7.5l8-1.8v9.3'/%3E%3Ccircle cx='7.3' cy='17' r='2.2'/%3E%3Ccircle cx='15.3' cy='15' r='2.2'/%3E%3C/svg%3E") center / 72% no-repeat, linear-gradient(150deg, #5a606d, #363a44); }
 
-  /* 頂部預覽區的新材質快速切換列 */
+  /* 背景快速切換列：放在模擬桌面下面，展開的島才不會蓋住；太窄時可以左右滑 */
   .matbar {
-    position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 1;
-    display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 2px; padding: 4px 6px; border-radius: 10px;
-    max-width: calc(100% - 20px); overflow-x: auto; scrollbar-width: none;
-    background: rgba(16,18,26,.66); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.1);
+    display: flex; align-items: center; justify-content: safe center; gap: 2px; margin: 10px auto 0; padding: 4px 6px;
+    width: max-content; max-width: calc(100% - 20px); overflow-x: auto; scrollbar-width: none;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--group);
   }
   .matbar::-webkit-scrollbar { display: none; }
   .matbar button {
-    font: inherit; font-size: 12px; color: #e8eaf0; background: transparent;
-    border: 0; border-radius: 7px; padding: 4px 8px; cursor: pointer; white-space: nowrap;
+    flex: none; font: inherit; font-size: 12px; color: var(--ink); background: transparent;
+    border: 0; border-radius: 7px; padding: 5px 9px; cursor: pointer; white-space: nowrap;
   }
-  .matbar button[aria-pressed="true"] { background: rgba(255,255,255,.92); color: #14161b; font-weight: 600; }
-  .matbar i.sep { flex: none; width: 1px; height: 15px; margin: 0 4px; background: rgba(255,255,255,.22); }
-  .desk .desk-hint { bottom: 138px; font-size: 12px; }
-  .desk.isl-bottom .matbar { bottom: auto; top: 52px; }
-  .desk.isl-bottom .desk-hint { bottom: auto; top: 92px; }
+  .matbar button[aria-pressed="true"] { background: var(--ink); color: #fff; font-weight: 600; }
+  .matbar i.sep { flex: none; width: 1px; height: 15px; margin: 0 4px; background: var(--line); }
   html.app .matbar, html.appset .matbar { display: none !important; }
   body.clean-shot .desk-hint, body.clean-shot .wallbar, body.clean-shot .matbar, body.clean-shot .desk::after { display: none !important; }
 </style>
@@ -1097,10 +1112,12 @@
     <div class="layer compact notel">
       <span class="nt-dot"></span><span class="nt-time" id="ntTime"></span><span class="nt-text" id="ntText" data-dyn></span>
     </div>
+    <!-- 展開時提醒（還有「需要 Premium」這類訊息）放在島的最上面一條 -->
+    <div class="x-notice" role="status"><span class="nt-dot"></span><b id="xnTime" data-dyn></b><span id="xnText" data-dyn></span></div>
     <!-- 第一次開電腦版：島先出現 10 秒，說開好了、設定在哪 -->
     <div class="layer compact wel">
       <svg class="ic-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
-      <div class="wl-text"><b id="welA">歌詞靈動島開好了，播歌就會顯示歌詞</b><span id="welB">設定：工作列右下角「^」裡的圖示，按右鍵</span></div>
+      <div class="wl-text"><b id="welA">歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞</b><span id="welB">設定：工作列右下角「^」裡的圖示，按右鍵</span></div>
     </div>
   </div>
   <button class="sat sat-l" id="satCal" type="button" aria-label="行程" aria-expanded="false" aria-controls="pnCal">
@@ -1112,9 +1129,9 @@
   <div class="sidebox sb-l" id="sideL" aria-hidden="true"></div>
   <div class="sidebox sb-r" id="sideR" aria-hidden="true"></div>
   <p class="desk-hint">滑鼠移到島上會展開，按住可以拖到別的位置；按 ■ 停止可以看沒播歌的樣子</p>
-  <div class="matbar" id="matbar" data-dyn role="group" aria-label="背景材質快速試看"></div>
   <div class="wallbar" id="wallbar" data-dyn role="group" aria-label="測試桌布"></div>
 </section>
+<div class="matbar" id="matbar" data-dyn role="group" aria-label="背景材質快速試看"></div>
 
 <div class="panel" id="pnLinks" role="dialog" aria-label="捷徑選單">
   <div class="pn-head"><b>捷徑</b><button class="pn-btn" type="button" data-goto="linkSettings">編輯</button></div>
@@ -1134,7 +1151,9 @@
   </div>
   <p class="lead" data-en="Pick a style, then fine-tune it below. The text color adapts to the wallpaper behind the island so it stays readable; switch wallpapers at the top to test. When nothing is playing, expand the island to pick an album. The two bubbles next to the island are your schedule and shortcuts; turn them off under “New features” if you don't need them. Connect Spotify to see the song you're actually playing; otherwise the demo songs (with original lyrics) play in a simulation. Questions or ideas? Post them on &lt;a href=&quot;https://github.com/JFTS0310/lyric-island/issues&quot;&gt;GitHub Issues&lt;/a&gt;.">先選一個樣式，再用下面的選項微調。文字顏色會依照島後面的桌布自動換成看得清楚的顏色，上方可以換桌布測試。沒播歌時展開島可以選專輯；島旁邊的兩顆小圓是行程和捷徑，用不到可以在「新功能」關掉。連動 Spotify 就會顯示你正在播的歌，沒連的話播的是模擬的示範歌曲（歌詞是自己寫的）。有問題或建議請到 <a href="https://github.com/JFTS0310/lyric-island/issues">GitHub Issues</a> 回報。</p>
 
-  <h2>背景突破試作</h2>
+  <div id="mineBox" hidden><h2>我的樣式</h2>
+  <div class="presets" id="presetsMine" data-dyn></div></div>
+  <h2>特色背景</h2>
   <div class="presets" id="presetsBreakthrough" data-dyn></div>
   <h2>一般樣式</h2>
   <div class="presets" id="presets" data-dyn></div>
@@ -1224,10 +1243,10 @@
         </select><span></span></div>
       <p class="readout" id="readout" data-dyn></p>
       <div class="row" data-for="custom"><label for="hi">文字顏色</label><input type="color" id="hi"><span></span></div>
-      <div class="row" data-for="custom"><label for="fg">未唱／次要</label><input type="color" id="fg"><span></span></div>
+      <div class="row" data-for="custom"><label for="fg">下一句、歌手</label><input type="color" id="fg"><span></span></div>
       <div class="row"><label for="material">背景材質</label>
         <select id="material">
-          <optgroup label="突破試作（新背景）">
+          <optgroup label="特色背景">
             <option value="lyricify">Lyricify 柔霧舞台（絨霧封面流光）</option>
             <option value="liquid">液態玻璃（透鏡折射）</option>
             <option value="coverfluid">封面流體（動態流光）</option>
@@ -1236,7 +1255,7 @@
             <option value="prism">稜鏡微晶（色散邊框＋追光）</option>
             <option value="grain">紙墨消光（微粒霧面＋淡墨）</option>
           </optgroup>
-          <optgroup label="現有材質">
+          <optgroup label="一般背景">
             <option value="glass">玻璃</option>
             <option value="solid">實色</option>
             <option value="darkglass">上深下玻璃</option>
@@ -1360,6 +1379,8 @@ try {
   const OLD = "lyricIslandPreview.";
   Object.keys(localStorage).filter(k => k.startsWith(OLD)).forEach(k => {
     const name = k.slice(OLD.length), v = localStorage.getItem(k), main = localStorage.getItem("lyricIsland." + name);
+    // 樣式：那一版一打開就會存一份預設樣式，不一定是自己選的。先放旁邊，載入樣式時再決定用哪一份
+    if (main && name === "style") { localStorage.setItem("lyricIsland.styleAlt", v); localStorage.removeItem(k); return; }
     let out = v;
     if (main && (name === "events" || name === "links")) {
       try {
@@ -1392,11 +1413,14 @@ const EN = {
   "第 {n} 個捷徑的名稱": "Name of shortcut {n}", "第 {n} 個捷徑的網址": "Link of shortcut {n}", "刪除第 {n} 個捷徑": "Delete shortcut {n}", "名稱": "Name",
   "在 Spotify 繼續播放": "Resume on Spotify", "繼續播放「{t}」": "Resume “{t}”",
   "{n} 分鐘後": "In {n} min", "{t}（剛剛）": "{t} (just now)", "這是行程提醒的樣子": "This is what a reminder looks like",
-  "連結裡的行程讀不出來": "Couldn't read the plans in that link", "換成新的 {n} 筆": "Replaced with {n} plans", "加入了 {n} 筆": "Added {n} plans",
+  "連結裡的行程讀不出來": "Couldn't read the plans in that link", "換成新的 {n} 筆": "Replaced with {n} plans", "加入了 {n} 筆": "Added {n} plans", "這些行程已經在裡面了": "These plans are already in your list", "，{n} 筆日期看不懂，放在今天": "; {n} had an unreadable date and went to today",
+  "螢幕兩側": "Screen sides", "歌詞直排在螢幕左右兩邊輪流出現，字有點錯落；島上只放歌名和控制。": "Lyrics run vertically down the left and right of the screen, taking turns. The island keeps the title and controls.",
+  "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "歌詞在螢幕兩側": "Lyrics on both sides",
+  "打開 Spotify": "Open Spotify", "我的樣式": "My style", "你調過的設定。點別的樣式也不會不見，點這張就換回來。": "Your own tweaks. They stay here when you try other styles; click to switch back.", "Redirect URI：": "Redirect URI: ",
   "已清空": "Cleared", "清空所有行程": "Clear all plans", "再按一次確認清空": "Press again to confirm",
   "♪ 純音樂": "♪ Instrumental", "找歌詞中…": "Looking for lyrics…", "找不到這首的歌詞": "No lyrics found for this song",
   "連不到歌詞網站，稍後會再找": "Can't reach the lyrics site. Will try again soon.",
-  "歌詞靈動島開好了，播歌就會顯示歌詞": "Lyric Island is running. Play a song to see lyrics.",
+  "歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞": "Lyric Island is running. Play a song on Spotify to see lyrics.",
   "設定：工作列右下角「^」裡的圖示，按右鍵": "Settings: right-click its icon under ^ on the taskbar",
   // 頁面
   "歌詞靈動島 測試版": "Lyric Island (beta)", "一般樣式": "Styles", "特別模式": "Special modes", "捲動歌詞": "Scrolling lyrics", "黑底＋節奏": "Black + rhythm",
@@ -1417,7 +1441,7 @@ const EN = {
   "顏色與背景": "Color & background", "文字配色": "Text color", "黑白（自動）": "Black or white (auto)", "同色系（自動）": "Matching hue (auto)", "自己選": "Custom",
   "深色玻璃（固定白字）": "Smoked glass (always white text)", "霧白玻璃（固定黑字）": "Milky glass (always black text)",
   "封面色玻璃": "Cover-tinted glass", "封面色漸層（不透明）": "Cover gradient (opaque)",
-  "文字顏色": "Text", "未唱／次要": "Unsung / secondary", "背景材質": "Material", "玻璃": "Glass", "實色": "Solid", "上深下玻璃": "Dark to glass",
+  "文字顏色": "Text", "下一句、歌手": "Next line, artist", "一般背景": "Basic backgrounds", "背景材質": "Material", "玻璃": "Glass", "實色": "Solid", "上深下玻璃": "Dark to glass",
   "實色顏色": "Solid color", "底色濃度": "Tint", "模糊": "Blur", "邊緣羽化": "Feather edge", "圓角": "Corner radius",
   "顯示項目": "Show", "打字速度": "Typing speed", "{n} 字/秒": "{n} letters/s",
   "顯示下一句": "Next line", "上下露出前後句（捲動模式用）": "Peek at neighboring lines (scroll mode)", "顯示專輯封面": "Album cover", "簡體歌詞轉成繁體": "Show simplified Chinese lyrics in traditional", "音樂律動條": "Equalizer bars",
@@ -1452,18 +1476,18 @@ const EN = {
   "稜鏡微晶（色散邊框＋追光）": "Prism glass (dichroic rim + cursor light)", "紙墨消光（微粒霧面＋淡墨）": "Matte grain (paper & ink wash)",
   "液態玻璃": "Liquid glass", "封面流體": "Cover fluid", "模糊封面": "Blurred cover", "黑曜光暈": "Obsidian",
   "稜鏡微晶": "Prism", "紙墨消光": "Matte grain", "原版玻璃": "Original glass", "換封面色": "Album",
-  "背景突破試作": "Background breakthroughs",
+  "特色背景": "Special backgrounds",
   "Lyricify 舞台": "Lyricify stage", "Lyricify 柔霧": "Lyricify satin", "雙欄舞台": "2-col stage",
   "Lyricify 柔霧舞台（絨霧封面流光）": "Lyricify satin mesh (soft cover stage)",
   "展開版型": "Expanded layout", "標準單欄": "Standard single-column", "Lyricify 雙欄舞台（左封面右歌詞）": "Lyricify 2-column stage (cover left, lyrics right)",
   "逐字發光（電腦版找得到逐字時間的歌才有）": "Word-by-word glow (desktop app, songs with word timing)",
-  "參考 Lyricify 首頁：絨霧封面漸層底＋展開變雙欄舞台（左大封面與細進度條、右多行捲動輝光歌詞＋頂部妙控條）。": "Inspired by Lyricify: velvety cover satin mesh + 2-column expanded stage (large cover & thin scrubber left, cascading glowing lyrics right, top Magic Strip).",
-  "外圈凸透鏡把底下文字與線條折射放大並帶微色散，中央閱讀區柔焦護字。": "Outer convex bezel refracts and magnifies text underneath with subtle dispersion; center core diffuses for readability.",
-  "從專輯封面四象限取色，像 Apple Music 絲綢般在島內緩慢流動融合。": "Extracts 4-quadrant cover colors that drift and blend like Apple Music silk.",
-  "將專輯封面放大重度模糊，左側封面處保留透光呼吸感、右側壓暗襯字。": "Zooms and blurs the album cover; brighter near the left cover art, darker behind lyrics.",
-  "深邃純黑硬體膠囊，只在左側封面與右側律動條透出封面色局部柔光。": "OLED-black hardware pill with localized cover-colored glow behind the artwork and equalizer.",
-  "高透霧面核心搭配 1.5px 色散稜鏡邊框，反光角度會隨滑鼠游標移動。": "Frosted optical core framed by a 1.5px dichroic prism bevel that tracks your cursor.",
-  "拿掉亮面塑膠反光，改用類比紙張微粒與封面淡墨暈染，適合宋體與文楷。": "Removes glossy plastic shine in favor of matte paper grain and cover ink wash; ideal for serif & calligraphy.",
+  "封面顏色的柔霧底，展開時左邊大封面、右邊多行歌詞。": "A soft mist in the cover's colors; expands to a big cover on the left and several lines of lyrics on the right.",
+  "邊緣像透鏡，把後面的畫面彎曲放大。": "The edge bends and magnifies what's behind it, like a lens.",
+  "封面的顏色在島裡慢慢流動。": "The cover's colors drift slowly inside the island.",
+  "封面放大模糊後當底，左邊亮、右邊暗。": "The cover, enlarged and blurred: brighter on the left, darker behind the lyrics.",
+  "黑色膠囊，封面和律動條旁透出一點封面色。": "A black pill with a hint of the cover's color near the artwork and the bars.",
+  "霧面玻璃加一圈細細的彩色邊框。": "Frosted glass with a thin rainbow edge.",
+  "不反光的紙張質感，帶一點封面色。": "A matte paper texture with a touch of the cover's color.",
   "黑白": "black or white", "同色系": "matching hue", "自己選的顏色": "your colors", "深色字": "dark text", "淺色字": "light text",
   // Spotify 訊息
   "還沒連接，現在播的是示範歌曲。": "Not connected. Playing demo songs.",
@@ -1492,7 +1516,7 @@ Object.assign(EN, {
   "每個字剪自不同字體的黑白灰紙片，一張一張拍上去。": "Each letter is cut from a different font on black, white or gray paper and slapped on one by one.",
   "霞鶩文楷，換句時一個字一個字從左上往右下寫出來，同色系配色。": "LXGW WenKai in a matching hue; each new line is written letter by letter from top left to bottom right.",
   "捲動發光": "Glowing scroll", "上深下玻璃，歌詞由下往上捲，正在唱的句子發光，寬度跟著歌詞走。": "Dark to glass; lyrics scroll upward, the current line glows, and the width follows the lyrics.",
-  "捲動・固定 340": "Scroll · fixed 340", "固定寬度 340：封面＋歌詞，太長的句子先縮小字、再慢慢往左捲。": "Fixed 340 wide: cover + lyrics. Long lines shrink a little, then slowly scroll left.",
+  "捲動・固定 340": "Scroll · fixed 340", "固定寬度 340：封面＋歌詞，太長的句子會把字縮小。": "Fixed 340 wide: cover + lyrics. Long lines shrink to fit.",
   "捲動・固定 520": "Scroll · fixed 520", "寬版：封面＋歌詞，右邊再放歌名和剩餘時間。窄於 280 時只留歌詞置中。": "Wide: cover + lyrics, plus title and time left on the right. Under 280 only the centered lyrics remain.",
   "呼吸": "Breathe", "島跟著大鼓輕輕脹縮，島內有兩團封面色的光慢慢飄、跟著音樂呼吸。": "The island swells gently with the kick drum while two cover-colored lights drift inside and breathe with the music.",
   "低音震動": "Bass thump", "大鼓一下，島彈一下、邊緣亮一圈、往外擴散波紋，歌詞也跟著跳。": "Each kick bounces the island, lights its rim and sends out a ripple; the lyrics hop too.",
@@ -1518,10 +1542,10 @@ function T(zh, vars) {
 const I18N_ATTRS = ["placeholder", "aria-label", "title", "label"];
 Object.assign(EN, {
   "歌詞靈動島 設定": "Lyric Island settings", "預覽（示範歌詞）": "Preview (demo lyrics)", "歌詞": "Lyrics", "正在播": "Playing",
-  "沒有（電腦開始播歌就會顯示）": "Nothing (shows up when your computer plays a song)", "找到了": "found",
+  "沒有（用 Spotify 播歌就會顯示）": "Nothing (shows up when Spotify plays a song)", "找到了": "found",
   "歌詞網站（LRCLIB）沒有這首": "the lyrics site (LRCLIB) doesn't have this song",
   "歌詞、位置與其他功能": "Lyrics, position and more",
-  "選一個樣式再用下面的選項微調，螢幕上的島大約一秒內跟著換。上面的預覽放的是示範歌詞；島上的歌是電腦正在播的，不用登入 Spotify。": "Pick a style and fine-tune it below; the island on your screen follows within a second. The preview above plays demo lyrics. The island shows whatever your computer is playing, no Spotify login needed.",
+  "選一個樣式再用下面的選項微調，螢幕上的島大約一秒內跟著換。上面的預覽放的是示範歌詞；島上的歌跟著 Spotify 電腦版，不用登入。": "Pick a style and fine-tune it below; the island on your screen follows within a second. The preview above plays demo lyrics. The island shows whatever your computer is playing, no Spotify login needed.",
   "歌詞比唱的晚出現就往右拉（提早），比唱的早就往左拉（延後）。每首歌都會套用。": "If lyrics show up after the singing, slide right (earlier); if before, slide left (later). Applies to every song.",
   "系統匣的「毛玻璃」關著，現在是固定的深色底，底色濃度和模糊用不到。": "Frosted glass is off in the tray menu, so the island has a fixed dark background; tint and blur have no effect.",
   "還沒填網址，捷徑選單裡不會出現": "No link yet, so it won't show in the menu", "不能放電腦裡的檔案，請填網址": "Files on this computer can't be used. Enter a web address.",
@@ -1602,25 +1626,25 @@ const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass
   feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideSize: 100, springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
 const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
 const PRESETS = [
-  { id: "bgLyricify", group: "bt", name: "Lyricify 舞台", desc: "參考 Lyricify 首頁：絨霧封面漸層底＋展開變雙欄舞台（左大封面與細進度條、右多行捲動輝光歌詞＋頂部妙控條）。",
+  { id: "bgLyricify", group: "bt", name: "Lyricify 舞台", desc: "封面顏色的柔霧底，展開時左邊大封面、右邊多行歌詞。",
     sw: "background:linear-gradient(125deg,#765a7e 0%,#6c6278 48%,#7d6f6a 100%);box-shadow:inset 0 1px 1px rgba(255,255,255,.3)",
     s: { material: "lyricify", expandMode: "stage", wordShine: true, font: "Noto Sans TC", weight: 700, size: 15, anim: "roll", glow: false, cover: true, eq: true, radius: 24 } },
-  { id: "bgLiquid", group: "bt", name: "液態玻璃", desc: "外圈凸透鏡把底下文字與線條折射放大並帶微色散，中央閱讀區柔焦護字。",
+  { id: "bgLiquid", group: "bt", name: "液態玻璃", desc: "邊緣像透鏡，把後面的畫面彎曲放大。",
     sw: "background:linear-gradient(135deg,rgba(45,68,108,.72),rgba(22,32,52,.58));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),inset 0 2px 6px rgba(180,230,255,.35)",
     s: { material: "liquid", blur: 16, alpha: 18, font: "Noto Sans TC", weight: 500, size: 15, anim: "slide", cover: true, eq: true } },
-  { id: "bgFluid", group: "bt", name: "封面流體", desc: "從專輯封面四象限取色，像 Apple Music 絲綢般在島內緩慢流動融合。",
+  { id: "bgFluid", group: "bt", name: "封面流體", desc: "封面的顏色在島裡慢慢流動。",
     sw: "background:radial-gradient(80% 140% at 18% 40%,#5fa8d3,#1b3b5a 58%,#131a29);box-shadow:inset 0 1px 1px rgba(255,255,255,.28)",
     s: { material: "coverfluid", font: "Noto Sans TC", weight: 700, size: 16, anim: "roll", glow: true, cover: true, eq: true, radius: 26 } },
-  { id: "bgBlur", group: "bt", name: "模糊封面", desc: "將專輯封面放大重度模糊，左側封面處保留透光呼吸感、右側壓暗襯字。",
+  { id: "bgBlur", group: "bt", name: "模糊封面", desc: "封面放大模糊後當底，左邊亮、右邊暗。",
     sw: "background:linear-gradient(90deg,rgba(111,163,192,.72) 0%,rgba(32,48,68,.88) 48%,rgba(14,18,26,.95) 100%);box-shadow:inset 0 0 0 1px rgba(169,200,216,.3)",
     s: { material: "coverblur", font: "Noto Sans TC", weight: 500, size: 15, anim: "slide", cover: true, eq: true } },
-  { id: "bgObsidian", group: "bt", name: "黑曜光暈", desc: "深邃純黑硬體膠囊，只在左側封面與右側律動條透出封面色局部柔光。",
+  { id: "bgObsidian", group: "bt", name: "黑曜光暈", desc: "黑色膠囊，封面和律動條旁透出一點封面色。",
     sw: "background:radial-gradient(46px 36px at 16% 50%,rgba(111,163,192,.55),transparent 75%),#08090d;box-shadow:inset 0 0 0 1px rgba(169,200,216,.28)",
     s: { material: "obsidian", font: "Noto Sans TC", weight: 500, size: 15, anim: "slide", cover: true, eq: true } },
-  { id: "bgPrism", group: "bt", name: "稜鏡微晶", desc: "高透霧面核心搭配 1.5px 色散稜鏡邊框，反光角度會隨滑鼠游標移動。",
+  { id: "bgPrism", group: "bt", name: "稜鏡微晶", desc: "霧面玻璃加一圈細細的彩色邊框。",
     sw: "background:rgba(28,34,48,.78);box-shadow:inset 0 0 0 1.5px #9be7ff,inset 0 0 12px rgba(155,231,255,.22)",
     s: { material: "prism", blur: 20, alpha: 22, font: "Noto Sans TC", weight: 500, size: 15, anim: "blur", cover: true, eq: true } },
-  { id: "bgGrain", group: "bt", name: "紙墨消光", desc: "拿掉亮面塑膠反光，改用類比紙張微粒與封面淡墨暈染，適合宋體與文楷。",
+  { id: "bgGrain", group: "bt", name: "紙墨消光", desc: "不反光的紙張質感，帶一點封面色。",
     sw: "background:radial-gradient(70% 120% at 15% 40%,#36464e,#1b1a18 72%);color:#f3efe6;box-shadow:inset 0 0 0 1px rgba(255,248,236,.12)",
     s: { material: "grain", font: "LXGW WenKai TC", weight: 700, size: 16, anim: "stagger", colorMode: "analog", cover: true, radius: 18 } },
 
@@ -1648,7 +1672,7 @@ const PRESETS = [
 
   { id: "roll", group: "roll", name: "捲動發光", desc: "上深下玻璃，歌詞由下往上捲，正在唱的句子發光，寬度跟著歌詞走。",
     s: { material: "darkglass", blur: 20, font: "Noto Sans TC", weight: 700, size: 16, anim: "roll", glow: true, cover: true, radius: 22 } },
-  { id: "rollMid", group: "roll", name: "捲動・固定 340", desc: "固定寬度 340：封面＋歌詞，太長的句子先縮小字、再慢慢往左捲。",
+  { id: "rollMid", group: "roll", name: "捲動・固定 340", desc: "固定寬度 340：封面＋歌詞，太長的句子會把字縮小。",
     s: { material: "darkglass", blur: 20, font: "Noto Sans TC", weight: 700, size: 16, anim: "roll", glow: true, cover: true, eq: true, radius: 22,
          widthMode: "fixed", width: 340 } },
   { id: "rollWide", group: "roll", name: "捲動・固定 520", desc: "寬版：封面＋歌詞，右邊再放歌名和剩餘時間。窄於 280 時只留歌詞置中。",
@@ -1744,7 +1768,7 @@ if (APPSET) {
   document.documentElement.classList.add("appset");
   document.querySelector("main h1").textContent = "歌詞靈動島 設定";
   const lead = document.querySelector("main .lead");
-  lead.textContent = "選一個樣式再用下面的選項微調，螢幕上的島大約一秒內跟著換。上面的預覽放的是示範歌詞；島上的歌是電腦正在播的，不用登入 Spotify。";
+  lead.textContent = "選一個樣式再用下面的選項微調，螢幕上的島大約一秒內跟著換。上面的預覽放的是示範歌詞；島上的歌跟著 Spotify 電腦版，不用登入。";
   lead.dataset.en = "Pick a style and fine-tune it below; the island on your screen follows within a second. The preview above plays demo lyrics. The island shows whatever your computer is playing, no Spotify login needed.";
   const now = document.createElement("div");
   now.className = "now"; now.id = "appNow"; now.setAttribute("role", "status"); now.dataset.dyn = "";
@@ -1766,7 +1790,7 @@ function renderNow() {
   const n = store.get("appNow", null), pair = (k, v) => `<div><span class="now-k">${T(k)}</span><span class="now-v">${esc(v)}</span></div>`;
   $("appNow").innerHTML = n && n.name
     ? pair("正在播", [n.name, n.artist].filter(Boolean).join(" · ")) + pair("歌詞", T(NOW_LYR[n.lyrics] || "找歌詞中…"))
-    : pair("正在播", T("沒有（電腦開始播歌就會顯示）"));
+    : pair("正在播", T("沒有（用 Spotify 播歌就會顯示）"));
 }
 let glassKey = "";
 const BD = { on: false, v: 0, rect: [0, 0, 0, 0], img: null, at: 0, lum: -1 };
@@ -1798,7 +1822,7 @@ const mix = (a, b, k) => a.map((v, i) => v * k + b[i] * (1 - k));
 const rgba = (c, a) => `rgba(${c.map(Math.round).join(",")},${a})`;
 
 // ---------- 桌布（畫在 canvas 上，才能讀出島後面的顏色） ----------
-let wallId = "window";
+let wallId = "dark";
 function drawWall() {
   if (APP) return;   // 程式後面就是真的桌面
   drawWall.v = (drawWall.v || 0) + 1;
@@ -1942,8 +1966,8 @@ function autoColor() {
     liquid: .16, prism: .20, coverfluid: 1, coverblur: 1, obsidian: 1, lyricify: 1, grain: 1 };
   const tries = (MAT_TRY[S.material] || (glass ? [[[16, 16, 18], WHITE], [[255, 255, 255], BLACK]] : [[hex2rgb(S.bg), WHITE], [hex2rgb(S.bg), BLACK]]))
     .map(([tint, text]) => {
-      // 程式模式沒有毛玻璃時看不到島後面，底色至少 94% 才不會透出後面的字
-      let a = Math.max(MIN_A[S.material] ?? S.alpha / 100, S.alpha / 100 * ((cg || fixedDark || isGrain) ? 0 : 1), APP && !BD.on && !solidFull() ? .94 : 0), comps;
+      // 程式模式沒有毛玻璃時看不到島後面，底色完全不透，後面的字才不會透出來
+      let a = Math.max(MIN_A[S.material] ?? S.alpha / 100, S.alpha / 100 * ((cg || fixedDark || isGrain) ? 0 : 1), APP && !BD.on && !solidFull() ? 1 : 0), comps;
       // 底色不夠濃就加：主要的字 4.5:1，次要的字（主要色 72%）也要 4.5:1。玻璃最多 90%，實色可以加到 100%
       const cap = glass ? .88 : 1, fixedA = dg || cg || fixedDark || isGrain;
       const fgMin = cs => Math.min(...cs.map(b => contrast(mix(text, b, .72), b)));
@@ -2192,6 +2216,7 @@ function getDemoArt(idx) {
 }
 function syncCoverArt(idx) {
   const A = ALBUMS[idx] || ALBUMS[0];
+  if (APP) return;   // 電腦版沒有示範專輯；沒有封面的歌用灰底音符（見 CSS）
   A.cover.forEach((c, k) => desk.style.setProperty("--c" + (k + 1), c));
   if (!spTrack) {
     COVER_PAL = A.cover.map(hex2rgb);
@@ -2275,9 +2300,13 @@ function makeLine(text, animate, idx) {
   const k = S.tilt / 100, j = S.jump / 100;
   // 英文、數字這類連在一起的字包成一個 .wd，展開成兩行時才會在空格換行，不會把一個字拆成兩半
   let wd = null;
+  // 一個字一個字出現的樣式：長句（尤其英文）照原本的間隔會唱完了還沒出現完，縮短間隔，最慢在這句的一半時間、1.6 秒內全部出來
+  const slot = LRC[idx] ? Math.max(.5, (LRC[idx + 1] ? LRC[idx + 1][0] : LRC[idx][0] + 6) - LRC[idx][0]) : 6;
+  const q = Math.min(1, Math.min(1600, slot * 500) / Math.max(1, [...text].length * 55));
+  d.style.setProperty("--q", q.toFixed(3));
   d._chs = [...text].map((c, i) => {
     const s = document.createElement("span");
-    s.className = "ch"; s.textContent = c;
+    s.className = c === " " ? "ch sp" : "ch"; s.textContent = c;
     const v = { "--i": i };
     if (S.anim === "type") Object.assign(v, { "--r0": sp(4 * k) + "deg", "--y0": sp(2.5 * k) + "px", "--ink": 1 - r() * .35 * Math.min(1, k * 2) });
     if (S.anim === "scatter") {
@@ -2292,7 +2321,7 @@ function makeLine(text, animate, idx) {
       Object.assign(v, { "--cf": `"${f[0]}"`, "--cfs": `"${(FONT_PAIRS[f[0]] || {}).sc || "Noto Sans SC"}"`, "--cw": f[1], "--cs": .9 + r() * .28, "--cb": pp[0], "--cc": pp[1],
         "--r0": sp(16 * k) + "deg", "--y0": sp(4 * k) + "px" });
     }
-    if (charMode && !typing) { v["--d"] = animate ? i * 55 + "ms" : "0ms"; s.classList.add("on"); }
+    if (charMode && !typing) { v["--d"] = animate ? (i * 55 * q).toFixed(0) + "ms" : "0ms"; s.classList.add("on"); }
     for (const key in v) s.style.setProperty(key, v[key]);
     if (/[\p{L}\p{N}'’-]/u.test(c) && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(c)) {
       if (!wd) { wd = document.createElement("span"); wd.className = "wd"; d.appendChild(wd); }
@@ -2302,7 +2331,10 @@ function makeLine(text, animate, idx) {
   });
   const caret = document.createElement("span");
   caret.className = "caret"; d.appendChild(caret);
-  if (typing) { d._t0 = performance.now(); d._step = 1000 / S.typeSpeed; }
+  if (typing) {
+    // 照設定的速度打；長句會打不完就加快，最慢在這句的六成時間內打完
+    d._t0 = performance.now(); d._step = Math.min(1000 / S.typeSpeed, slot * 600 / Math.max(1, d._chs.length));
+  }
   return d;
 }
 function buildRoll(slot) {
@@ -2338,7 +2370,16 @@ function placeRoll(box, i, jump) {
     st.setProperty("--dl", (k > 0 ? k * 70 : 0) + "ms");
     rl.classList.toggle("cur", k === 0);
   });
+  if (stage) layStage(box, i);
   if (jump) { void box.offsetWidth; box.classList.remove("jump"); }
+}
+// 雙欄的右欄：從正在唱的那句往下、往上一句一句疊，照每句換行後的實際高度留間距；看不到的就排在最外面，等輪到時從那裡進來
+function layStage(box, i) {
+  const gap = S.size * .62, R = box._rls, H = j => R[j].offsetHeight * (j === i ? 1 : Math.abs(j - i) === 1 ? .95 : .9);
+  let y = 0;
+  for (let j = i; j < R.length; j++) { R[j].style.setProperty("--y", y.toFixed(1) + "px"); if (j < i + 5) y += H(j) + gap; }
+  y = 0;
+  for (let j = i - 1; j >= 0; j--) { if (j > i - 4) y -= H(j) + gap; R[j].style.setProperty("--y", y.toFixed(1) + "px"); }
 }
 let lastRoll = -1;
 function showLine(i) {
@@ -2391,6 +2432,24 @@ const meas = document.createElement("span");
 meas.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;left:-9999px";
 document.body.appendChild(meas);
 
+// 一句話用某個字級寫出來多寬（小數）。量過的記起來；字體載入完寬度會變，全部重量
+const natCache = new Map();
+let fontsVer = 0;
+document.fonts.addEventListener("loadingdone", () => { fontsVer++; natCache.clear(); });
+function natW(text, px) {
+  const f = `${S.weight} ${px}px ${fontStack(lineLang(text))}`, k = f + "|" + text;
+  let w = natCache.get(k);
+  if (w == null) {
+    meas.style.font = f; meas.textContent = text;
+    w = meas.getBoundingClientRect().width;
+    if (natCache.size > 1500) natCache.clear();
+    natCache.set(k, w);
+  }
+  return w;
+}
+// 島最寬多少：展開時最多 640；收合時兩邊還要放小圓，手機寬度才不會把小圓擠出畫面
+const maxOpenW = () => Math.min(window.innerWidth * .9, 640);
+const maxPillW = () => Math.min(maxOpenW(), Math.max(180, window.innerWidth - 16 - ($("satCal").hidden && $("satLinks").hidden ? 0 : 92)));
 // 收合時島的寬度跟著這句歌詞的實際字寬走，展開時用固定尺寸
 function fit() {
   if (idle || (noticeOn && !island.classList.contains("open"))) return fitAlt();
@@ -2399,13 +2458,15 @@ function fit() {
   const open = island.classList.contains("open");
   const fontStr = `${S.weight} ${S.size}px ${fontStack(lineLang(LRC[cur][1]))}`;
   if (!document.fonts.check(fontStr, LRC[cur][1])) document.fonts.load(fontStr, LRC.map(l => l[1]).join("")).then(fit);
-  meas.style.font = fontStr;
-  meas.textContent = LRC[cur][1];
   const live = island.querySelector(".compact .line.cur"), cl = island.querySelector(".compact .lyric");
-  let w = meas.offsetWidth;
-  // offsetWidth 不受 transform 影響，飛行中的字不會把島撐大；字已經縮過時換回原本大小的寬度
-  // 用小數的實際寬度：offsetWidth 每個字四捨五入，長句加總誤差大，縮放比例會在兩個值之間來回跳（字一直變大變小）
-  if (live) w = Math.max(w, live._chs.reduce((a, c) => a + c.getBoundingClientRect().width / (parseFloat(getComputedStyle(c).scale) || 1) + (S.anim === "collage" ? 2 : 0), 0) / (cl._fs || 1));
+  let w = natW(LRC[cur][1], S.size);
+  // 字已經縮過時換回原本大小的寬度。會轉、會飛的字（CHAR_MODES）用 offsetWidth，不受 transform 影響；
+  // 其他用小數的實際寬度：offsetWidth 每個字四捨五入，長句加總誤差大，縮放比例會在兩個值之間來回跳
+  if (live) {
+    const spin = CHAR_MODES.includes(S.anim), gap = S.anim === "collage" ? 2 : 0;
+    const sum = live._chs.reduce((a, c) => a + (spin ? c.offsetWidth : c.getBoundingClientRect().width), 0);
+    w = Math.max(w, sum / (cl._fs || 1) + gap * live._chs.length);
+  }
   const mainNat = w;
   if (S.showNext) {
     const nx = LRC[(cur + 1) % LRC.length][1];
@@ -2427,59 +2488,69 @@ function fit() {
   let h = S.height > 36 ? Math.max(S.height, need + 6) : S.showNext && !roll ? need + 16 : Math.max(38, lh + 14 + (pk ? lh * 1.8 : 0));
   // 封面跟著島高放大（跟 CSS 的 .compact .cover 同一條規則）
   const cv = Math.min(64, Math.max(24, h * .62));
-  const maxW = Math.min(window.innerWidth * .9, 640);
+  const maxW = maxOpenW(), maxC = maxPillW();
   const fixed = S.widthMode === "fixed";
   const chrome0 = 28 + (S.eq ? 28 : 0) + 6 + (S.anim === "type" ? S.size * .75 : 0);
   w += chrome0 + (S.cover ? cv + 10 : 0) + Math.max(0, (h - cv) * .375 - 14);
   w = Math.max(w, 120);
   if (fixed) w = S.width;
-  const tier = !fixed ? "m" : Math.min(w, maxW) < 280 ? "s" : Math.min(w, maxW) < 440 ? "m" : "l";
+  const tier = !fixed ? "m" : Math.min(w, maxC) < 280 ? "s" : Math.min(w, maxC) < 440 ? "m" : "l";
   ["s", "m", "l"].forEach(x => island.classList.toggle("tier-" + x, x === tier));
   island.style.setProperty("--peek", (pk ? Math.max(0, (h - lh) / 2 - 2) : 0) + "px");
   // 展開後的尺寸一直先算好，展開內容照這個大小排版，島變大時內容不會跟著一直重排
   // 展開的寬度要放得下放大 1.35 倍的這一句；整首有一句放不下就整首留兩行高
   const two = songNeeds2(maxW), stage = S.expandMode === "stage";
-  const ow = stage ? Math.min(Math.max(556, w + 90), maxW) : Math.min(Math.max(400, w + 60, mainNat * 1.35 + 42), maxW);
+  // 雙欄固定一個寬度：右欄的長句會換行，寬度跟著每句變的話整欄會一直重排
+  const ow = stage ? Math.min(600, maxW) : Math.min(Math.max(400, w + 60, mainNat * 1.35 + 42), maxW);
   const oh = stage ? 264 : 158 + S.size * 3.3 + (roll ? S.size * 1.35 * 1.5 * 1.4 : 0) + (two ? S.size * 1.35 * 1.5 : 0);
   island.style.setProperty("--openW", ow + "px");
   island.style.setProperty("--openH", oh + "px");
   island.style.setProperty("--closedR", h / 2 + "px");
-  desk.style.setProperty("--iw", Math.min(w, maxW) + "px");
+  desk.style.setProperty("--iw", Math.min(w, maxC) + "px");
   desk.style.setProperty("--ih", h + "px");
-  const w0 = w;
+  const w0 = Math.min(fixed ? S.width : w, maxC);   // 收合時最後會長到的寬度
   if (open) { w = ow; h = oh; }
-  island.style.width = Math.min(w, maxW) + "px";
+  island.style.width = Math.min(w, open ? maxW : maxC) + "px";
   island.style.height = h + "px";
   $("tierInfo").textContent = fixed
     ? T("目前版型：{t}。小於 280 是窄、280～440 是中、440 以上是寬。", { t: T({ s: "窄（只有歌詞，置中）", m: "中（封面＋歌詞）", l: "寬（封面＋歌詞＋歌名、剩餘時間）" }[tier]) })
     : T("寬度跟著每一句歌詞伸縮。");
 
-  // 句子比可用寬度長：把字縮小（最小 60%、不小於 11px）。使用者不要歌詞左右移動（12-10），所以不再往左捲，縮到底還放不下就切掉
+  // 句子比可用寬度長：把字縮小（最小 60%、不小於 11px）。使用者不要歌詞左右移動（12-10）；縮到底還放不下，句尾淡出（.over）或「…」
   if (roll) document.querySelectorAll(".roll").forEach(box => {
-    const rl = box._rls[cur], big = rl.closest(".x-lyric") ? (stage ? 1.30 : 1.35) : 1;
-    box._rls.forEach(o => { if (o !== rl) { o.style.removeProperty("--fs"); o._dist = 0; o._rin.style.transform = ""; } });
+    const xl = !!box.closest(".x-lyric"), rl = box._rls[cur];
+    if (!rl) return;
+    if (xl && stage) {
+      // 雙欄：字不縮小，長句換行。版面沒變就不用重排（換句時 placeRoll 會排）
+      const k = [ow, S.size, S.font, S.weight, fontsVer].join("|");
+      if (box._lk !== k) { box._lk = k; box.classList.add("jump"); layStage(box, cur); void box.offsetWidth; box.classList.remove("jump"); }
+      return;
+    }
+    const px = S.size * (xl ? 1.35 : 1), base = rl.clientWidth;
+    if (!base) return;
     // 用島最後會長到的寬度算：島還在彈開時比較窄，用當下的寬度字會先縮小一陣子再放大回來
-    const xl = !!rl.closest(".x-lyric"), target = Math.min(xl ? ow : (fixed ? S.width : w0), maxW);
-    const avail = rl.clientWidth + (xl === open ? target - island.offsetWidth : 0);
-    meas.style.font = `${S.weight} ${S.size * big}px ${fontStack(lineLang(LRC[cur][1]))}`;
-    meas.textContent = LRC[cur][1];
-    const nat = meas.offsetWidth;
-    if (!avail || !nat) return;
-    const fs = Math.min(1, Math.max(Math.max(.6, 11 / (S.size * big)), (avail - 2) / nat));
-    rl.style.setProperty("--fs", fs.toFixed(3));
-    rl._dist = 0;
+    const target = xl ? Math.min(ow, maxW) : w0, avail = base + (xl === open ? target - island.offsetWidth : 0);
+    // 前後句照「輪到它唱時」的寬度先縮好，換句時字才不會突然變大變小
+    const availN = xl || fixed ? avail : avail + maxC - target, floor = Math.max(.6, Math.min(1, 11 / px));
+    for (let j = Math.max(0, cur - 4); j <= cur + 4 && j < box._rls.length; j++) {
+      const o = box._rls[j], a = j === cur ? avail : availN, nat = natW(LRC[j][1], px);
+      let fs = Math.min(1, Math.max(floor, (a - 2) / nat));
+      if (o._fs && Math.abs(fs - o._fs) < .02) fs = o._fs;
+      if (fs !== o._fs) { o._fs = fs; o.style.setProperty("--fs", fs.toFixed(3)); }
+      o.classList.toggle("over", nat * fs > a + 1);
+    }
   });
-  // 一般樣式的長句（收合）：縮字，最小 60%、不小於 11px；還放不下就在句尾「…」（不左右移動）
+  // 一般樣式的長句（收合）：縮字，最小 60%、不小於 11px；還放不下就在句尾「…」，紙片、跳字這種一個字一塊的改成句尾淡出
   if (cl) {
     const sideW = tier === "l" ? (island.querySelector(".compact .side")?.offsetWidth || 0) + 10 : 0;
-    const avail = Math.min(fixed ? S.width : w0, maxW) - chrome0 - (S.cover && tier !== "s" ? cv + 10 : 0) - sideW;
+    const avail = w0 - chrome0 - (S.cover && tier !== "s" ? cv + 10 : 0) - sideW;
     const floor = Math.max(.6, Math.min(1, 11 / S.size));
-    let fs = roll || mainNat <= avail ? 1 : Math.max(floor, (avail - 2) / mainNat);
+    let fs = roll || mainNat <= avail + .5 ? 1 : Math.max(floor, (avail - 2) / mainNat);
     // 差不到 2% 就不改，量的誤差不會讓字來回縮放
     if (cl._fs && Math.abs(fs - cl._fs) < .02 && cl._line === cur) fs = cl._fs;
     cl._fs = fs; cl._line = cur; cl.style.setProperty("--fs", fs.toFixed(3));
     cl._dist = 0;
-    cl.classList.toggle("pan", cl._dist > 0);
+    cl.classList.toggle("over", !roll && ["collage", "scatter"].includes(S.anim) && mainNat * fs > avail + 4);
   }
 }
 // 這首歌有沒有哪一句在展開時一行放不下（字放大 1.35 倍、左右各留 20px）；捲動樣式自己會捲，不用兩行
@@ -2508,7 +2579,30 @@ function sideGeom() {
   ds.setProperty("--sdTop", (H * .16).toFixed(1) + "px");
   ds.setProperty("--sdH", (H * .68).toFixed(1) + "px");
   ds.setProperty("--sdW", (fs * 1.6 * 2).toFixed(1) + "px");
+  sideClear();
   requestAnimationFrame(() => sideTone());
+}
+// 島（和小圓）擋到某一邊的歌詞時，那一邊只用島上面或下面比較長的那一段；展開蓋到時先變淡
+function sideClear() {
+  if (S.anim !== "side") return;
+  const n = (o, k, d) => parseFloat(o.style.getPropertyValue(k)) || d, W = desk.clientWidth, H = desk.clientHeight;
+  const iw = n(desk, "--iw", 280), ih = n(desk, "--ih", 38), f = n(desk, "--txn", 0), sat = ($("satCal").hidden ? 0 : 1) + ($("satLinks").hidden ? 0 : 1);
+  const r = anchorRect(iw, ih), extra = sat * 46, inn = n(desk, "--sdIn", 24), sw = n(desk, "--sdW", 100);
+  r[0] += extra * f; r[2] += extra * (1 + f);
+  const op = island.classList.contains("open") ? anchorRect(n(island, "--openW", 400), n(island, "--openH", 142)) : null;
+  let moved = false;
+  [["sideL", inn, inn + sw], ["sideR", W - inn - sw, W - inn]].forEach(([id, x0, x1]) => {
+    const b = $(id), t0 = H * .16, t1 = H * .84, hit = r[0] < x1 + 10 && r[2] > x0 - 10 && r[1] < t1 && r[3] > t0;
+    let top = t0, h = t1 - t0;
+    if (hit) { const up = r[1] - 24 - t0, dn = t1 - r[3] - 24; if (up > dn) h = up; else { top = r[3] + 24; h = dn; } }
+    const k = hit ? Math.round(top) + "|" + Math.round(h) : "";
+    if ((b._clr || "") !== k) {
+      b._clr = k; moved = true;
+      if (hit) { b.style.setProperty("--sdTop", top + "px"); b.style.setProperty("--sdH", h + "px"); } else { b.style.removeProperty("--sdTop"); b.style.removeProperty("--sdH"); }
+    }
+    b.classList.toggle("under", !!op && op[0] < x1 + 10 && op[2] > x0 - 10 && op[1] < top + h && op[3] > top);
+  });
+  if (moved && cur >= 0 && !idle) { showSide(cur, false); lastSide = cur; }
 }
 // 一句排成一欄：中日文一個字一格、英文一個字（word）一格；每格沿著很緩的波浪左右偏一點，再加一點亂數的偏移、角度、大小、間距
 function sideCol(text, idx) {
@@ -2577,29 +2671,40 @@ function showSide(i, animate) {
 }
 // 島：收合時放封面、歌名、歌手、律動條；展開時沒有歌詞那一塊
 function fitSide() {
-  const open = island.classList.contains("open"), maxW = Math.min(window.innerWidth * .9, 640);
+  const open = island.classList.contains("open"), maxW = maxOpenW();
+  island.classList.remove("tier-s", "tier-l"); island.classList.add("tier-m");   // 從固定寬度的樣式切過來時，右邊的歌名要收掉
   const F = `"Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`;
   meas.style.font = `600 14px ${F}`; meas.textContent = island.querySelector(".sm b").textContent;
   let w = Math.ceil(meas.getBoundingClientRect().width);
   meas.style.font = `500 13px ${F}`; meas.textContent = $("smArtist").textContent;
   w += 8 + Math.ceil(meas.getBoundingClientRect().width);
   const h = S.height > 36 ? S.height : 38, cv = Math.min(64, Math.max(24, h * .62));
-  w = Math.min(maxW, Math.max(150, w + 28 + (S.cover ? cv + 10 : 0) + (S.eq ? 28 : 0) + 6 + Math.max(0, (h - cv) * .375 - 14)));
+  w = Math.min(maxPillW(), Math.max(150, w + 28 + (S.cover ? cv + 10 : 0) + (S.eq ? 28 : 0) + 6 + Math.max(0, (h - cv) * .375 - 14)));
   const ow = Math.min(maxW, Math.max(400, w + 60)), oh = 142;
   island.style.setProperty("--openW", ow + "px"); island.style.setProperty("--openH", oh + "px");
   island.style.setProperty("--closedR", h / 2 + "px");
   desk.style.setProperty("--iw", w + "px"); desk.style.setProperty("--ih", h + "px");
   island.style.width = (open ? ow : w) + "px"; island.style.height = (open ? oh : h) + "px";
+  sideClear();
 }
-// 滑鼠靠近（離那一欄 48px 內）就讓開，離開 72px 外才回來；網頁用 pointermove，電腦版由程式每 0.1 秒給游標位置
+// 那一邊的字現在佔哪一塊。用排版的位置算，不受讓開時滑出去、進退場動畫的 transform 影響
+function sideRect(b) {
+  let r = null;
+  const o = b.getBoundingClientRect();
+  if (!b.classList.contains("avoid")) b._box = [o.left, o.top];
+  b.querySelectorAll(".scol").forEach(c => {
+    const x = (b._box ? b._box[0] : o.left) + c.offsetLeft, y = (b._box ? b._box[1] : o.top) + c.offsetTop, q = [x, y, x + c.offsetWidth, y + c.offsetHeight];
+    r = r ? union(r, q) : q;
+  });
+  return r;
+}
+// 滑鼠靠近（離那一欄 48px 內）就讓開，離開 72px 外才回來；網頁用 pointermove，電腦版由程式定時給游標位置
 function sideAvoid(x, y) {
   ["sideL", "sideR"].forEach(id => {
-    const b = $(id), cols = [...b.querySelectorAll(".scol:not(.out)")];
-    if (!cols.length) { b.classList.remove("avoid"); return; }
-    const r = cols.map(c => c.getBoundingClientRect()).reduce((a, q) => ({ l: Math.min(a.l, q.left), t: Math.min(a.t, q.top), r: Math.max(a.r, q.right), b: Math.max(a.b, q.bottom) }), { l: 1e9, t: 1e9, r: -1e9, b: -1e9 });
-    const dx = Math.max(r.l - x, 0, x - r.r), dy = Math.max(r.t - y, 0, y - r.b), dd = Math.hypot(dx, dy);
-    const on = b.classList.contains("avoid");
-    if (!on && dd < 48) b.classList.add("avoid"); else if (on && dd > 72) b.classList.remove("avoid");
+    const b = $(id), q = sideRect(b), on = b.classList.contains("avoid");
+    if (!q) { b.classList.remove("avoid"); return; }
+    const dd = Math.hypot(Math.max(q[0] - x, 0, x - q[2]), Math.max(q[1] - y, 0, y - q[3]));
+    if (on ? dd > 72 : dd < 48) { b.classList.toggle("avoid", !on); b._av = performance.now(); if (APP) appKick(500); }
   });
 }
 desk.addEventListener("pointermove", e => { if (S.anim === "side") sideAvoid(e.clientX, e.clientY); });
@@ -3012,8 +3117,12 @@ function lineSpring() {
   });
 }
 let openColorTimer = 0;
+// 收合時看不到的按鈕不能用 Tab 走進去
+const inertX = () => document.querySelectorAll(".layer.expanded").forEach(e => { e.inert = !island.classList.contains("open"); });
+inertX();
 const setOpen = v => {
   useSpring(v ? "open" : "close"); island.classList.toggle("open", v); fit();
+  inertX();
   // 程式的毛玻璃：島變大變小後後面蓋到的範圍不一樣，展開／收起完再照新的範圍算一次顏色
   if (APP && BD.on) { clearTimeout(openColorTimer); openColorTimer = setTimeout(autoColor, (S.springDur || 560) + 60); }
 };
@@ -3095,6 +3204,31 @@ PRESETS.forEach(p => {
   b.addEventListener("click", () => usePreset(p.id));
   (p.group === "bt" ? presetBoxBt : p.group === "beat" ? presetBoxBeat : p.group === "roll" ? presetBoxRoll : p.special ? presetBoxSp : presetBox).appendChild(b);
 });
+// 存檔裡沒有的欄位（之後新加的設定）一律用最基本的值補，不能用 PRESETS[0]：樣式的順序會變，舊存檔就會被改掉
+const fillStyle = v => Object.assign({}, BASE, PRESETS.find(p => p.id === "classic").s, v);
+// 「我的樣式」：動過微調就自動存一份，去試別的樣式之後點一下就能換回來
+const sameStyle = (a, b) => Object.keys(b).every(k => k === "wordShine" || a[k] === b[k]);
+const matchPreset = () => (PRESETS.find(p => sameStyle(S, { ...BASE, ...p.s, ...(APP_HOST ? { feather: 0 } : {}) })) || {}).id || "mine";
+const markPreset = () => { const id = matchPreset(); allPresetBtns().forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id)); };
+function renderMine() {
+  const m = store.get("myStyle", null), ok = !!m && typeof m === "object";
+  $("mineBox").hidden = !ok;
+  if (!ok) return;
+  const v = fillStyle(m), b = document.createElement("button");
+  b.className = "preset"; b.dataset.id = "mine"; b.setAttribute("aria-pressed", matchPreset() === "mine");
+  const sw = document.createElement("div"), n = document.createElement("b"), d = document.createElement("span");
+  sw.className = "swatch"; sw.textContent = "凌晨三點的城市"; sw.style.fontFamily = `"${String(v.font).replace(/["\\]/g, "")}"`; sw.style.fontWeight = v.weight;
+  n.textContent = T("我的樣式"); d.textContent = T("你調過的設定。點別的樣式也不會不見，點這張就換回來。");
+  b.append(sw, n, d);
+  b.addEventListener("click", () => {
+    const w = fillStyle(store.get("myStyle", {}));
+    for (const k in S) delete S[k];
+    Object.assign(S, w);
+    apply(); markPreset();
+    if (cur >= 0) showLine(cur);
+  });
+  $("presetsMine").replaceChildren(b);
+}
 function usePreset(id) {
   for (const k in S) delete S[k];
   Object.assign(S, BASE, PRESETS.find(p => p.id === id).s);
@@ -3109,8 +3243,8 @@ function usePreset(id) {
   const el = $(k);
   el.addEventListener("input", () => {
     S[k] = el.type === "checkbox" ? el.checked : (el.type === "range" || k === "weight") ? Number(el.value) : el.value;
-    allPresetBtns().forEach(b => b.setAttribute("aria-pressed", "false"));
     apply();
+    store.set("myStyle", S); renderMine(); markPreset();
     if (["anim", "jump", "tilt", "peek", "sideSize", "expandMode"].includes(k)) showLine(cur);
   });
 });
@@ -3208,7 +3342,7 @@ function stopButton() {
   stopPlayback();
 }
 function resumeButton() {
-  if (APP) appCall("control", "play");
+  if (APP) { if (appHasTrack) appCall("control", "play"); else appCall("open_link", "spotify:"); }
   else if (spOn()) { spStopped = false; spControl("play"); } else playAlbum(albumIdx);
 }
 $("bStop").addEventListener("click", stopButton);
@@ -3224,7 +3358,7 @@ function renderIdle() {
   $("ixAlbums").hidden = !M.modAlbums || (spOn() && !spRecent.length);
   $("ixEvents").hidden = !M.modCal;
   $("ixEmpty").hidden = !$("ixAlbums").hidden;
-  $("ixResume").textContent = APP ? T("繼續播放") : spOn() ? T("在 Spotify 繼續播放") : T("繼續播放「{t}」", { t: ALBUMS[albumIdx].title });
+  $("ixResume").textContent = APP ? T(appHasTrack ? "繼續播放" : "打開 Spotify") : spOn() ? T("在 Spotify 繼續播放") : T("繼續播放「{t}」", { t: ALBUMS[albumIdx].title });
   if (M.modCal) {
     const list = todayEvents().filter(e => !e.done).slice(0, 3);
     $("ixList").innerHTML = list.length
@@ -3234,7 +3368,7 @@ function renderIdle() {
 }
 // 沒播歌、或提醒蓋過收合的島時，島的大小照這些內容算
 function fitAlt() {
-  const open = island.classList.contains("open"), maxW = Math.min(window.innerWidth * .9, 640);
+  const open = island.classList.contains("open"), maxW = maxOpenW(), maxC = maxPillW();
   const ntc = noticeOn && !open, wel = island.classList.contains("welcome");
   meas.style.font = `${ntc || wel ? 600 : 500} 14px "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`;
   let w;
@@ -3243,7 +3377,7 @@ function fitAlt() {
     const a = Math.ceil(meas.getBoundingClientRect().width);
     meas.style.font = `500 13px "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`; meas.textContent = $("welB").textContent;
     w = Math.max(a, Math.ceil(meas.getBoundingClientRect().width)) + 16 + 17 + 10 + 20 + 4;
-    w = Math.min(w, maxW);
+    w = Math.min(w, maxC);
     island.style.setProperty("--closedR", "30px");
     desk.style.setProperty("--iw", w + "px"); desk.style.setProperty("--ih", "60px");
     island.style.width = w + "px"; island.style.height = "60px";
@@ -3259,7 +3393,7 @@ function fitAlt() {
     meas.style.fontSize = "13px"; meas.textContent = $("icTime").textContent;
     w = tw + Math.ceil(meas.getBoundingClientRect().width) + 28 + 17 + 20 + 8;
   }
-  w = Math.min(Math.max(w, 150), maxW);
+  w = Math.min(Math.max(w, 150), maxC);
   const h = ntc ? 42 : 38;
   island.style.setProperty("--closedR", h / 2 + "px");
   desk.style.setProperty("--iw", w + "px");
@@ -3424,7 +3558,7 @@ $("calQuick").addEventListener("submit", e => {
 // 產生連結：node scripts/island-link.mjs events.json，說明在 CLAUDE.md
 function parseImport(items) {
   return (Array.isArray(items) ? items : []).filter(x => x && typeof x === "object" && String(x.title || "").trim()).map(x => ({
-    id: uid(), date: validDate(x.date) || todayStr(), time: validTime(x.time), title: String(x.title).trim().slice(0, 60),
+    id: uid(), badDate: !!x.date && !validDate(x.date), date: validDate(x.date) || todayStr(), time: validTime(x.time), title: String(x.title).trim().slice(0, 60),
     note: x.note ? String(x.note).trim().slice(0, 120) : "", done: !!x.done,
   }));
 }
@@ -3449,9 +3583,12 @@ function importFromHash() {
   if (m[1] === "replace") events = [];
   const key = x => x.date + x.time + x.title, have = new Set(events.map(key));
   const fresh = items.filter(x => !have.has(key(x)));
+  const bad = fresh.filter(x => x.badDate).length;
+  fresh.forEach(x => { delete x.badDate; });
   events.push(...fresh);
   saveEvents();
-  showNotice(T("行程"), T(m[1] === "replace" ? "換成新的 {n} 筆" : "加入了 {n} 筆", { n: fresh.length }));
+  showNotice(T("行程"), m[1] === "add" && items.length && !fresh.length ? T("這些行程已經在裡面了")
+    : T(m[1] === "replace" ? "換成新的 {n} 筆" : "加入了 {n} 筆", { n: fresh.length }) + (bad ? T("，{n} 筆日期看不懂，放在今天", { n: bad }) : ""));
 }
 window.addEventListener("hashchange", importFromHash);
 setTimeout(importFromHash, 700);
@@ -3473,14 +3610,15 @@ const noticeQ = [];
 function showNotice(when, text) {
   // 上一則還在：排隊，一則一則放
   if (noticeOn) { if (!noticeQ.some(q => q[0] === when && q[1] === text)) noticeQ.push([when, text]); return; }
-  $("ntTime").textContent = when; $("ntText").textContent = text;
+  $("ntTime").textContent = $("xnTime").textContent = when; $("ntText").textContent = $("xnText").textContent = text;
   noticeOn = true; island.classList.add("notice");
   if (APP) appHide();
-  useSpring("open"); fit();
-  if (!island.classList.contains("open")) setTimeout(() => spawnRipple(.9), 260);
+  if (!island.classList.contains("open")) { useSpring("open"); fit(); setTimeout(() => spawnRipple(.9), 260); }
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => {
-    noticeOn = false; island.classList.remove("notice"); useSpring("close"); fit();
+    noticeOn = false; island.classList.remove("notice");
+    if (!island.classList.contains("open")) useSpring("close");
+    fit();
     if (APP) appHide();
     if (noticeQ.length) setTimeout(() => showNotice(...noticeQ.shift()), 500);
   }, 8000);
@@ -3532,7 +3670,7 @@ loadLinks();
 // 網址沒寫開頭就當成 https；擋掉 javascript: 這類會在頁面裡執行程式的寫法
 const safeUrl = u => {
   const v = String(u || "").trim();
-  if (!v || /^(javascript|data|vbscript|file):/i.test(v)) return "";
+  if (!v || /^(javascript|data|vbscript|file):/i.test(v) || /^([a-z]:[\\/]|\\\\)/i.test(v)) return "";   // 電腦裡的檔案（C:\…）也不行
   // 「主機:埠」（localhost:3000）不是程式的連結，補 https；其他「xxx:」開頭的照原樣（spotify:、ms-word:…）
   if (/^[\w.-]+:\d+(\/|$)/.test(v)) return "https://" + v;
   return /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : "https://" + v;
@@ -3639,6 +3777,8 @@ function togglePanel(pid, sat) {
   pn.style.setProperty("--ox", r.left + r.width / 2 - left + "px");
   pn.style.setProperty("--oy", up ? "100%" : "0");
   pn.classList.add("on"); sat.setAttribute("aria-expanded", "true");
+  // 網頁版打開行程就能直接打字（手機會跳出鍵盤蓋住畫面，不自動）；電腦版在 appPanel 裡處理
+  if (!APP && pid === "pnCal" && matchMedia("(hover: hover)").matches) $("calInput").focus({ preventScroll: true });
   if (APP_SATS) queueMicrotask(appPanel);
 }
 // 告訴程式現在開著哪個面板：開著時程式讓視窗拿得到鍵盤焦點（行程要打字），使用者去點別的視窗時會回 "outside"
@@ -3665,7 +3805,11 @@ $("lkGrid").addEventListener("click", e => {
   setTimeout(closePanels, 150);
 });
 document.addEventListener("pointerdown", e => { if (!e.target.closest(".panel, .sat")) closePanels(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closePanels(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (document.querySelector(".panel.on")) { closePanels(); return; }
+  if (island.classList.contains("open")) { if (island.contains(document.activeElement)) island.focus(); setPinned(false, false); setOpen(false); }
+});
 window.addEventListener("resize", closePanels);
 document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => {
   if (APP) appCall("settings", b.dataset.goto);
@@ -3749,7 +3893,7 @@ const SYNC = {
   lyricOffset: () => { const v = +store.get("lyricOffset", 0); lyrOffset = isFinite(v) ? Math.max(-2, Math.min(2, v)) : 0; renderOffset(); },
   toTrad: () => { $("toTrad").checked = store.get("toTrad", true); if (spTrack && spTrack.raw) showLyrics(spTrack, spTrack.raw); },
   localFonts: () => syncLocalFonts(),
-  lang: () => { UI_LANG = store.get("lang", UI_LANG); applyUILang(); },
+  lang: () => { UI_LANG = store.get("lang", UI_LANG); applyUILang(); if (APP) appCall("lang", UI_LANG); },
   appNow: () => renderNow(),
   appGlass: () => { if (APPSET) apply(); },
 };
@@ -3806,6 +3950,7 @@ function applyPos() {
   });
   document.documentElement.style.scrollPaddingTop = desk.offsetHeight + 12 + "px";
   if (desk.clientHeight !== H0) drawWall();
+  sideClear();
   if (!APPSET) $("posSel").value = presetOf(POS);
 }
 function presetOf(p) {
@@ -4075,7 +4220,7 @@ function spShowTrack(info, lines, pos) {
   document.querySelectorAll("[data-next]").forEach(n => { n.textContent = ""; });
   document.querySelectorAll("[data-title]").forEach(b => { b.textContent = info.name; tagJa(b, info.name); });
   tagJa($("xArtist"), info.artist + info.album);
-  $("xArtist").textContent = `${info.artist} · ${info.album}`;
+  $("xArtist").textContent = [info.artist, info.album].filter(Boolean).join(" · ");
   $("smArtist").textContent = info.artist;
   $("tEnd").textContent = fmt(DUR);
   lyrState(info);
@@ -4434,7 +4579,7 @@ async function spInit() {
 //   control(cmd)、seek(秒)：控制播放；region(rect, dpr)：島佔的範圍，視窗只有這塊收得到滑鼠，其他地方點得到底下的視窗
 const LIVE = { on: false, e: 0, env: { kick: 0, snare: 0, hat: 0 }, n: { kick: -1, snare: -1, hat: -1 } };
 const LIVE_DECAY = { kick: .13, snare: .15, hat: .05 };
-let appCfg = { hideIdle: true }, appBusy = { media: false, beat: false, bd: false };
+let appHasTrack = false, appCfg = { hideIdle: true }, appBusy = { media: false, beat: false, bd: false };
 const appCall = (fn, ...a) => { try { return window.pywebview.api[fn](...a); } catch { return Promise.resolve(null); } };
 function liveHit(kind, s) {
   const e = Math.max(.35, LIVE.e), pa = S.beatAmt / 100;
@@ -4480,7 +4625,9 @@ async function appMedia() {
     appCfg = r.cfg || appCfg;
     // 系統匣把毛玻璃關掉：改回深色底
     if (appCfg.glass === false && BD.on) { bdOff(); autoColor(); }
-    const m = r.track;
+    // 只跟 Spotify（使用者 12-11：YouTube 和其他播放器先不做）。新版程式只會給 Spotify 的，這裡擋的是還沒更新的舊版
+    const m = r.track && /^(?!.*spotify).+/i.test(r.track.app || "") ? null : r.track;
+    if (appHasTrack !== !!m) { appHasTrack = !!m; if (idle) renderIdle(); }
     if (!m) { spTrack = null; playing = false; if (!idle) stopPlayback(); }
     else {
       playing = !!m.playing;
@@ -4488,7 +4635,7 @@ async function appMedia() {
       // 暫停超過 30 秒就換成沒播歌的樣子（設定要隱藏的話整個島淡出）；一開始播又回來
       if (!playing && Date.now() - spPausedSince > 30000) { if (!idle) stopPlayback(); }
       else {
-        if (idle) { idle = false; island.classList.remove("idle"); spTrack = null; }
+        if (idle) { idle = false; island.classList.remove("idle"); spTrack = null; if (island.classList.contains("welcome")) endWelcome(); }
         if (!spTrack || spTrack.id !== m.id) appLoadTrack(m);
         else if (!seeking && performance.now() > seekHold && Math.abs(t - m.pos) > .6) t = Math.min(m.pos, DUR - .01);
         setPlayIcon();
@@ -4513,7 +4660,7 @@ function appSyncStyle() {
     const v = JSON.parse(raw);
     if (!v || typeof v !== "object") return;
     for (const k in S) delete S[k];
-    Object.assign(S, BASE, PRESETS[0].s, v);
+    Object.assign(S, fillStyle(v));
     apply();
     appStyleKey = localStorage.getItem("lyricIsland.style") || "";
     if (cur >= 0) { const c = cur; cur = -1; showLine(c); }
@@ -4567,12 +4714,18 @@ function appShapes() {
 }
 const islHist = [];
 function appRegion() {
-  const shapes = appShapes(), f = v => Math.floor(v / 8) * 8, c = v => Math.ceil(v / 8) * 8;
+  const now2 = performance.now(), shapes = appShapes(), f = v => Math.floor(v / 8) * 8, c = v => Math.ceil(v / 8) * 8;
   // 島的字會飛出去（跳字歸位）或有粒子、羽化時，周圍多留一點
   const mi = S.fxParticles || S.fxRipple ? 34 : S.feather > 0 ? Math.max(24, S.feather + 8) : S.anim === "scatter" ? Math.max(16, S.jump * .36 + 8) : 16;
   const rects = shapes.map(({ el, r }) => {
     const m = el === island ? mi : el.classList.contains("panel") ? 16 : 10;
     return [f(Math.max(0, r[0] - m)), f(Math.max(0, r[1] - m)), c(r[2] + m), c(r[3] + m)];
+  });
+  // 兩側的歌詞：字佔的那一塊也要留著才看得到。留著就會收到滑鼠，所以滑鼠靠近、淡掉之後整塊放掉，點得到底下的視窗
+  if (S.anim === "side" && shapes.length && !idle) ["sideL", "sideR"].forEach(id => {
+    const b = $(id), q = sideRect(b);
+    if (!q || (b.classList.contains("avoid") && now2 - (b._av || 0) > 260)) return;
+    rects.push([f(Math.max(0, q[0] - 24)), f(Math.max(0, q[1] - 24)), c(q[2] + 24), c(q[3] + 24)]);
   });
   // 拖曳中島移得很快，整個視窗都先留著（滑鼠本來就按著島），放開再縮回來
   const moving = APP_FULL && !!(drag && drag.moved);
@@ -4670,13 +4823,16 @@ function appInit() {
     stopPlayback();
     island.classList.toggle("app-hide", true);
     appSyncStyle();
-    appMedia(); setInterval(appMedia, 500);
+    // 第一次開：沒在播歌的話先把島顯示出來，不然整個畫面什麼都沒有，會以為沒開成功
+    appMedia().then(() => { if (!store.get("welcomed", false) && idle) showWelcome(); });
+    setInterval(appMedia, 500);
+    appCall("lang", UI_LANG);
     if (!RHYTHM_OFF) setInterval(appBeat, 33);
     appBackdrop();
     setInterval(() => { appSyncStyle(); syncStores(); }, 1000);
     // 兩側的歌詞不收滑鼠：游標位置、後面亮不亮由程式給
     const sideShown = () => S.anim === "side" && !island.classList.contains("app-hide") && !idle;
-    setInterval(() => { if (sideShown()) appCall("cursor").then(p => { if (p) sideAvoid(p[0], p[1]); }); }, 100);
+    setInterval(() => { if (sideShown()) appCall("cursor").then(p => { if (p) sideAvoid(p[0], p[1]); }); }, 40);
     setInterval(() => {
       if (!sideShown()) return;
       const rs = ["sideL", "sideR"].map(id => { const b = $(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; });
@@ -4744,7 +4900,8 @@ function applyUILang() {
   translateDOM();
   document.querySelectorAll(".preset").forEach(b => { if (b._p) { b.querySelector("b").textContent = T(b._p.name); b.querySelector("span").textContent = T(b._p.desc); } });
   $("wallbar").querySelectorAll("button").forEach(b => { const w = WALLS.find(x => x.id === b.dataset.id); if (w) b.textContent = T(w.name); });
-  buildMatBar();
+  buildMatBar(); renderMine();
+  $("wallbar").setAttribute("aria-label", T("測試桌布"));
   $("soundBtn").textContent = T(sound ? "關掉鼓聲" : "播放示範鼓聲");
   $("stopNow").textContent = T(idle ? "開始播放" : "停止播放");
   $("copy").textContent = T("複製設定");
@@ -4776,20 +4933,32 @@ if (qs.has("clean")) document.body.classList.add("clean-shot");
 syncCoverArt(0);
 drawWall();
 $("wallbar").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === wallId));
-const savedStyle = store.get("style", null);
-usePreset(PRESETS.some(p => p.id === hp) ? hp : "bgLiquid");
+let savedStyle = store.get("style", null);
+const altStyle = store.get("styleAlt", null);
+if (altStyle && typeof altStyle === "object") {
+  // 跟那一版的預設（液態玻璃）一樣＝沒有動過，保留原本的；不一樣才是那段時間自己調的
+  const def = { ...BASE, ...PRESETS.find(p => p.id === "bgLiquid").s };
+  if (Object.keys(def).some(k => k !== "wordShine" && k in altStyle && altStyle[k] !== def[k])) savedStyle = altStyle;
+}
+try { localStorage.removeItem("lyricIsland.styleAlt"); } catch {}
+usePreset(PRESETS.some(p => p.id === hp) ? hp : "classic");
 // 上次調好的樣式存在這個瀏覽器裡，重新整理後接著用（網址有指定樣式時除外）
 if (!PRESETS.some(p => p.id === hp) && !qs.get("mat") && savedStyle && typeof savedStyle === "object" && !Array.isArray(savedStyle)) {
   for (const k in S) delete S[k];
-  Object.assign(S, BASE, PRESETS[0].s, savedStyle);
+  Object.assign(S, fillStyle(savedStyle));
+  // 12-10、12-11 的版本會把舊樣式的展開方式補成雙欄；雙欄只配捲動歌詞，其他動畫的改回單欄（只修一次）
+  if (!store.get("stageFix", false)) { if (S.expandMode === "stage" && S.anim !== "roll") S.expandMode = "stack"; store.set("stageFix", true); }
   delete S.karaoke; delete S.sync;   // 逐字填色和「唱到才出現」已經拿掉（只有每句時間，怎麼估都會忽快忽慢）
   // 打字速度預設從 35 改成 15 字/秒：前一版存下來的 35 換成新預設（只換一次）
   if (!store.get("typeSpeed15", false)) { if (S.typeSpeed === 35) S.typeSpeed = 15; store.set("typeSpeed15", true); }
   // 逐字發光在有逐字時間之前預設是關的，舊的存檔都是 false：打開一次（之後使用者自己關掉就尊重）
   if (!store.get("wordShineOn", false)) { S.wordShine = true; store.set("wordShineOn", true); }
-  allPresetBtns().forEach(b => b.setAttribute("aria-pressed", PRESETS.some(p => p.id === b.dataset.id && Object.entries({ ...BASE, ...p.s }).every(([k, v]) => S[k] === v))));
   apply();
+  // 以前調好的樣式還沒有存成「我的樣式」：不是現成的樣式就先存一份
+  if (!store.get("myStyle", null) && matchPreset() === "mine") store.set("myStyle", S);
+  markPreset();
 }
+renderMine();
 if (qs.get("alb") !== null && ALBUMS[+qs.get("alb")]) { const keep = { ...S }; setTrack(+qs.get("alb")); Object.assign(S, keep); apply(); }
 if (qs.get("mat")) { S.material = qs.get("mat"); apply(); }
 if (qs.get("font")) { S.font = qs.get("font"); apply(); }
