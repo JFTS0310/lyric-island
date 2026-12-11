@@ -951,7 +951,8 @@
   }
 
   /* Lyricify 雙欄舞台展開版型（左欄大封面＋歌名＋細進度條＋控制；右欄多行階層捲動歌詞；頂端中央妙控條） */
-  .desk:has(.island.stage-mode) { height: clamp(340px, 48vh, 390px); }
+  /* 只有網頁的模擬桌面要變高；電腦版的桌面是整個螢幕，限制高度會讓島拉不到下半部 */
+  html:not(.app) .desk:has(.island.stage-mode) { height: clamp(340px, 48vh, 390px); }
   .island.stage-mode.open { border-radius: min(var(--radius), 24px); }
   .island.stage-mode .layer.expanded.music {
     display: grid;
