@@ -38,7 +38,7 @@ SITE = "https://jfts0310.github.io/lyric-island/"
 DATA = os.environ.get("LYRIC_DATA") or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
 os.makedirs(DATA, exist_ok=True)
 CFG_PATH = os.path.join(DATA, "config.json")
-APP_VERSION = 3   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
+APP_VERSION = 4   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
 FROZEN = getattr(sys, "frozen", False)
 RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -359,6 +359,10 @@ class Api:
     def gcal(self, have=None):
         """Google 行事曆的行程和連動狀態；have＝網頁手上的版本，沒變回 None。網址不會給網頁。"""
         return self._gcal.get(have)
+
+    def away(self):
+        """多久沒有動電腦（秒）。提早提醒等人在電腦前再跳，不然 8 秒就過了沒看到。"""
+        return winutil.idle_seconds()
 
     def gcal_paste(self):
         """把剪貼簿裡的 iCal 網址加進設定檔。網址由程式直接讀剪貼簿，不經過網頁。回傳 ok／same／bad。"""

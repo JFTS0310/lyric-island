@@ -753,6 +753,12 @@
   .ev.done .x b { text-decoration: line-through; color: #8f94a0; }
   .ev button { width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: #8f94a0; cursor: pointer; font-size: 16px; line-height: 1; }
   .ev button:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .ev button.bell { display: inline-flex; align-items: center; gap: 4px; width: auto; height: 22px; margin: 2px 0 1px -5px; padding: 0 7px 0 5px; font: inherit; font-size: 12px; line-height: 1; color: #7d828e; }
+  .ev button.bell.on { color: #ffd479; }
+  .ev .bell em { font-style: normal; }
+  .ev button.bell:not(.on) { float: right; margin: 0 0 0 6px; padding: 0 5px; }
+  .ev button.bell:not(.on) em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ev .bell svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .cal-empty { margin: 8px 2px 2px; font-size: 13px; color: #a9adb8; }
 
   /* ---------- 新功能的設定 ---------- */
@@ -1432,6 +1438,8 @@
       <h3>行程</h3>
       <label class="check"><input type="checkbox" id="calRemind"> 時間到時島會跳出來提醒</label>
       <label class="check"><input type="checkbox" id="calEarly"> 提前 10 分鐘也提醒</label>
+      <label class="check"><input type="checkbox" id="calAuto"> 重要的從 3 天前開始，每天提醒一次</label>
+      <p class="note">名稱有截止、口試、面試、考試、放榜、報到、繳費的算重要。要更早，點島旁邊的日曆小圓，按那一筆的鈴鐺，可以改成 1 週前、2 週前，或不提早。</p>
       <div class="btns"><button class="sound-btn" id="testNotice" type="button">試一次提醒</button><button class="sound-btn" id="calClear" type="button">清空所有行程</button></div>
       <p class="note">行程和捷徑只存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。</p>
       <div id="gcalBox" hidden>
@@ -1443,7 +1451,7 @@
           <li>捲到最下面「整合日曆」，複製「iCal 格式的私人網址」。</li>
           <li>回來按「貼上複製好的網址」，或打開設定檔自己貼、存檔。有好幾個日曆就一個一個加。</li>
         </ol>
-        <p class="note">島上會顯示接下來 14 天的行程，時間到也會提醒。只能看，要改請到 Google 日曆改。這個網址等同密碼，只存在這台電腦的 %APPDATA%\LyricIsland\gcal.txt，不會上傳，也不要傳給別人。學校帳號可能沒有這一項。</p>
+        <p class="note">島上會顯示接下來 14 天的行程，再往後 4 個月只列單次的活動，時間到會提醒。只能看，要改請到 Google 日曆改。這個網址等同密碼，只存在這台電腦的 %APPDATA%\LyricIsland\gcal.txt，不會上傳，也不要傳給別人。學校帳號可能沒有這一項。</p>
       </div>
     </div>
   </div>
@@ -1499,8 +1507,12 @@ const EN = {
   "捲到最下面「整合日曆」，複製「iCal 格式的私人網址」。": "Scroll down to “Integrate calendar” and copy the “Secret address in iCal format”.",
   "回來按「貼上複製好的網址」，或打開設定檔自己貼、存檔。有好幾個日曆就一個一個加。": "Come back and press “Paste the copied link”, or open the settings file, paste it there and save. Add several calendars one at a time.", "打開設定檔自己貼": "Open the settings file",
   "加好了，讀取中…": "Added. Loading…", "這個日曆已經加過了。": "That calendar is already added.", "剪貼簿裡沒有 iCal 私人網址。照下面的步驟複製後再按一次。": "There's no secret iCal address on the clipboard. Copy it using the steps below, then press again.", "讀取中…": "Loading…",
-  "島上會顯示接下來 14 天的行程，時間到也會提醒。只能看，要改請到 Google 日曆改。這個網址等同密碼，只存在這台電腦的 %APPDATA%\\LyricIsland\\gcal.txt，不會上傳，也不要傳給別人。學校帳號可能沒有這一項。": "The island shows the next 14 days and reminds you on time. Read-only: make changes in Google Calendar. Treat the link like a password: it stays on this computer in %APPDATA%\\LyricIsland\\gcal.txt, is never uploaded, and shouldn't be shared. School accounts may not offer it.",
-  "還沒連動。": "Not connected yet.", "已連動 {n} 個日曆，接下來 14 天有 {m} 筆（{t} 更新）": "{n} calendar(s) connected, {m} entries in the next 14 days (updated {t})",
+  "島上會顯示接下來 14 天的行程，再往後 4 個月只列單次的活動，時間到會提醒。只能看，要改請到 Google 日曆改。這個網址等同密碼，只存在這台電腦的 %APPDATA%\\LyricIsland\\gcal.txt，不會上傳，也不要傳給別人。學校帳號可能沒有這一項。": "The island shows the next 14 days, plus one-off events up to 4 months ahead, and reminds you on time. Read-only: make changes in Google Calendar. Treat the link like a password: it stays on this computer in %APPDATA%\\LyricIsland\\gcal.txt, is never uploaded, and shouldn't be shared. School accounts may not offer it.",
+  "提早提醒": "Remind early", "提早提醒：按一下切換": "Remind early: click to change", "{x}開始提醒": "Remind from {x}", "{n} 天前": "{n} day(s) before", "1 週前": "1 week before", "2 週前": "2 weeks before",
+  "{n} 天後": "In {n} days", "還有": "Also", "{n} 件快到了，點日曆小圓看": "{n} more coming up. Click the calendar bubble.", "之後的重要日子": "Later", "到 {d}": "to {d}",
+  "重要的從 3 天前開始，每天提醒一次": "Remind daily from 3 days before important ones",
+  "名稱有截止、口試、面試、考試、放榜、報到、繳費的算重要。要更早，點島旁邊的日曆小圓，按那一筆的鈴鐺，可以改成 1 週前、2 週前，或不提早。": "Deadlines, interviews, exams and similar count as important. For an earlier start, click the calendar bubble and press that item's bell: 1 week, 2 weeks, or none.",
+  "還沒連動。": "Not connected yet.", "已連動 {n} 個日曆，讀到 {m} 筆（{t} 更新）": "{n} calendar(s) connected, {m} entries (updated {t})",
   "存著的網址有看不懂的。按「中斷連動」後重新加一次。": "A saved link can't be used. Press “Disconnect” and add it again.",
   "Google 說這個網址不能用。可能沒複製完整、已經重設，或貼成沒有公開的「公開網址」。": "Google rejected this link. It may be incomplete, reset, or the public address of a private calendar.",
   "連不到 Google 日曆，先顯示上次讀到的，等一下會再試。": "Can't reach Google Calendar. Showing the last copy; it will retry shortly.",
@@ -3528,7 +3540,7 @@ const M = {};
 const APP_SATS = APP && !!window.pywebview?.api?.regions;
 if (APP_SATS) document.documentElement.classList.add("app-sats");
 function loadMods() {
-  Object.assign(M, { modAlbums: true, modCal: true, modLinks: true, calRemind: true, calEarly: true }, store.get("mods", {}));
+  Object.assign(M, { modAlbums: true, modCal: true, modLinks: true, calRemind: true, calEarly: true, calAuto: true }, store.get("mods", {}));
   // 程式跟著電腦上的播放器走，不能選示範專輯
   if (APP) M.modAlbums = false;
   if (APP && !APP_SATS) M.modCal = M.modLinks = false;
@@ -3686,9 +3698,33 @@ function nextToday() {
   const now = hm(new Date()), l = todayLeft();
   return l.find(e => e.time && e.time >= now) || l.find(e => !e.time) || null;
 }
-// 島上「接下來」要顯示哪一筆：今天的下一個，今天沒有了就明天第一個
-const nextUp = () => M.modCal ? nextToday() || dayEvents(tomorrowStr())[0] || null : null;
-const nextWhen = e => e.date === todayStr() ? e.time || T("今天") : `${T("明天")} ${e.time}`.trim();
+// ---------- 提早提醒：從幾天前開始，每天提醒一次，直到當天 ----------
+// 行程面板每一筆旁邊的鈴鐺可以切換；沒按過的，名稱像「口試、截止」這種就預設 3 天前（設定可以關）
+const AHEAD = [0, 1, 3, 7, 14], AUTO_RE = /截止|口試|面試|考試|期中|期末|放榜|榜示|報到|繳費|繳交|deadline|due\b|interview|exam/i;
+const aheadMap = (() => { const v = store.get("ahead", {}); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; })();
+const aheadKey = e => e.k || e.id;
+const aheadDays = e => AHEAD.includes(aheadMap[aheadKey(e)]) ? aheadMap[aheadKey(e)] : M.calAuto && AUTO_RE.test(e.title) ? 3 : 0;
+const daysTo = ds => Math.round((new Date(ds + "T00:00") - new Date(todayStr() + "T00:00")) / 864e5);
+// 現在該提早提醒的：還沒到、而且進入提醒的天數了。跨日的活動只算第一天。整天的當天也要說一次（有時間的當天由 checkReminders 提醒）
+const aheadDue = () => { const seen = new Set(); return allEvents().filter(e => !e.done && (!e.d0 || e.d0 === e.date)).sort(sortEv).filter(e => { const N = aheadDays(e), n = daysTo(e.date), k = aheadKey(e); if (!N || n < (e.time ? 1 : 0) || n > N || seen.has(k)) return false; seen.add(k); return true; }); };
+const inDays = n => n === 0 ? T("今天") : n === 1 ? T("明天") : T("{n} 天後", { n });
+let aheadBusy = false;
+async function checkAhead() {
+  if (aheadBusy || !M.modCal || !M.calRemind || appHidden || noticeOn || new Date().getHours() < 8) return;
+  const done = store.get("aheadDone", {}), td = todayStr(), ids = done && done.date === td && Array.isArray(done.ids) ? done.ids : [];
+  const due = aheadDue().filter(e => !ids.includes(aheadKey(e)));
+  if (!due.length) return;
+  aheadBusy = true;
+  try {
+    if (APP && window.pywebview.api.away && await appCall("away") > 60) return;   // 人不在電腦前，等回來再跳
+    store.set("aheadDone", { date: td, ids: ids.concat(due.map(aheadKey)) });
+    due.slice(0, 4).forEach(e => showNotice(inDays(daysTo(e.date)), e.title));
+    if (due.length > 4) showNotice(T("還有"), T("{n} 件快到了，點日曆小圓看", { n: due.length - 4 }));
+  } finally { aheadBusy = false; }
+}
+// 島上「接下來」要顯示哪一筆：今天的下一個，今天沒有了就明天第一個，再沒有就看有沒有快到的重要日子
+const nextUp = () => M.modCal ? nextToday() || dayEvents(tomorrowStr())[0] || aheadDue()[0] || null : null;
+const nextWhen = e => { const n = daysTo(e.date); return n === 0 ? e.time || T("今天") : n === 1 ? `${T("明天")} ${e.time}`.trim() : inDays(n); };
 function renderNext() {
   const e = nextUp(), had = island.classList.contains("has-next");
   $("xnxTime").textContent = e ? nextWhen(e) : ""; $("xnxText").textContent = e ? e.title : "";
@@ -3705,13 +3741,23 @@ function dayLabel(ds) {
 }
 function renderCal() {
   const td = todayStr();
-  const row = e => e.g ? `<div class="ev g"><i class="g" title="${T("Google 日曆")}"></i><span class="t">${e.time || T("整天")}</span><span class="x"><b>${esc(e.title)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}</span></div>`
+  // 鈴鐺：按一下換下一個（不提早 → 1 天前 → 3 天前 → 1 週前 → 2 週前）
+  const bell = e => { const n = aheadDays(e), t = n ? T("{x}開始提醒", { x: n === 7 ? T("1 週前") : n === 14 ? T("2 週前") : T("{n} 天前", { n }) }) : T("提早提醒");
+    return `<button type="button" class="bell${n ? " on" : ""}" data-bell="${esc(aheadKey(e))}" title="${T("提早提醒：按一下切換")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500a2 2 0 0 0 4 0"/></svg><em>${t}</em></button>`; };
+  const row0 = e => e.g ? `<div class="ev g"><i class="g" title="${T("Google 日曆")}"></i><span class="t">${e.time || T("整天")}</span><span class="x"><b>${esc(e.title)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}</span></div>`
     : `<div class="ev${e.done ? " done" : ""}"><input type="checkbox" data-id="${esc(e.id)}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`
     + `<span class="t">${e.time || T("整天")}</span><span class="x"><b>${esc(e.title)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}</span>`
     + `<button type="button" data-del="${esc(e.id)}" aria-label="${T("刪除「{t}」", { t: esc(e.title) })}">×</button></div>`;
+  const row = e => e.done || e.date < td ? row0(e)
+    // 沒設的只放一個小鈴鐺在右上，設了的在最下面寫從哪天開始
+    : aheadDays(e) ? row0(e).replace(/(<\/small>|<\/b>)(?=<\/span>)/, (_, m) => m + bell(e)) : row0(e).replace('<span class="x"><b>', () => '<span class="x">' + bell(e) + "<b>");
+  // 兩週以後的另外放一區，一筆一行寫日期
+  const farFrom = ymd(new Date(Date.now() + 14 * 864e5)), md = ds => { const d = new Date(ds + "T00:00"); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const farRow = e => row({ ...e, time: md(e.date), note: [(d => UI_LANG === "en" ? WK_EN[d] : `週${"日一二三四五六"[d]}`)(new Date(e.date + "T00:00").getDay()), e.time, e.to ? T("到 {d}", { d: md(e.to) }) : "", e.note].filter(Boolean).join(" ") });
   const late = events.filter(e => e.date < td && !e.done).sort(sortEv);
   let html = late.length ? `<p class="cal-grp late">${T("過期還沒完成")}</p>` + late.map(row).join("") : "", day = "";
   for (const e of allEvents().filter(e => e.date >= td).sort(sortEv)) {
+    if (e.date >= farFrom) { if (day !== "far") { day = "far"; html += `<p class="cal-grp">${T("之後的重要日子")}</p>`; } html += farRow(e); continue; }
     if (e.date !== day) { day = e.date; html += `<p class="cal-grp">${dayLabel(day)}</p>`; }
     html += row(e);
   }
@@ -3727,6 +3773,12 @@ $("calList").addEventListener("change", e => {
   if (ev) { ev.done = e.target.checked; saveEvents(); }
 });
 $("calList").addEventListener("click", e => {
+  const bk = e.target.closest("[data-bell]")?.dataset.bell;
+  if (bk) {
+    const ev = allEvents().find(x => aheadKey(x) === bk);
+    if (ev) { aheadMap[bk] = AHEAD[(AHEAD.indexOf(aheadDays(ev)) + 1) % AHEAD.length]; store.set("ahead", aheadMap); const top = $("pnCal").scrollTop; renderCal(); $("pnCal").scrollTop = top; }
+    return;
+  }
   const id = e.target.closest("[data-del]")?.dataset.del;
   if (id) { events = events.filter(x => x.id !== id); saveEvents(); }
 });
@@ -3912,7 +3964,7 @@ $("testNotice").addEventListener("click", () => {
 });
 let lastMinute = "", lastDay = todayStr();
 setInterval(() => {
-  checkReminders();
+  checkReminders(); checkAhead();
   const now = new Date(), mk = hm(now);
   if (mk === lastMinute) return;
   lastMinute = mk;
@@ -4085,13 +4137,13 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
 }));
 
 // ---------- 功能開關 ----------
-const MOD_KEYS = ["modAlbums", "modCal", "modLinks", "calRemind", "calEarly"];
+const MOD_KEYS = ["modAlbums", "modCal", "modLinks", "calRemind", "calEarly", "calAuto"];
 function applyMods() {
   $("satCal").hidden = !M.modCal;
   $("satLinks").hidden = !M.modLinks;
   if (!M.modCal || !M.modLinks) closePanels();
   MOD_KEYS.forEach(k => { $(k).checked = M[k]; });
-  $("calRemind").disabled = $("calEarly").disabled = !M.modCal;
+  $("calRemind").disabled = $("calEarly").disabled = $("calAuto").disabled = !M.modCal;
   applyPos();
   renderNext();
   if (idle) { renderIdle(); fit(); }
@@ -4173,7 +4225,7 @@ async function syncGcal() {
   const r = await appCall("gcal", gSnap ? gSnap.v : null);
   if (!r || !Array.isArray(r.events)) return;
   gSnap = r;
-  gEvents = r.events.map(e => ({ id: e.id, date: e.date, time: e.time, end: e.end, title: e.title || T("（沒有標題）"), note: e.note, done: false, g: true }));
+  gEvents = r.events.map(e => ({ id: e.id, k: e.k || e.id, to: e.to || "", d0: e.d0 || e.date, date: e.date, time: e.time, end: e.end, title: e.title || T("（沒有標題）"), note: e.note, done: false, g: true }));
   renderCal(); renderGcal();
 }
 const GCAL_MSG = {
@@ -4184,7 +4236,7 @@ const GCAL_MSG = {
 function renderGcal() {
   const s = gSnap;
   $("gcalReload").hidden = $("gcalClear").hidden = !(s && s.cals);
-  $("gcalInfo").textContent = !s ? T("讀取中…") : s.state === "ok" ? T("已連動 {n} 個日曆，接下來 14 天有 {m} 筆（{t} 更新）", { n: s.cals, m: s.events.length, t: s.at }) : T(GCAL_MSG[s.state] || GCAL_MSG.offline);
+  $("gcalInfo").textContent = !s ? T("讀取中…") : s.state === "ok" ? T("已連動 {n} 個日曆，讀到 {m} 筆（{t} 更新）", { n: s.cals, m: s.events.length, t: s.at }) : T(GCAL_MSG[s.state] || GCAL_MSG.offline);
 }
 if (GCAL) {
   $("gcalBox").hidden = false;

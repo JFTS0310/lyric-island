@@ -19,7 +19,8 @@ import recurring_ical_events
 
 log = logging.getLogger("gcal")
 
-DAYS = 14          # 往後看幾天
+DAYS = 14          # 往後看幾天，全部列出來
+FAR = 125          # 再往後到第幾天只列單次活動（口試、放榜這種），每週重複的課不列
 EVERY = 300        # 幾秒重抓一次
 RETRY = 60         # 抓失敗時幾秒後再試
 MAX_BYTES = 30 * 2 ** 20
@@ -61,13 +62,15 @@ def _declined(ev, owner):
     return False
 
 
-def parse(text, today, owner="", tz=None, days=DAYS):
-    """把一份 .ics 展開成 today 起 days 天內的行程（重複的活動、跨日的活動都拆成一天一筆）。"""
+def parse(text, today, owner="", tz=None, days=DAYS, far=FAR):
+    """把一份 .ics 展開成 today 起 days 天內的行程（重複的活動、跨日的活動都拆成一天一筆）；
+    之後到第 far 天只留單次活動，跨日的只列第一天、to 寫到哪一天。"""
     cal = icalendar.Calendar.from_ical(text)
-    last = today + dt.timedelta(days=days - 1)
+    last, end_far = today + dt.timedelta(days=days - 1), today + dt.timedelta(days=max(far, days) - 1)
+    repeats = {str(ev.get("UID")) for ev in cal.walk("VEVENT") if ev.get("RRULE") or ev.get("RDATE") or ev.get("RECURRENCE-ID")}
     out = []
     # 前後多抓一天：活動的時區跟這台電腦不同時，換算後可能落在隔壁那天
-    for ev in recurring_ical_events.of(cal).between(today - dt.timedelta(days=1), last + dt.timedelta(days=2)):
+    for ev in recurring_ical_events.of(cal).between(today - dt.timedelta(days=1), end_far + dt.timedelta(days=2)):
         if str(ev.get("STATUS", "")).upper() == "CANCELLED" or _declined(ev, owner):
             continue
         start, end = ev.start, ev.end
@@ -79,8 +82,15 @@ def parse(text, today, owner="", tz=None, days=DAYS):
         else:
             d0, d1 = start, end - dt.timedelta(days=1) if end > start else start
         key = hashlib.sha1(f'{owner}|{ev.get("UID")}|{start.isoformat()}'.encode()).hexdigest()[:12]
-        base = {"id": "g" + key, "title": " ".join(str(ev.get("SUMMARY") or "").split())[:80],
+        # k：同一個活動（改時間也一樣）用同一個，提早提醒的設定記在這上面
+        k = "g" + hashlib.sha1(f'{owner}|{ev.get("UID")}'.encode()).hexdigest()[:12]
+        base = {"id": "g" + key, "k": k, "d0": d0.isoformat(), "title": " ".join(str(ev.get("SUMMARY") or "").split())[:80],
                 "note": " ".join(str(ev.get("LOCATION") or "").split())[:80]}
+        if d0 > last:
+            if d0 <= end_far and str(ev.get("UID")) not in repeats:
+                out.append({**base, "date": d0.isoformat(), "time": start.strftime("%H:%M") if timed else "",
+                            "end": "", "to": d1.isoformat() if d1 > d0 else ""})
+            continue
         day = max(d0, today)
         while day <= min(d1, last):
             first = timed and day == d0

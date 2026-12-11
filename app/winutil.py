@@ -76,6 +76,17 @@ def set_through(hwnd, on):
     user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_TRANSPARENT if on else ex & ~WS_EX_TRANSPARENT)
 
 
+class _LASTINPUT(ctypes.Structure):
+    _fields_ = [("cbSize", wt.UINT), ("dwTime", wt.DWORD)]
+
+
+def idle_seconds():
+    """多久沒有動滑鼠、鍵盤（秒）。"""
+    li = _LASTINPUT(ctypes.sizeof(_LASTINPUT))
+    user32.GetLastInputInfo(ctypes.byref(li))
+    return ((kernel32.GetTickCount() - li.dwTime) & 0xFFFFFFFF) / 1000
+
+
 def mouse_down():
     return any(user32.GetAsyncKeyState(k) & 0x8000 for k in (1, 2, 4))
 

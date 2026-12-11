@@ -64,7 +64,7 @@ class Parse(unittest.TestCase):
         self.assertEqual(run([*t, "STATUS:CANCELLED", "SUMMARY:A"], [*t, "ATTENDEE;PARTSTAT=DECLINED:mailto:me@example.com", "SUMMARY:B"],
                              [*t, "ATTENDEE;PARTSTAT=DECLINED:mailto:you@example.com", "SUMMARY:C"],
                              ["DTSTART:20261212T010000Z", "DTEND:20261212T020000Z", "SUMMARY:D"],
-                             ["DTSTART:20270301T010000Z", "DTEND:20270301T020000Z", "SUMMARY:E"]), [("12-15", "09:00", "10:00", "C")])
+                             ["DTSTART:20270901T010000Z", "DTEND:20270901T020000Z", "SUMMARY:E"]), [("12-15", "09:00", "10:00", "C")])
 
     def test_no_end_no_title(self):
         self.assertEqual(run(["DTSTART:20261215T010000Z"]), [("12-15", "09:00", "09:00", "")])
@@ -112,6 +112,21 @@ class Refresh(unittest.TestCase):
     def test_bad_line(self):
         self.cal.refresh("https://calendar.google.com/calendar/u/0/r")
         self.assertEqual(self.cal.get()["state"], "bad")
+
+
+class Far(unittest.TestCase):
+    def test_one_off_far_listed_weekly_not(self):
+        text = ics(["DTSTART;TZID=Asia/Taipei:20270115T090000", "DTEND;TZID=Asia/Taipei:20270115T120000", "SUMMARY:單次"],
+                   ["DTSTART;TZID=Asia/Taipei:20261214T090000", "DTEND;TZID=Asia/Taipei:20261214T100000", "RRULE:FREQ=WEEKLY", "SUMMARY:每週"],
+                   ["DTSTART;VALUE=DATE:20270303", "DTEND;VALUE=DATE:20270310", "SUMMARY:一週"],
+                   ["DTSTART;VALUE=DATE:20271201", "DTEND;VALUE=DATE:20271202", "SUMMARY:太遠"])
+        r = [(e["date"], e["time"], e.get("to"), e["title"]) for e in gcal.parse(text, MON, tz=TPE)]
+        self.assertEqual(r, [("2026-12-14", "09:00", None, "每週"), ("2026-12-21", "09:00", None, "每週"),
+                             ("2027-01-15", "09:00", "", "單次"), ("2027-03-03", "", "2027-03-09", "一週")])
+
+    def test_key_survives_rescheduling(self):
+        k = lambda d: gcal.parse(ics([f"DTSTART;VALUE=DATE:{d}", "SUMMARY:A"]), MON, tz=TPE)[0]["k"]
+        self.assertEqual(k("20261220"), k("20270110"))
 
 
 class TwoCalendars(unittest.TestCase):
