@@ -272,6 +272,8 @@
   /* 長句（展開）：這首歌只要有一句一行放不下，整首的歌詞欄都留兩行高（換句時島不會忽高忽低），一行的句子上下置中 */
   .lyr2 .x-lyric .lyric { height: calc(var(--size) * 1.35 * 1.5 * 2); }
   .line .wd { display: inline-block; white-space: nowrap; }
+  .phr.brk::before { content: "\A"; white-space: pre; }
+  .phr.whole { display: inline-block; white-space: nowrap; }   /* 空格隔開的一段，換行時整段不拆（見 keepPhrase） */
   .lyr2 .x-lyric .line .ch { white-space: pre-wrap; }
   .lyr2 .x-lyric .line {
     top: 50%; translate: 0 -50%; white-space: normal; overflow: hidden; overflow-wrap: anywhere;
@@ -2408,11 +2410,37 @@ function makeLine(text, animate, idx) {
   });
   const caret = document.createElement("span");
   caret.className = "caret"; d.appendChild(caret);
+  phraseWrap(d, text);
   if (typing) {
     // 照設定的速度打；長句會打不完就加快，最慢在這句的六成時間內打完
     d._t0 = performance.now(); d._step = Math.min(1000 / S.typeSpeed, slot * 600 / Math.max(1, d._chs.length));
   }
   return d;
+}
+// 要換行的長句優先切在空格（使用者 12-11）：中日文的歌詞常用空格隔開兩段，瀏覽器卻會切在任何一個字。
+// phraseWrap 先把空格隔開的每一段包起來；keepPhrase 再試著整段不拆，照原本切只要 n 行、照空格切卻多出一行時就不用
+function phraseWrap(box, text) {
+  if (!/[\u3040-\u30ff\u3400-\u9fff]/.test(text) || !/\S\s+\S/.test(text)) return;
+  let w = null;
+  [...box.childNodes].forEach(n => {
+    if (!w) { w = document.createElement("span"); w.className = "phr"; box.insertBefore(w, n); }
+    w.appendChild(n);
+    if (/^\s+$/.test(n.textContent)) w = null;
+  });
+}
+// size()：整句佔多高（直排是多寬）；one：一行能放多長；tol：差多少以內算同樣的行數
+function keepPhrase(el, size, one, tol, vertical) {
+  const ps = [...el.querySelectorAll(".phr")];
+  if (ps.length < 2) return;
+  ps.forEach(p => p.classList.remove("whole", "brk"));
+  const n0 = size();
+  ps.forEach(p => p.classList.add("whole"));
+  ps.forEach(p => { if ((vertical ? p.offsetHeight : p.offsetWidth) > one + 1) p.classList.remove("whole"); });   // 自己就超過一行的照樣拆
+  // 拆的那一段也盡量從新的一行開始
+  const long = ps.filter((p, k) => k && !p.classList.contains("whole"));
+  long.forEach(p => p.classList.add("brk"));
+  if (long.length && size() > n0 + tol) long.forEach(p => p.classList.remove("brk"));
+  if (size() > n0 + tol) ps.forEach(p => p.classList.remove("whole"));
 }
 function buildRoll(slot) {
   slot.querySelectorAll(".line").forEach(l => l.remove());
@@ -2422,6 +2450,7 @@ function buildRoll(slot) {
     const rl = document.createElement("div"), rin = document.createElement("span");
     rl.className = "rl"; rin.className = "rin"; setLang(rl, text);
     rl._chs = [...text].map(c => { const s = document.createElement("span"); s.className = "ch"; s.textContent = c; rin.appendChild(s); return s; });
+    phraseWrap(rin, text);
     rl._rin = rin; rl.appendChild(rin); box.appendChild(rl);
     return rl;
   });
@@ -2452,6 +2481,10 @@ function placeRoll(box, i, jump) {
 }
 // 雙欄的右欄：從正在唱的那句往下、往上一句一句疊，照每句換行後的實際高度留間距；看不到的就排在最外面，等輪到時從那裡進來
 function layStage(box, i) {
+  for (let j = Math.max(0, i - 3); j < Math.min(box._rls.length, i + 5); j++) {
+    const rl = box._rls[j], k = [rl.clientWidth, S.size, S.font, S.weight, fontsVer].join("|");
+    if (rl._kp !== k && rl.clientWidth) { rl._kp = k; keepPhrase(rl, () => rl.offsetHeight, rl.clientWidth, S.size); }
+  }
   const gap = S.size * .62, R = box._rls, H = j => R[j].offsetHeight * (j === i ? 1 : Math.abs(j - i) === 1 ? .95 : .9);
   let y = 0;
   for (let j = i; j < R.length; j++) { R[j].style.setProperty("--y", y.toFixed(1) + "px"); if (j < i + 5) y += H(j) + gap; }
@@ -2459,8 +2492,10 @@ function layStage(box, i) {
   for (let j = i - 1; j >= 0; j--) { if (j > i - 4) y -= H(j) + gap; R[j].style.setProperty("--y", y.toFixed(1) + "px"); }
 }
 let lastRoll = -1;
+let newTrack = false;   // 剛換歌、剛找到歌詞：第一句也要有進場動畫（改設定、跳進度時 cur 一樣是 -1，那種不用）
 function showLine(i) {
-  const animate = cur >= 0;
+  const fresh = newTrack, animate = cur >= 0 || fresh;
+  newTrack = false;
   cur = i;
   const text = LRC[i][1], next = LRC.length > 1 ? LRC[(i + 1) % LRC.length][1] : "";
   if (S.anim === "side") {
@@ -2468,8 +2503,14 @@ function showLine(i) {
     lastRoll = -1;
     document.querySelectorAll(".roll").forEach(r => r.remove());
     document.querySelectorAll("[data-slot]").forEach(sl => sl.replaceChildren());
-    showSide(i, animate && i === lastSide + 1);
-    lastSide = i;
+    if (spTrack && island.dataset.lyr) {
+      // 還在找歌詞、找不到：兩側空著，歌名島上就有；上一首的字照樣掉下去
+      document.querySelectorAll(".scol:not(.out)").forEach(sideLeave);
+      lastSide = -1;
+    } else {
+      showSide(i, fresh || (animate && i === lastSide + 1));
+      lastSide = i;
+    }
     fit();
     return;
   }
@@ -2477,9 +2518,11 @@ function showLine(i) {
   $("sideL").replaceChildren(); $("sideR").replaceChildren();
   if (animate && !island.classList.contains("open") && !noticeOn && !idle) lineSpring();
   if (S.anim === "roll") {
-    const jump = !animate || i < lastRoll || i - lastRoll > 2;
+    const jump = !fresh && (!animate || i < lastRoll || i - lastRoll > 2);
     document.querySelectorAll("[data-slot]").forEach(slot => {
       const box = slot.querySelector(".roll") || buildRoll(slot);
+      // 新歌剛建好的句子沒有「原本的位置」，不會動；先擺在上一句的位置再捲到這一句
+      if (fresh && (i > 0 || S.expandMode !== "stage")) placeRoll(box, i - 1, true);
       placeRoll(box, i, jump);
     });
     lastRoll = i;
@@ -2593,6 +2636,12 @@ function fit() {
     ? T("目前版型：{t}。小於 280 是窄、280～440 是中、440 以上是寬。", { t: T({ s: "窄（只有歌詞，置中）", m: "中（封面＋歌詞）", l: "寬（封面＋歌詞＋歌名、剩餘時間）" }[tier]) })
     : T("寬度跟著每一句歌詞伸縮。");
 
+  // 展開時要兩行的長句：優先切在空格
+  const xLine = l2Val && island.querySelector(".x-lyric .line.cur");
+  if (xLine && xLine.clientWidth) {
+    const k = [xLine.clientWidth, S.size, S.font, S.weight, fontsVer].join("|");
+    if (xLine._kp !== k) { xLine._kp = k; keepPhrase(xLine, () => xLine.scrollHeight, xLine.clientWidth, S.size); }
+  }
   // 句子比可用寬度長：把字縮小（最小 60%、不小於 11px）。使用者不要歌詞左右移動（12-10）；縮到底還放不下，句尾淡出（.over）或「…」
   if (roll) document.querySelectorAll(".roll").forEach(box => {
     const xl = !!box.closest(".x-lyric"), rl = box._rls[cur];
@@ -2736,9 +2785,11 @@ function sideHopSet(c) {
 function sideFit(d) {
   const fs = parseFloat(desk.style.getPropertyValue("--sdFs")) || 30, maxW = fs * 1.6 * 3;   // 一欄實際約 1.55em 寬（字是 inline-block）
   const min = Math.min(1, 16 / fs);   // 長句寧可縮小（最小 16px）也不要少字
+  phraseWrap(d, d.dataset.t || d.textContent);
   for (let f = 1; d.offsetWidth > maxW && f > min; ) { f = Math.max(min, f * .9); d.style.fontSize = fs * f + "px"; }
+  keepPhrase(d, () => d.offsetWidth, d.parentElement.clientHeight, fs * .6, true);
   const cells = [...d.querySelectorAll(".sc:not(.sp)")];
-  while (d.offsetWidth > maxW + 1 && cells.length > 2) { cells.pop().remove(); cells[cells.length - 1].textContent = "…"; }
+  while (d.offsetWidth > maxW + fs * .6 && cells.length > 2) { cells.pop().remove(); cells[cells.length - 1].textContent = "…"; }
 }
 const sideOf = k => (k % 2 ? $("sideR") : $("sideL"));
 // 每一邊看自己後面亮不亮：平均亮度 > .5 換黑字白暈，< .4 換回白字黑暈，中間維持原狀（才不會一直換）。
@@ -3435,7 +3486,7 @@ let albumIdx = 0;
 function setTrack(i) {
   const A = ALBUMS[i];
   albumIdx = i; LRC = A.lrc; COVER_RGB = A.rgb; spArtImg = null; delete island.dataset.lyr;
-  t = 0; cur = -1; lastRoll = -1; lastStep = -1;
+  t = 0; cur = -1; lastRoll = -1; lastStep = -1; newTrack = true;
   document.querySelectorAll("[data-slot]").forEach(sl => sl.replaceChildren());
   document.querySelectorAll("[data-next]").forEach(n => { n.textContent = ""; });
   syncCoverArt(i);
@@ -4359,7 +4410,7 @@ async function spLoadRecent() {
 
 // 換歌
 function spShowTrack(info, lines, pos) {
-  LRC = lines; DUR = info.dur; t = Math.min(pos, DUR - .01); cur = -1; lastRoll = -1; lastStep = -1;
+  LRC = lines; DUR = info.dur; t = Math.min(pos, DUR - .01); cur = -1; lastRoll = -1; lastStep = -1; newTrack = true;
   document.querySelectorAll("[data-slot]").forEach(sl => sl.replaceChildren());
   document.querySelectorAll("[data-next]").forEach(n => { n.textContent = ""; });
   document.querySelectorAll("[data-title]").forEach(b => { b.textContent = info.name; tagJa(b, info.name); });
