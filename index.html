@@ -260,6 +260,8 @@
      歌詞欄左右淡出：--fl＝已經移出去的長度、--fr＝還沒移進來的長度，各最多 12px，句首、句尾停住時不會被淡掉。
      遮罩上下多留 --ext，跳字歸位往上下跳的字不會被切掉 */
   .compact .line { font-size: calc(var(--size) * var(--fs, 1)); line-height: calc(var(--size) * 1.5); }
+  /* 換句彈動時島會有一瞬間比字窄，不要閃一下「…」；真的放不下（.ell）才顯示 */
+  .compact .lyric:not(.ell) .line { text-overflow: clip; }
   .lyric.pan, .lyric.over {
     --ext: calc(var(--size) * 2);
     box-sizing: content-box; padding-block: var(--ext); margin-block: calc(var(--ext) * -1);
@@ -354,6 +356,13 @@
   .x-ctrl button:hover { background: color-mix(in srgb, var(--hi) 14%, transparent); }
   .x-ctrl button:focus-visible { outline: 2px solid var(--hi); }
   .x-ctrl svg { width: 18px; height: 18px; fill: currentColor; }
+  .x-tools { display: none; }
+  html.app .x-tools { display: flex; gap: 2px; position: absolute; z-index: 3; right: 16px; bottom: 12px; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
+  html.app .island.open .x-tools { opacity: 1; pointer-events: auto; transition: opacity .3s ease .16s; }
+  .x-tools button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--fg); cursor: pointer; display: grid; place-items: center; }
+  .x-tools button:hover { color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); }
+  .x-tools button:focus-visible { outline: 2px solid var(--hi); }
+  .x-tools svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
   /* ---------- 歌詞在螢幕兩側 ---------- */
   .sm { display: none; }
@@ -527,6 +536,18 @@
   .desk:has(.island.open) .desk-hint { opacity: 0; }   /* 島展開會蓋到，兩邊露出半截字 */
   .preset { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
   .tune + h2 { margin-top: 30px; }
+  .dl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 12px; font-size: 13px; color: var(--muted); }
+  .dl a { padding: 8px 16px; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+  .dl a:hover { opacity: .88; }
+  html.appset .dl, html:not(.appset) .set-only { display: none; }
+  /* 設定視窗：預覽下面固定一排跳轉，不用一直滾 */
+  .setnav { display: none; }
+  html.appset .setnav { display: flex; gap: 4px; position: sticky; top: 200px; z-index: 4; padding: 8px 20px; overflow-x: auto; scrollbar-width: none; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .setnav button { flex: none; font: inherit; font-size: 13px; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
+  .setnav button:hover { background: rgba(0,0,0,.06); }
+  .setnav button[aria-current="true"] { background: var(--ink); color: #fff; }
+  /* 設定視窗：現在的樣式用不到的選項直接收起來，不留一排灰的 */
+  html.appset .row.off, html.appset .check.off { display: none; }
   [hidden] { display: none !important; }   /* .row、.check 的 display 會蓋過 hidden，藏起來的設定還看得到 */
   .tune { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   #presetsBeat { grid-template-columns: repeat(4, 1fr); }
@@ -739,7 +760,7 @@
 
   /* ---------- 電腦版的設定視窗（?appset）：預覽留著但矮一點，拿掉換桌布、假工作列、小圓 ---------- */
   .pv-cap { display: none; }
-  html.appset .desk { height: 220px; }
+  html.appset .desk { height: 200px; }
   html.appset .desk::after, html.appset .wallbar, html.appset .desk-hint, html.appset .desk .sat,
   html.appset #spSettings, html.appset label:has(#modAlbums), html.appset #stopNow, html.appset .note:has(+ #stopNow) { display: none !important; }
   html.appset .pv-cap { display: block; position: absolute; left: 16px; bottom: 10px; z-index: 1; margin: 0; font-size: 12px; color: rgba(255,255,255,.75); }
@@ -1112,6 +1133,11 @@
     <div class="layer compact notel">
       <span class="nt-dot"></span><span class="nt-time" id="ntTime"></span><span class="nt-text" id="ntText" data-dyn></span>
     </div>
+    <!-- 電腦版：展開時右下角兩顆小按鈕 -->
+    <div class="x-tools">
+      <button id="tHide" type="button" aria-label="先藏起來" title="先藏起來"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.500 4 9.500 6a14 14 0 0 1-2.900 3.600M6.500 7.600A14 14 0 0 0 2.500 12c1 2 4.500 6 9.500 6a9.600 9.600 0 0 0 4.400-1.100M9.900 9.900a3 3 0 0 0 4.200 4.200"/></svg></button>
+      <button id="tGear" type="button" aria-label="設定" title="設定"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg></button>
+    </div>
     <!-- 展開時提醒（還有「需要 Premium」這類訊息）放在島的最上面一條 -->
     <div class="x-notice" role="status"><span class="nt-dot"></span><b id="xnTime" data-dyn></b><span id="xnText" data-dyn></span></div>
     <!-- 第一次開電腦版：島先出現 10 秒，說開好了、設定在哪 -->
@@ -1131,6 +1157,10 @@
   <p class="desk-hint">滑鼠移到島上會展開，按住可以拖到別的位置；按 ■ 停止可以看沒播歌的樣子</p>
   <div class="wallbar" id="wallbar" data-dyn role="group" aria-label="測試桌布"></div>
 </section>
+<nav class="setnav" id="setnav" aria-label="跳到">
+  <button type="button" data-j="styleTop">樣式</button><button type="button" data-j="grpText">字體、動畫</button><button type="button" data-j="grpColor">顏色、背景</button>
+  <button type="button" data-j="features">歌詞</button><button type="button" data-j="posHead">位置</button><button type="button" data-j="linkSettings">捷徑、行程</button>
+</nav>
 <div class="matbar" id="matbar" data-dyn role="group" aria-label="背景材質快速試看"></div>
 
 <div class="panel" id="pnLinks" role="dialog" aria-label="捷徑選單">
@@ -1149,11 +1179,14 @@
     <h1>歌詞靈動島 測試版</h1>
     <div class="langsw" role="group" aria-label="介面語言 / Language"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div>
   </div>
+  <p class="dl"><a href="https://github.com/jfts0310/lyric-island/releases/tag/latest" target="_blank" rel="noopener">下載 Windows 版</a><span>跟著 Spotify 電腦版顯示歌詞，不用登入</span></p>
   <p class="lead" data-en="Pick a style, then fine-tune it below. The text color adapts to the wallpaper behind the island so it stays readable; switch wallpapers at the top to test. When nothing is playing, expand the island to pick an album. The two bubbles next to the island are your schedule and shortcuts; turn them off under “New features” if you don't need them. Connect Spotify to see the song you're actually playing; otherwise the demo songs (with original lyrics) play in a simulation. Questions or ideas? Post them on &lt;a href=&quot;https://github.com/JFTS0310/lyric-island/issues&quot;&gt;GitHub Issues&lt;/a&gt;.">先選一個樣式，再用下面的選項微調。文字顏色會依照島後面的桌布自動換成看得清楚的顏色，上方可以換桌布測試。沒播歌時展開島可以選專輯；島旁邊的兩顆小圓是行程和捷徑，用不到可以在「新功能」關掉。連動 Spotify 就會顯示你正在播的歌，沒連的話播的是模擬的示範歌曲（歌詞是自己寫的）。有問題或建議請到 <a href="https://github.com/JFTS0310/lyric-island/issues">GitHub Issues</a> 回報。</p>
 
+  <div id="styleTop"></div>
   <div id="mineBox" hidden><h2>我的樣式</h2>
   <div class="presets" id="presetsMine" data-dyn></div></div>
   <h2>特色背景</h2>
+  <p class="note set-only">Lyricify 舞台、封面流體、模糊封面、黑曜光暈、紙墨消光：截圖、錄影拍得到島。其他樣式是玻璃，要先在系統匣把「毛玻璃」關掉。</p>
   <div class="presets" id="presetsBreakthrough" data-dyn></div>
   <h2>一般樣式</h2>
   <div class="presets" id="presets" data-dyn></div>
@@ -1166,7 +1199,7 @@
 
   <h2>微調</h2>
   <div class="tune">
-    <div class="group">
+    <div class="group" id="grpText">
       <h3>文字與動畫</h3>
       <div class="row"><label for="font">字體</label>
         <select id="font">
@@ -1233,7 +1266,7 @@
       <div class="row" data-for="type"><label for="typeSpeed">打字速度</label><input type="range" id="typeSpeed" min="8" max="40" step="1"><output for="typeSpeed"></output></div>
     </div>
 
-    <div class="group">
+    <div class="group" id="grpColor">
       <h3>顏色與背景</h3>
       <div class="row"><label for="colorMode">文字配色</label>
         <select id="colorMode">
@@ -1336,7 +1369,7 @@
       <label class="check"><input type="checkbox" id="modLinks"> 捷徑選單（島旁邊的方格小圓）</label>
       <p class="note">播歌時展開島按 ■，或按下面的按鈕，就能看到沒播歌時的樣子。</p>
       <button class="sound-btn" id="stopNow" type="button">停止播放</button>
-      <h3 style="margin-top:10px">島的位置</h3>
+      <h3 style="margin-top:10px" id="posHead">島的位置</h3>
       <div class="pos-row"><label for="posSel">位置</label>
         <select id="posSel">
           <option value="tc">上方置中</option><option value="tl">左上角</option><option value="tr">右上角</option>
@@ -1416,6 +1449,10 @@ const EN = {
   "連結裡的行程讀不出來": "Couldn't read the plans in that link", "換成新的 {n} 筆": "Replaced with {n} plans", "加入了 {n} 筆": "Added {n} plans", "這些行程已經在裡面了": "These plans are already in your list", "，{n} 筆日期看不懂，放在今天": "; {n} had an unreadable date and went to today",
   "螢幕兩側": "Screen sides", "歌詞直排在螢幕左右兩邊輪流出現，字有點錯落；島上只放歌名和控制。": "Lyrics run vertically down the left and right of the screen, taking turns. The island keeps the title and controls.",
   "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "歌詞在螢幕兩側": "Lyrics on both sides",
+  "下載 Windows 版": "Download for Windows", "跟著 Spotify 電腦版顯示歌詞，不用登入": "Follows the Spotify desktop app. No login needed.",
+  "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Color & background", "歌詞": "Lyrics", "位置": "Position", "捷徑、行程": "Shortcuts & schedule",
+  "Lyricify 舞台、封面流體、模糊封面、黑曜光暈、紙墨消光：截圖、錄影拍得到島。其他樣式是玻璃，要先在系統匣把「毛玻璃」關掉。": "Lyricify stage, Cover fluid, Blurred cover, Obsidian and Matte grain show up in screenshots and recordings. The other styles are glass; turn off “Frosted glass” in the tray menu first.",
+  "先藏起來": "Hide for now", "要叫回來，點工作列右下角的圖示": "To bring it back, click the icon at the right of the taskbar",
   "打開 Spotify": "Open Spotify", "我的樣式": "My style", "你調過的設定。點別的樣式也不會不見，點這張就換回來。": "Your own tweaks. They stay here when you try other styles; click to switch back.", "Redirect URI：": "Redirect URI: ",
   "已清空": "Cleared", "清空所有行程": "Clear all plans", "再按一次確認清空": "Press again to confirm",
   "♪ 純音樂": "♪ Instrumental", "找歌詞中…": "Looking for lyrics…", "找不到這首的歌詞": "No lyrics found for this song",
@@ -1769,7 +1806,7 @@ if (APPSET) {
   document.querySelector("main h1").textContent = "歌詞靈動島 設定";
   const lead = document.querySelector("main .lead");
   lead.textContent = "選一個樣式再用下面的選項微調，螢幕上的島大約一秒內跟著換。上面的預覽放的是示範歌詞；島上的歌跟著 Spotify 電腦版，不用登入。";
-  lead.dataset.en = "Pick a style and fine-tune it below; the island on your screen follows within a second. The preview above plays demo lyrics. The island shows whatever your computer is playing, no Spotify login needed.";
+  lead.dataset.en = "Pick a style and fine-tune it below; the island on your screen follows within a second. The preview above plays demo lyrics. The island follows the Spotify desktop app, no login needed.";
   const now = document.createElement("div");
   now.className = "now"; now.id = "appNow"; now.setAttribute("role", "status"); now.dataset.dyn = "";
   document.querySelector("main .top").after(now);
@@ -1791,6 +1828,19 @@ function renderNow() {
   $("appNow").innerHTML = n && n.name
     ? pair("正在播", [n.name, n.artist].filter(Boolean).join(" · ")) + pair("歌詞", T(NOW_LYR[n.lyrics] || "找歌詞中…"))
     : pair("正在播", T("沒有（用 Spotify 播歌就會顯示）"));
+}
+if (APPSET) {
+  const J = [...$("setnav").children], smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  let hold = 0;
+  const mark = b => J.forEach(x => x.setAttribute("aria-current", x === b));
+  J.forEach(b => b.addEventListener("click", () => { hold = Date.now() + 900; mark(b); $(b.dataset.j).scrollIntoView({ behavior: smooth, block: "start" }); }));
+  // 捲到哪一區，上面那顆跟著亮；捲到底時最後一區可能碰不到頂端
+  const spy = () => {
+    if (Date.now() < hold) return;
+    const line = desk.offsetHeight + $("setnav").offsetHeight + 60, end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+    mark(end ? J[J.length - 1] : J.filter(b => $(b.dataset.j).getBoundingClientRect().top <= line).pop() || J[0]);
+  };
+  addEventListener("scroll", spy, { passive: true }); mark(J[0]);
 }
 let glassKey = "";
 const BD = { on: false, v: 0, rect: [0, 0, 0, 0], img: null, at: 0, lum: -1 };
@@ -2550,6 +2600,7 @@ function fit() {
     if (cl._fs && Math.abs(fs - cl._fs) < .02 && cl._line === cur) fs = cl._fs;
     cl._fs = fs; cl._line = cur; cl.style.setProperty("--fs", fs.toFixed(3));
     cl._dist = 0;
+    cl.classList.toggle("ell", !roll && mainNat * fs > avail + 1);
     cl.classList.toggle("over", !roll && ["collage", "scatter"].includes(S.anim) && mainNat * fs > avail + 4);
   }
 }
@@ -3118,7 +3169,7 @@ function lineSpring() {
 }
 let openColorTimer = 0;
 // 收合時看不到的按鈕不能用 Tab 走進去
-const inertX = () => document.querySelectorAll(".layer.expanded").forEach(e => { e.inert = !island.classList.contains("open"); });
+const inertX = () => document.querySelectorAll(".layer.expanded, .x-tools").forEach(e => { e.inert = !island.classList.contains("open"); });
 inertX();
 const setOpen = v => {
   useSpring(v ? "open" : "close"); island.classList.toggle("open", v); fit();
@@ -3137,7 +3188,14 @@ $("tryOpen").addEventListener("click", () => {
   }, wasOpen ? 700 : 0);
 });
 // 面板開著時島可能因為歌詞變長自己伸到滑鼠底下，這時不展開
-island.addEventListener("mouseenter", () => { if (!drag?.moved && !document.querySelector(".panel.on") && !island.classList.contains("welcome")) { openedAt = performance.now(); setOpen(true); } });
+// 停一下（0.18 秒）才展開，滑鼠只是路過就不會一直開開關關
+let hoverTimer = 0;
+island.addEventListener("mouseenter", () => {
+  clearTimeout(hoverTimer);
+  hoverTimer = setTimeout(() => {
+    if (!drag?.moved && !document.querySelector(".panel.on") && !island.classList.contains("welcome") && !island.classList.contains("open") && !appHidden) { openedAt = performance.now(); setOpen(true); }
+  }, 180);
+});
 // 第一次開電腦版、沒在播歌：島先出現 10 秒說開好了、設定在哪。滑鼠停在上面時不收（離開 2 秒後收），按一下馬上收；開始播歌也馬上收
 let welTimer = 0;
 function showWelcome() {
@@ -3156,7 +3214,7 @@ function endWelcome() {
     setTimeout(() => { island.classList.remove("welcome", "wel-out"); useSpring("close"); fit(); appHide(); }, 300);
   } else { island.classList.remove("welcome"); useSpring("close"); fit(); }
 }
-island.addEventListener("mouseleave", () => { if (!pinned) setOpen(false); });
+island.addEventListener("mouseleave", () => { clearTimeout(hoverTimer); if (!pinned) setOpen(false); });
 // 固定／取消固定時島被「按」一下（縮一點再彈回），加上右上角的圖釘，看得出現在是固定展開
 function setPinned(v, press = true) {
   pinned = v;
@@ -3166,7 +3224,14 @@ function setPinned(v, press = true) {
 }
 island.addEventListener("click", e => {
   if (island.classList.contains("welcome")) { endWelcome(); return; }
-  if (justDragged || e.target.closest("button, .x-bar")) return;
+  // 播放鍵那一排的空隙也不算，沒點準不會變成固定
+  if (justDragged || e.target.closest("button, .x-bar, .x-ctrl, .x-tools")) return;
+  // 還沒展開就點（多半是想點島後面的東西）：只展開，移開就收。剛展開 0.3 秒內的點擊也不算固定。觸控沒有「移上去」，照舊點一下就固定
+  if (e.pointerType !== "touch" && !pinned) {
+    clearTimeout(hoverTimer);
+    if (!island.classList.contains("open")) { openedAt = performance.now(); setOpen(true); return; }
+    if (performance.now() - openedAt < 300) return;
+  }
   setPinned(!pinned); setOpen(pinned || island.matches(":hover"));
 });
 island.addEventListener("keydown", e => {
@@ -3615,17 +3680,19 @@ function showNotice(when, text) {
   if (APP) appHide();
   if (!island.classList.contains("open")) { useSpring("open"); fit(); setTimeout(() => spawnRipple(.9), 260); }
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => {
-    noticeOn = false; island.classList.remove("notice");
-    if (!island.classList.contains("open")) useSpring("close");
-    fit();
-    if (APP) appHide();
-    if (noticeQ.length) setTimeout(() => showNotice(...noticeQ.shift()), 500);
-  }, 8000);
+  noticeTimer = setTimeout(endNotice, 8000);
+}
+function endNotice() {
+  clearTimeout(noticeTimer);
+  noticeOn = false; island.classList.remove("notice");
+  if (!island.classList.contains("open")) useSpring("close");
+  fit();
+  if (APP) appHide();
+  if (noticeQ.length) setTimeout(() => showNotice(...noticeQ.shift()), 500);
 }
 const notified = new Set();
 function checkReminders() {
-  if (!M.modCal || !M.calRemind) return;
+  if (!M.modCal || !M.calRemind || appHidden) return;   // 藏起來的時候（上課、報告）不跳；15 分鐘內叫回來會補
   const now = new Date(), d = ymd(now), mins = now.getHours() * 60 + now.getMinutes();
   for (const e of events) {
     if (e.done || e.date !== d || !e.time) continue;
@@ -3948,7 +4015,7 @@ function applyPos() {
     else { k = 0; o = -(vis.length - i); g = 0; }
     $(id).style.setProperty("--sk", k); $(id).style.setProperty("--sn", o); $(id).style.setProperty("--sg", g + "px");
   });
-  document.documentElement.style.scrollPaddingTop = desk.offsetHeight + 12 + "px";
+  document.documentElement.style.scrollPaddingTop = desk.offsetHeight + (APPSET ? $("setnav").offsetHeight : 0) + 12 + "px";
   if (desk.clientHeight !== H0) drawWall();
   sideClear();
   if (!APPSET) $("posSel").value = presetOf(POS);
@@ -4579,7 +4646,8 @@ async function spInit() {
 //   control(cmd)、seek(秒)：控制播放；region(rect, dpr)：島佔的範圍，視窗只有這塊收得到滑鼠，其他地方點得到底下的視窗
 const LIVE = { on: false, e: 0, env: { kick: 0, snare: 0, hat: 0 }, n: { kick: -1, snare: -1, hat: -1 } };
 const LIVE_DECAY = { kick: .13, snare: .15, hat: .05 };
-let appHasTrack = false, appCfg = { hideIdle: true }, appBusy = { media: false, beat: false, bd: false };
+// appHidden：使用者按了「先藏起來」。程式記著（系統匣叫回來），不存檔，重開程式一定看得到
+let appHidden = false, hideMsg = false, appHasTrack = false, appCfg = { hideIdle: true }, appBusy = { media: false, beat: false, bd: false };
 const appCall = (fn, ...a) => { try { return window.pywebview.api[fn](...a); } catch { return Promise.resolve(null); } };
 function liveHit(kind, s) {
   const e = Math.max(.35, LIVE.e), pa = S.beatAmt / 100;
@@ -4623,6 +4691,7 @@ async function appMedia() {
     const r = await appCall("media");
     if (!r) return;
     appCfg = r.cfg || appCfg;
+    if (typeof r.hidden === "boolean" && !hideMsg) appHidden = r.hidden;
     // 系統匣把毛玻璃關掉：改回深色底
     if (appCfg.glass === false && BD.on) { bdOff(); autoColor(); }
     // 只跟 Spotify（使用者 12-11：YouTube 和其他播放器先不做）。新版程式只會給 Spotify 的，這裡擋的是還沒更新的舊版
@@ -4646,6 +4715,7 @@ async function appMedia() {
 }
 // 沒在播放時藏起來（系統匣可以關）；行程提醒跳出來、面板開著時還是要看得到
 function appHide() {
+  if (appHidden) { island.classList.toggle("app-hide", !hideMsg); return; }
   island.classList.toggle("app-hide", idle && !!appCfg.hideIdle && !noticeOn && !document.querySelector(".panel.on") && !island.classList.contains("welcome"));
 }
 // 設定視窗（一般網頁模式）改了樣式會存進 localStorage，島這邊每秒看一次有沒有變
@@ -4702,11 +4772,18 @@ function appShapes() {
         r = union(r, anchorRect(w, h));
       }
     }
-    // 島剛縮小時舊句的字還在往外飛、往下掉（跳字歸位、剪報），0.7 秒內先照舊的範圍留著，不要切掉
     if (el === island) {
-      islHist.push([now, r]);
-      while (islHist.length && now - islHist[0][0] > 700) islHist.shift();
-      r = islHist.reduce((a, [, x]) => union(a, x), r);
+      const shrinking = !open && el.offsetHeight > (parseFloat(desk.style.getPropertyValue("--ih")) || 38) + 6;
+      if (open || shrinking) {
+        // 展開後收起來：範圍跟著島一起縮（48px 一級，不用每格都改），後面的視窗馬上點得到
+        islHist.length = 0;
+        if (shrinking) r = [Math.floor(r[0] / 48) * 48, Math.floor(r[1] / 48) * 48, Math.ceil(r[2] / 48) * 48, Math.ceil(r[3] / 48) * 48];
+      } else {
+        // 換句時舊句的字還在往外飛、往下掉（跳字歸位、剪報），0.7 秒內先照舊的範圍留著，不要切掉
+        islHist.push([now, r]);
+        while (islHist.length && now - islHist[0][0] > 700) islHist.shift();
+        r = islHist.reduce((a, [, x]) => union(a, x), r);
+      }
     }
     out.push({ el, r });
   });
@@ -4818,8 +4895,19 @@ async function appBackdrop() {
     } catch { await new Promise(r => setTimeout(r, 300)); }
   }
 }
+// 先藏起來：說一下怎麼叫回來，2.5 秒後整個淡出
+$("tHide").addEventListener("click", () => {
+  if (hideMsg) return;
+  noticeQ.length = 0; if (noticeOn) endNotice();
+  closePanels(); setPinned(false, false); setOpen(false);
+  hideMsg = true; appHidden = true; appCall("hide", true);
+  showNotice(T("先藏起來"), T("要叫回來，點工作列右下角的圖示"));
+  setTimeout(() => { hideMsg = false; appHide(); setTimeout(endNotice, 350); }, 2500);
+});
+$("tGear").addEventListener("click", () => { setPinned(false, false); setOpen(false); appCall("settings", ""); });
 function appInit() {
   const go = () => {
+    $("tHide").hidden = !window.pywebview.api.hide;   // 舊版 exe 沒有這個功能
     stopPlayback();
     island.classList.toggle("app-hide", true);
     appSyncStyle();

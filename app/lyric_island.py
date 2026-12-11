@@ -123,6 +123,8 @@ class Api:
         self._seq = 0                          # 面板開關的順序編號，晚到的舊呼叫不理
         self._prev = None                      # 開面板前在用的視窗
         self._open_settings = self._tray = None
+        self._hidden = False                   # 使用者按了「先藏起來」
+        self._excl, self._glass_lock = None, threading.Lock()   # 現在有沒有從截圖裡消失
         self._font_lock = threading.Lock()
         self._wl, self._wl_lock = None, threading.Lock()
 
@@ -130,7 +132,13 @@ class Api:
         return int(round(v * self._win.ratio))
 
     def media(self):
-        return {"cfg": cfg, "track": self._media.snapshot()}
+        return {"cfg": cfg, "track": self._media.snapshot(), "hidden": self._hidden}
+
+    def hide(self, on=True):
+        """「先藏起來」：只記在這裡、不存檔，重開程式一定看得到。網頁每 0.5 秒從 media() 讀到。"""
+        self._hidden = bool(on)
+        if self._tray:
+            self._tray.update_menu()
 
     def beat(self):
         # 網頁第一次要節奏時才開始擷取聲音。節奏效果目前關掉，打包時也沒放 beat.py 和它要的套件（見 build.ps1）
@@ -152,19 +160,26 @@ class Api:
 
     def glass(self, shape):
         """shape：[x0, y0, x1, y1, 模糊, 飽和度]（網頁像素）；None＝不用毛玻璃（實色背景或島藏起來）。"""
-        self._shape = shape
-        if shape and cfg["glass"]:
+        with self._glass_lock:
+            self._shape = shape
+            use = bool(shape and cfg["glass"])
+            # 真的要截島後面的畫面時，島才要從截圖裡消失（不然會截到自己）；不透明的樣式截圖、錄影拍得到。
+            # 打開時先消失、等畫面更新再開始截，關掉時先停止截
+            if use and not self._excl:
+                winutil.exclude_from_capture(self._win.hwnd, True)
+                self._excl = True
+                time.sleep(0.06)
             self._bd.set_target((self._win.hwnd, [self._px(v) for v in shape[:4]], shape[4] * self._win.ratio, shape[5],
-                                 self._win.ratio))
-        else:
-            self._bd.set_target(None)
+                                 self._win.ratio) if use else None)
+            if not use and self._excl is not False:
+                winutil.exclude_from_capture(self._win.hwnd, False)
+                self._excl = False
 
     def backdrop(self, have):
         return self._bd.get(have)
 
     def _refresh(self):
         """毛玻璃開關或螢幕縮放變了：照最後一次回報的範圍重設一次。"""
-        winutil.exclude_from_capture(self._win.hwnd, cfg["glass"])
         self.glass(self._shape)
         self.regions(self._rects)
 
@@ -192,8 +207,8 @@ class Api:
         return [(x - self._area[0]) / self._win.ratio, (y - self._area[1]) / self._win.ratio]
 
     def side_lum(self, rects):
-        """兩側歌詞那兩塊（網頁像素）後面的平均亮度 0～1。毛玻璃關掉時島的視窗截得到自己的字，回 None（固定白字黑暈）。"""
-        if not cfg["glass"]:
+        """兩側歌詞那兩塊（網頁像素）後面的平均亮度 0～1。島沒有從截圖裡消失時會截到自己的字，回 None（固定白字黑暈）。"""
+        if not self._excl:
             return None
         out = []
         for r in rects:
@@ -408,6 +423,7 @@ def main():
 
     def wait_again():
         while winutil.wait_event(again):
+            api.hide(False)
             api._open_settings()
     threading.Thread(target=wait_again, daemon=True).start()
 
@@ -451,7 +467,7 @@ def main():
                 on = os.path.exists(os.path.join(DATA, "shot"))
                 if on != shot:
                     shot = api._bd.paused = on
-                    winutil.exclude_from_capture(island.hwnd, cfg["glass"] and not on)
+                    winutil.exclude_from_capture(island.hwnd, bool(api._excl) and not on)
         threading.Thread(target=debug_watch, daemon=True).start()
 
     def toggle_glass(icon, item):
@@ -476,11 +492,16 @@ def main():
         icon.stop()
         host.quit()
 
+    # 藏起來時，點一下圖示（預設動作）是叫回來；平常是打開設定
     menu = pystray.Menu(
-        pystray.MenuItem(lambda i: tr("開啟設定（換樣式、字體、行程、捷徑）", "Settings (styles, fonts, schedule, shortcuts)"), lambda *_: api._open_settings(), default=True),
+        pystray.MenuItem(lambda i: tr("顯示島", "Show the island"), lambda *_: api.hide(False),
+                         default=lambda i: api._hidden, visible=lambda i: api._hidden),
+        pystray.MenuItem(lambda i: tr("開啟設定（換樣式、字體、行程、捷徑）", "Settings (styles, fonts, schedule, shortcuts)"), lambda *_: api._open_settings(),
+                         default=lambda i: not api._hidden),
+        pystray.MenuItem(lambda i: tr("先藏起來", "Hide for now"), lambda *_: api.hide(True), visible=lambda i: not api._hidden),
         pystray.MenuItem(lambda i: tr("島回到螢幕正上方", "Move the island back to the top center"), to_top_center),
         pystray.MenuItem(lambda i: tr("沒在播放時隱藏島", "Hide the island when nothing is playing"), toggle_hide, checked=lambda i: cfg["hideIdle"]),
-        pystray.MenuItem(lambda i: tr("毛玻璃（開著時截圖、錄影看不到島）", "Frosted glass (hides the island in screenshots)"), toggle_glass, checked=lambda i: cfg["glass"]),
+        pystray.MenuItem(lambda i: tr("毛玻璃（玻璃類的樣式，開著時截圖看不到島）", "Frosted glass (glass styles are hidden in screenshots)"), toggle_glass, checked=lambda i: cfg["glass"]),
         pystray.MenuItem(lambda i: tr("開機自動啟動", "Start with Windows"), toggle_auto, checked=lambda i: winutil.autostart_enabled(), enabled=FROZEN),
         pystray.MenuItem(lambda i: tr("重新載入（畫面怪怪的時候按）", "Reload (if something looks wrong)"), lambda *_: host.call(island.load, island_url())),
         pystray.Menu.SEPARATOR,
