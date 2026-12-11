@@ -2457,7 +2457,9 @@ function fit() {
   if (roll) document.querySelectorAll(".roll").forEach(box => {
     const rl = box._rls[cur], big = rl.closest(".x-lyric") ? (stage ? 1.30 : 1.35) : 1;
     box._rls.forEach(o => { if (o !== rl) { o.style.removeProperty("--fs"); o._dist = 0; o._rin.style.transform = ""; } });
-    const avail = rl.clientWidth;
+    // 用島最後會長到的寬度算：島還在彈開時比較窄，用當下的寬度字會先縮小一陣子再放大回來
+    const xl = !!rl.closest(".x-lyric"), target = Math.min(xl ? ow : (fixed ? S.width : w0), maxW);
+    const avail = rl.clientWidth + (xl === open ? target - island.offsetWidth : 0);
     meas.style.font = `${S.weight} ${S.size * big}px ${fontStack(lineLang(LRC[cur][1]))}`;
     meas.textContent = LRC[cur][1];
     const nat = meas.offsetWidth;
@@ -2651,16 +2653,17 @@ function tick(now) {
     let k = 0;
     while (k < ct.length && ct[k] <= tt) k++;
     const st = k ? ct[k - 1] : ct[0], nx = k < ct.length ? ct[k] : st + .4, frac = k ? Math.min(1, (tt - st) / Math.max(.05, nx - st)) : 0;
-    const el = island.querySelector(".compact .line.cur") || island.querySelector(".compact .rl.cur");
-    const chs = el && el._chs;
-    let sp = ((Math.max(0, k - 1) + frac) / ct.length * 100).toFixed(1) + "%";
-    // 用像素對到那個字的位置：換句時島會彈動，這一行的框寬度跟著變，用百分比光會被拉快拉慢（第一個字最明顯）
-    const box = el && (el.classList.contains("rl") ? el.querySelector(".rin") : el);
-    if (box && chs && chs.length === ct.length && chs[0].offsetParent) {
-      const base = chs[0].offsetParent === box ? 0 : box.offsetLeft;
-      sp = (k ? chs[k - 1].offsetLeft - base + chs[k - 1].offsetWidth * frac : chs[0].offsetLeft - base).toFixed(1) + "px";
-    }
-    island.style.setProperty("--sp", sp);
+    // 每一行各自算（收合的、展開的字大小和位置都不一樣），用像素對到那個字：換句時島會彈動，框寬一直變，用百分比光會被拉快拉慢
+    const fallback = ((Math.max(0, k - 1) + frac) / ct.length * 100).toFixed(1) + "%";
+    island.querySelectorAll(".line.cur, .rl.cur").forEach(el => {
+      const box = el.classList.contains("rl") ? el.querySelector(".rin") : el, chs = el._chs;
+      let sp = fallback;
+      if (box && chs && chs.length === ct.length && chs[0].offsetParent) {
+        const base = chs[0].offsetParent === box ? 0 : box.offsetLeft;
+        sp = (k ? chs[k - 1].offsetLeft - base + chs[k - 1].offsetWidth * frac : chs[0].offsetLeft - base).toFixed(1) + "px";
+      }
+      if (box && box._sp !== sp) { box._sp = sp; box.style.setProperty("--sp", sp); }
+    });
   }
   document.querySelectorAll(".line.cur").forEach(line => {
     if (!line._t0) return;
