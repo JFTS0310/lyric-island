@@ -94,10 +94,18 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
                             "end": "", "to": d1.isoformat() if d1 > d0 else ""})
             continue
         day = max(d0, since)
+        # 跨日的有時間活動：第一天畫到 24:00，et／to 記真正在哪天幾點結束；最後一天清晨（6 點前）就結束的，
+        # 當成 00:00 開始的一段（跨夜），其他中間的日子算整天
+        late_end = timed and d1 > d0 and end.time() <= dt.time(6, 0)
         while day <= min(d1, last):
             first = timed and day == d0
-            out.append({**base, "date": day.isoformat(), "time": start.strftime("%H:%M") if first else "",
-                        "end": ("" if not first else "24:00" if d1 > d0 or end.date() > d0 else end.strftime("%H:%M"))})
+            e = {**base, "date": day.isoformat(), "time": start.strftime("%H:%M") if first else "",
+                 "end": ("" if not first else "24:00" if d1 > d0 or end.date() > d0 else end.strftime("%H:%M"))}
+            if first and d1 > d0:
+                e.update(et=end.strftime("%H:%M"), to=d1.isoformat())
+            elif late_end and day == d1:
+                e.update(time="00:00", end=end.strftime("%H:%M"))
+            out.append(e)
             day += dt.timedelta(days=1)
     return sorted(out, key=lambda e: (e["date"], e["time"] or "99:99", e["title"]))
 

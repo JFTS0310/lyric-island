@@ -62,7 +62,12 @@ class Parse(unittest.TestCase):
 
     def test_overnight_and_until_midnight(self):
         self.assertEqual(run(["DTSTART;TZID=Asia/Taipei:20261214T220000", "DTEND;TZID=Asia/Taipei:20261215T020000", "SUMMARY:夜"]),
-                         [("12-14", "22:00", "24:00", "夜"), ("12-15", "", "", "夜")])
+                         [("12-14", "22:00", "24:00", "夜"), ("12-15", "00:00", "02:00", "夜")])
+        e = gcal.parse(ics(["DTSTART;TZID=Asia/Taipei:20261214T220000", "DTEND;TZID=Asia/Taipei:20261215T020000", "SUMMARY:夜"]), MON, tz=TPE)[0]
+        self.assertEqual((e["et"], e["to"]), ("02:00", "2026-12-15"))
+        # 好幾天、白天才結束的：中間和最後一天都算整天
+        self.assertEqual(run(["DTSTART;TZID=Asia/Taipei:20261214T090000", "DTEND;TZID=Asia/Taipei:20261216T170000", "SUMMARY:會"]),
+                         [("12-14", "09:00", "24:00", "會"), ("12-15", "", "", "會"), ("12-16", "", "", "會")])
         self.assertEqual(run(["DTSTART;TZID=Asia/Taipei:20261214T220000", "DTEND;TZID=Asia/Taipei:20261215T000000", "SUMMARY:夜"]),
                          [("12-14", "22:00", "24:00", "夜")])
 
