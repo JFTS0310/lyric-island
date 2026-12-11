@@ -4097,12 +4097,32 @@ function lyrState(info) {
   if (APP && info) store.set("appNow", { name: info.name, artist: info.artist, lyrics: info.lyrics });
 }
 async function loadLyrics(info, tries = 0) {
-  const res = await fetchLyrics(info);
+  const show = async res => {
+    if (spTrack !== info) return;
+    info.lyrics = res.kind; lyrState(info);
+    await showLyrics(info, res);
+    spLyrStatus();
+  };
+  if (lyricCache.has(info.id)) {
+    const res = lyricCache.get(info.id);
+    if (res) return show(res);
+    info.lyrics = "none"; lyrState(info); spLyrStatus();
+    return;
+  }
+  // 逐字（QQ 音樂，被擋時要等幾十秒）和逐行（LRCLIB）同時找：逐行先到就先顯示，逐字到了再換上去，換歌後不會空白一段
+  const wp = APP && window.pywebview?.api?.word_lyrics ? fetchWord(info) : Promise.resolve(null);
+  let word = null;
+  wp.then(w => { if (w && spTrack === info) { word = w; lyricCache.set(info.id, w); return show(w); } });
+  const line = await fetchLine(info);
   if (spTrack !== info) return;
-  info.lyrics = res ? res.kind : info.netFail ? "offline" : "none";
+  if (line && !word) await show(line);
+  const w = await wp;
+  if (spTrack !== info || w) return;
+  if (line) { if (!info.netFail) lyricCache.set(info.id, line); return; }
+  info.lyrics = info.netFail ? "offline" : "none";
   lyrState(info);
-  if (res) await showLyrics(info, res);
-  else if (info.netFail && tries < 3) setTimeout(() => { if (spTrack === info) loadLyrics(info, tries + 1); }, [10, 30, 60][tries] * 1000);
+  if (!info.netFail) lyricCache.set(info.id, null);
+  else if (tries < 3) setTimeout(() => { if (spTrack === info) loadLyrics(info, tries + 1); }, [10, 30, 60][tries] * 1000);
   spLyrStatus();
 }
 // 從封面挑一個夠鮮豔的顏色給光和光暈用（圖片不給讀就用預設色）
@@ -4242,7 +4262,18 @@ async function zhLyrics(lrc) {
 async function showLyrics(info, res) {
   info.raw = res;
   const lrc = await zhLyrics(res.lrc);
-  if (spTrack === info) spShowTrack(info, lrc, t);
+  if (spTrack !== info || info.raw !== res) return;   // 轉繁體時另一份歌詞先到了
+  // 歌唱到一半換成逐字版：正在唱的那句一樣就直接接上，不重播進場動畫
+  const old = cur >= 0 && LRC[cur] && LRC[cur][1];
+  if (old && !idle) {
+    const tl = t + (LEAD[S.anim] ?? .35) + lyrOffset;
+    let ni = 0;   // 跟 lineAt 一樣：還沒到第一句也算第一句
+    for (let k = 1; k < lrc.length && lrc[k][0] <= tl; k++) ni = k;
+    // 兩邊的大小寫、標點常常不一樣（If You're／If you're）；字數一樣逐字光才對得上每個字
+    const key = x => x.toLowerCase().replace(/[\s\p{P}]/gu, "");
+    if (lrc[ni] && key(lrc[ni][1]) === key(old) && [...lrc[ni][1]].length === [...old].length) { LRC = lrc; cur = ni; lyrState(info); return; }
+  }
+  spShowTrack(info, lrc, t);
 }
 $("toTrad").checked = store.get("toTrad", true);
 $("toTrad").addEventListener("change", () => {
@@ -4250,22 +4281,19 @@ $("toTrad").addEventListener("change", () => {
   if (spTrack && spTrack.raw) showLyrics(spTrack, spTrack.raw);
 });
 
-async function fetchLyrics(info) {
-  if (lyricCache.has(info.id)) return lyricCache.get(info.id);
-  // 電腦版：先找 QQ 音樂的逐字歌詞（每個字都有時間），找不到再用 LRCLIB 的逐行歌詞
-  if (APP && window.pywebview?.api?.word_lyrics) {
-    try {
-      const Z = /[\u4e00-\u9fff]/.test(info.name + info.first) ? await loadZhConv() : null;
-      const w = await appCall("word_lyrics", { title: info.name, artist: info.first, dur: info.dur,
-        stitle: Z ? toSimp(info.name, Z) : "", sartist: Z ? toSimp(info.first, Z) : "" });
-      const lrc = w && w.lrc ? parseLRC(w.lrc) : null;
-      if (lrc && lrc.length > 3) {
-        const res = { lrc, kind: lrc.some(l => l[2]) ? "word" : "line", src: w.source };
-        lyricCache.set(info.id, res);
-        return res;
-      }
-    } catch {}
-  }
+// 電腦版：QQ 音樂的逐字歌詞（每個字都有時間）
+async function fetchWord(info) {
+  try {
+    const Z = /[\u4e00-\u9fff]/.test(info.name + info.first) ? await loadZhConv() : null;
+    const w = await appCall("word_lyrics", { title: info.name, artist: info.first, dur: info.dur,
+      stitle: Z ? toSimp(info.name, Z) : "", sartist: Z ? toSimp(info.first, Z) : "" });
+    const lrc = w && w.lrc ? parseLRC(w.lrc) : null;
+    if (lrc && lrc.length > 3) return { lrc, kind: lrc.some(l => l[2]) ? "word" : "line", src: w.source };
+  } catch {}
+  return null;
+}
+// LRCLIB 的逐行歌詞
+async function fetchLine(info) {
   lrcFail = false;
   const tried = new Set();
   const tryVariant = async v => {
@@ -4290,7 +4318,6 @@ async function fetchLyrics(info) {
   if (j && j.instrumental) res = { lrc: [[0, T("♪ 純音樂")]], kind: "inst" };
   else if (j && j.syncedLyrics) { const lrc = parseLRC(j.syncedLyrics); if (lrc) res = { lrc, kind: lrc.some(l => l[2]) ? "word" : "line" }; }
   info.netFail = !res && lrcFail;
-  if (!info.netFail) lyricCache.set(info.id, res);
   return res;
 }
 function spLyrStatus() {
