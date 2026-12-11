@@ -2645,7 +2645,7 @@ function tick(now) {
   const start = LRC[i][0], end = i + 1 < LRC.length ? LRC[i + 1][0] : DUR;
   const p = Math.min(1, Math.max(0, (tl - lead - start) / singDur(i, end - start)));
   // 逐字柔光：只有有逐字時間的歌詞才開（只有每句的時間時，估出來會忽快忽慢）
-  const shine = S.wordShine && !!(LRC[i] && LRC[i][2]);
+  const shine = !WORD_OFF && S.wordShine && !!(LRC[i] && LRC[i][2]);
   island.classList.toggle("word-shine", shine);
   if (shine) {
     // 唱到第幾個字、那個字唱了幾成，換成在這句裡的位置（照每個字實際的寬度，標點、英文不會讓光跑太快或太慢）
@@ -2703,6 +2703,8 @@ const ENERGY = [.35, .7, .7, .8, .8, 1, 1, .9, .9, .35];
 // 節奏效果跟歌對不上拍，先整個關掉（12-10 使用者要求）：「黑底＋節奏」樣式和「節奏效果」選項都藏起來，
 // 存過的設定載入時也把效果關掉。要恢復就改成 false
 const RHYTHM_OFF = true;
+// 逐字歌詞（QQ 音樂）和逐字光先關掉（12-11 使用者：歌詞會不對），只用 LRCLIB 的逐行歌詞。要恢復就改成 false
+const WORD_OFF = true;
 const FX_KEYS = ["fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "fxParticles"];
 const anyBeat = () => S.fxPulse || S.fxRim || S.fxRipple || S.fxSpectrum || S.fxHop || S.fxAmbient || S.fxParticles;
 const R = { kick: 0, snare: 0, hat: 0, bass: 0 };
@@ -3080,6 +3082,7 @@ $("bPrev").addEventListener("click", () => { if (APP) appCall("control", "prev")
 const presetBoxBt = $("presetsBreakthrough"), presetBox = $("presets"), presetBoxSp = $("presetsSpecial"), presetBoxBeat = $("presetsBeat"), presetBoxRoll = $("presetsRoll");
 const allPresetBtns = () => document.querySelectorAll(".preset");
 if (RHYTHM_OFF) ["beatTitle", "presetsBeat", "fxGroup"].forEach(id => { $(id).hidden = true; });
+if (WORD_OFF) $("wordShine").closest("label").hidden = true;
 PRESETS.forEach(p => {
   if (RHYTHM_OFF && p.group === "beat") return;
   const b = document.createElement("button");
@@ -4113,7 +4116,7 @@ async function loadLyrics(info, tries = 0) {
     return;
   }
   // 逐字（QQ 音樂，被擋時要等幾十秒）和逐行（LRCLIB）同時找：逐行先到就先顯示，逐字到了再換上去，換歌後不會空白一段
-  const wp = APP && window.pywebview?.api?.word_lyrics ? fetchWord(info) : Promise.resolve(null);
+  const wp = !WORD_OFF && APP && window.pywebview?.api?.word_lyrics ? fetchWord(info) : Promise.resolve(null);
   let word = null;
   wp.then(w => { if (w && spTrack === info) { word = w; lyricCache.set(info.id, w); return show(w); } });
   const line = await fetchLine(info);
