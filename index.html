@@ -957,7 +957,9 @@
     --rimIn: inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(255,255,255,.06); }
   html.app .island.darkglass { --over: linear-gradient(180deg, rgba(0,0,0,.95) 0%, rgba(0,0,0,.86) 42%, rgba(10,10,12,.5) 76%, rgba(28,28,32,.24) 100%); }
   html.app .sat { --over: linear-gradient(var(--satTint), var(--satTint)); }
-  html.app .panel { --over: linear-gradient(rgba(24, 26, 32, .84), rgba(24, 26, 32, .84)); }
+  /* 行程預覽小卡跟面板同一種深色底（沒有這層，毛玻璃開著時只剩模糊的桌面，淺色桌面上字看不到） */
+  html.app .panel, html.app .peek { --over: linear-gradient(rgba(24, 26, 32, .84), rgba(24, 26, 32, .84)); }
+  html.app .peek { --rimIn: inset 0 0 0 1px rgba(255,255,255,.1); }
 
   /* ---------- 背景突破試作（6 款新材質＋快速預覽列） ---------- */
   .bg-stage {
