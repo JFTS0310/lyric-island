@@ -988,6 +988,8 @@
   html.app .island.mat-liquid .bdw { display: none; }
   /* 液態玻璃要折射，程式送的是沒模糊的截圖；小圓、面板、預覽小卡用同一張，要自己模糊，不然後面的字會清楚透出來 */
   html.app.lq-bd .sat .bdw canvas, html.app.lq-bd .panel .bdw canvas, html.app.lq-bd .peek .bdw canvas { filter: blur(18px) saturate(1.2); }
+  /* 貼著螢幕邊時截不到外面，模糊的邊緣會變透明：墊深色，不會透出後面 */
+  html.app.lq-bd .sat .bdw, html.app.lq-bd .panel .bdw, html.app.lq-bd .peek .bdw { background: rgb(24, 26, 32); }
   /* 毛玻璃關著（或第一張截圖還沒到）時沒有東西可以折射：改成一般的深色底 */
   html.app:not(.bd-on) .island.mat-liquid { background: var(--tint) !important; }
   html.app:not(.bd-on) .island.mat-liquid #lqCanvas { display: none; }
@@ -5440,6 +5442,8 @@ function appRegion() {
     g = union(anchorRect(n(island, "--openW", b[2] - b[0]), n(island, "--openH", b[3] - b[1])), c0);
     shapes.forEach(x => { if (x.el.classList.contains("panel") || x.el.classList.contains("peek")) g = union(g, x.r); });
     if (moving) g = [g[0] - 120, g[1] - 60, g[2] + 120, g[3] + 60];   // 拖曳中多截一圈，圖還沒更新時邊緣才不會空掉
+    // 液態玻璃：小圓、面板自己模糊（見 CSS 的 lq-bd），截圖要比它們大一圈，不然邊緣會混到截圖外面的透明，出現一圈光暈
+    else if (S.material === "liquid") g = [g[0] - 40, g[1] - 40, g[2] + 40, g[3] + 40];
     g = [Math.max(0, g[0]), Math.max(0, g[1]), Math.min(innerWidth, g[2]), Math.min(innerHeight, g[3])];
     const solid = S.material === "solid";
     g = [F(g[0]), F(g[1]), C(g[2]), C(g[3]), solid || S.material === "liquid" ? 0 : S.blur ?? 18, solid ? 1 : S.material === "darkglass" ? 1.4 : 1.2];
