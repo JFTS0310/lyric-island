@@ -986,6 +986,8 @@
   .island.mat-liquid .bg-over { box-shadow: inset 0 0 0 1px rgba(255,255,255,var(--lqRim, .34)), inset 0 1.5px 1.5px rgba(255,255,255,var(--lqTop, .64)), inset 0 -1.5px 2px rgba(255,255,255,.2); }
   html.app .island.mat-liquid { box-shadow: var(--rimSh, 0 0 0 transparent), 0 3px 9px rgba(0,0,0,.16); }
   html.app .island.mat-liquid .bdw { display: none; }
+  /* 液態玻璃要折射，程式送的是沒模糊的截圖；小圓、面板、預覽小卡用同一張，要自己模糊，不然後面的字會清楚透出來 */
+  html.app.lq-bd .sat .bdw canvas, html.app.lq-bd .panel .bdw canvas, html.app.lq-bd .peek .bdw canvas { filter: blur(18px) saturate(1.2); }
   /* 毛玻璃關著（或第一張截圖還沒到）時沒有東西可以折射：改成一般的深色底 */
   html.app:not(.bd-on) .island.mat-liquid { background: var(--tint) !important; }
   html.app:not(.bd-on) .island.mat-liquid #lqCanvas { display: none; }
@@ -2310,6 +2312,7 @@ function apply() {
   island.classList.toggle("darkglass", S.material === "darkglass");
   island.classList.toggle("covergrad", S.material === "covergrad");
   ["liquid", "coverfluid", "coverblur", "obsidian", "prism", "grain", "lyricify"].forEach(m => island.classList.toggle("mat-" + m, S.material === m));
+  document.documentElement.classList.toggle("lq-bd", S.material === "liquid");   // 面板、小卡不在島裡面，CSS 看不到島的材質
   ["glass", "solid", "darkglass"].forEach(m => desk.classList.toggle("mat-" + m, island.classList.contains(m)));
   island.classList.toggle("stage-mode", S.expandMode === "stage" && S.anim !== "side");   // 兩側模式島上沒有歌詞，套雙欄會把播放鍵擠掉
   island.classList.toggle("hollow", S.hollow);
