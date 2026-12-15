@@ -4300,7 +4300,7 @@ $("testNotice").addEventListener("click", () => {
 });
 let lastMinute = "", lastDay = todayStr();
 setInterval(() => {
-  checkReminders(); checkAhead();
+  if (!APPSET) { checkReminders(); checkAhead(); }   // 設定視窗也載入這頁、共用「已提醒」的紀錄，讓它跑會把島的提醒用掉
   const now = new Date(), mk = hm(now);
   if (mk === lastMinute) return;
   lastMinute = mk;
