@@ -88,6 +88,15 @@ class Parse(unittest.TestCase):
         self.assertEqual(run(["DTSTART:20261215T010000Z"]), [("12-15", "09:00", "09:00", "")])
 
 
+    def test_one_broken_rule_skips_only_itself(self):
+        r = run(["DTSTART:20261215T010000Z", "RRULE:FREQ=WEEKLY;BYDAY=QQ", "SUMMARY:壞"], ["DTSTART:20261215T010000Z", "DTEND:20261215T020000Z", "SUMMARY:好"],
+                ["DTSTART;TZID=Asia/Taipei:20261207T090000", "DTEND;TZID=Asia/Taipei:20261207T100000", "RRULE:FREQ=WEEKLY", "SUMMARY:課"])
+        self.assertEqual([x for x in r if x[3] != "壞"], [("12-14", "09:00", "10:00", "課"), ("12-15", "09:00", "10:00", "好"), ("12-21", "09:00", "10:00", "課")])
+
+    def test_back_reaches_last_monday(self):
+        self.assertEqual([(d := dt.date(2026, 12, 14 + i)) - dt.timedelta(days=gcal._back(d)) for i in range(7)], [dt.date(2026, 12, 7)] * 7)
+
+
 class Refresh(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -127,6 +136,14 @@ class Refresh(unittest.TestCase):
         with open(os.path.join(self.dir.name, "gcal_cache.json"), encoding="utf-8") as f:
             self.assertEqual(f.read(), "{}")
 
+    def test_wifi_login_page_keeps_events_and_says_which(self):
+        two = URL + "\n" + URL.replace("me%40", "you%40")
+        self.cal.refresh(two, lambda u: self.text)
+        self.assertEqual(len(self.cal.get()["events"]), 1)   # 兩個日曆有同一件事只列一次
+        self.assertFalse(self.cal.refresh(two, lambda u: self.text if "me%40" in u else self.fail(gcal.NotCalendar())(u)))
+        s = self.cal.get()
+        self.assertEqual((s["state"], len(s["events"]), [(c["name"], c["state"]) for c in s["list"]]), ("wifi", 1, [("me@example.com", "ok"), ("you@example.com", "wifi")]))
+
     def test_bad_line(self):
         self.cal.refresh("https://calendar.google.com/calendar/u/0/r")
         self.assertEqual(self.cal.get()["state"], "bad")
@@ -140,7 +157,15 @@ class Far(unittest.TestCase):
                    ["DTSTART;VALUE=DATE:20271201", "DTEND;VALUE=DATE:20271202", "SUMMARY:太遠"])
         r = [(e["date"], e["time"], e.get("to"), e["title"]) for e in gcal.parse(text, MON, tz=TPE, days=14)]
         self.assertEqual(r, [("2026-12-14", "09:00", None, "每週"), ("2026-12-21", "09:00", None, "每週"),
-                             ("2027-01-15", "09:00", "", "單次"), ("2027-03-03", "", "2027-03-09", "一週")])
+                             ("2027-01-15", "09:00", None, "單次")] + [(f"2027-03-{d:02}", "", "2027-03-09", "一週") for d in range(3, 10)])
+        # 遠的也要有結束時間和說明裡寫的提前天數
+        e = gcal.parse(ics(["DTSTART;TZID=Asia/Taipei:20270115T090000", "DTEND;TZID=Asia/Taipei:20270115T120000", "SUMMARY:口試", "DESCRIPTION:提前提醒：30 天"]), MON, tz=TPE, days=14)[0]
+        self.assertEqual((e["end"], e["ah"]), ("12:00", 30))
+
+    def test_long_all_day_keeps_real_last_day(self):
+        r = gcal.parse(ics(["DTSTART;VALUE=DATE:20261212", "DTEND;VALUE=DATE:20270601", "SUMMARY:寒假"]), MON, tz=TPE)
+        self.assertEqual({e["to"] for e in r}, {"2027-05-31"})
+        self.assertEqual(len(r), gcal.FAR)
 
     def test_key_survives_rescheduling(self):
         k = lambda d: gcal.parse(ics([f"DTSTART;VALUE=DATE:{d}", "SUMMARY:A"]), MON, tz=TPE)[0]["k"]

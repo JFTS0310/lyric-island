@@ -20,7 +20,6 @@ import recurring_ical_events
 log = logging.getLogger("gcal")
 
 DAYS = 42          # 往後看幾天，全部列出來（一週課表可以看到第 6 週）
-BACK = 7           # 往前也讀幾天（課表看上一週）
 FAR = 125          # 再往後到第幾天只列單次活動（口試、放榜這種），每週重複的課不列
 EVERY = 300        # 幾秒重抓一次
 RETRY = 60         # 抓失敗時幾秒後再試
@@ -64,16 +63,42 @@ def _declined(ev, owner):
     return False
 
 
+def _back(today):
+    """課表可以看上一週：往前讀到上週一。"""
+    return today.weekday() + 7
+
+
+def _occurrences(cal, a, b):
+    """展開 a 到 b 的活動。有一筆的重複規則壞掉時只跳過那一筆，其他照常。"""
+    try:
+        return recurring_ical_events.of(cal).between(a, b)
+    except Exception:  # noqa: BLE001
+        groups = {}
+        for ev in cal.walk("VEVENT"):
+            groups.setdefault(str(ev.get("UID")), []).append(ev)
+        zones, out, bad = cal.walk("VTIMEZONE"), [], 0
+        for evs in groups.values():
+            one = icalendar.Calendar()
+            for c in zones + evs:
+                one.add_component(c)
+            try:
+                out += recurring_ical_events.of(one).between(a, b)
+            except Exception:  # noqa: BLE001
+                bad += 1
+        log.warning("skipped %d unreadable events", bad)
+        return out
+
+
 def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
     """把一份 .ics 展開成 today 起 days 天內的行程（重複的活動、跨日的活動都拆成一天一筆）；
-    之後到第 far 天只留單次活動，跨日的只列第一天、to 寫到哪一天。"""
+    之後到第 far 天只留單次活動。跨日的每一筆都有 to（真正的最後一天，可能超過讀的範圍）。"""
     cal = icalendar.Calendar.from_ical(text)
     since = today - dt.timedelta(days=back)
     last, end_far = today + dt.timedelta(days=days - 1), today + dt.timedelta(days=max(far, days) - 1)
     repeats = {str(ev.get("UID")) for ev in cal.walk("VEVENT") if ev.get("RRULE") or ev.get("RDATE") or ev.get("RECURRENCE-ID")}
     out = []
     # 前後多抓一天：活動的時區跟這台電腦不同時，換算後可能落在隔壁那天
-    for ev in recurring_ical_events.of(cal).between(since - dt.timedelta(days=1), end_far + dt.timedelta(days=2)):
+    for ev in _occurrences(cal, since - dt.timedelta(days=1), end_far + dt.timedelta(days=2)):
         if str(ev.get("STATUS", "")).upper() == "CANCELLED" or _declined(ev, owner):
             continue
         start, end = ev.start, ev.end
@@ -89,10 +114,8 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
         k = "g" + hashlib.sha1(f'{owner}|{ev.get("UID")}'.encode()).hexdigest()[:12]
         base = {"id": "g" + key, "k": k, "d0": d0.isoformat(), "r": str(ev.get("UID")) in repeats, "title": " ".join(str(ev.get("SUMMARY") or "").split())[:80],
                 "note": " ".join(str(ev.get("LOCATION") or "").split())[:80]}
-        if d0 > last:
-            if d0 <= end_far and str(ev.get("UID")) not in repeats:
-                out.append({**base, "date": d0.isoformat(), "time": start.strftime("%H:%M") if timed else "",
-                            "end": "", "to": d1.isoformat() if d1 > d0 else ""})
+        until = last if base["r"] else end_far   # 每週重複的只列前 6 週
+        if d0 > until:
             continue
         m = AHEAD.search(str(ev.get("DESCRIPTION") or ""))
         if m:
@@ -101,7 +124,7 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
         # 跨日的有時間活動：第一天畫到 24:00，et／to 記真正在哪天幾點結束；最後一天清晨（6 點前）就結束的，
         # 當成 00:00 開始的一段（跨夜），其他中間的日子算整天
         late_end = timed and d1 > d0 and end.time() <= dt.time(6, 0)
-        while day <= min(d1, last):
+        while day <= min(d1, until):
             first = timed and day == d0
             e = {**base, "date": day.isoformat(), "time": start.strftime("%H:%M") if first else "",
                  "end": ("" if not first else "24:00" if d1 > d0 or end.date() > d0 else end.strftime("%H:%M"))}
@@ -109,6 +132,8 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
                 e.update(et=end.strftime("%H:%M"), to=d1.isoformat())
             elif late_end and day == d1:
                 e.update(time="00:00", end=end.strftime("%H:%M"))
+            elif d1 > d0:
+                e["to"] = d1.isoformat()
             out.append(e)
             day += dt.timedelta(days=1)
     return sorted(out, key=lambda e: (e["date"], e["time"] or "99:99", e["title"]))
@@ -119,8 +144,32 @@ def _fetch(url):
     with urllib.request.urlopen(req, timeout=20) as r:
         data = r.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES or not data.lstrip().startswith(b"BEGIN:VCALENDAR"):
-        raise ValueError("not a calendar")
+        raise NotCalendar
     return data.decode("utf-8", "replace")
+
+
+def _calname(text, owner):
+    """設定裡列出來的日曆名稱：Google 匯出的名稱，沒有就用帳號。"""
+    m = re.search(r"(?m)^X-WR-CALNAME:(.*?)\r?$", text[:4000])
+    return (m[1].strip() if m else "")[:60] or owner
+
+
+def _merge(lists):
+    """好幾個日曆合在一起；別的日曆已經有同一天、同時間、同名稱的就不重複列。"""
+    out, seen = [], {}
+    for i, events in enumerate(lists):
+        for e in events:
+            sig = (e["date"], e["time"], e["end"], e["title"].casefold())
+            first = seen.setdefault(sig, (i, len(out)))
+            if first[0] == i:
+                out.append(e)
+            elif e.get("ah") and not out[first[1]].get("ah"):
+                out[first[1]] = {**out[first[1]], "ah": e["ah"]}
+    return sorted(out, key=lambda e: (e["date"], e["time"] or "99:99", e["title"]))
+
+
+class NotCalendar(ValueError):
+    """抓到的不是日曆：多半是要先登入的 Wi-Fi 給的網頁。"""
 
 
 class Calendar:
@@ -130,7 +179,7 @@ class Calendar:
         self._lock = threading.Lock()
         self._wake = threading.Event()
         self._parsed = {}      # 網址 → (內容指紋＋日期, 行程)，內容沒變就不重算
-        self._snap = {"v": 0, "state": "none", "events": [], "cals": 0, "at": ""}
+        self._snap = {"v": 0, "state": "none", "events": [], "cals": 0, "at": "", "list": []}
         self._texts = {}
         try:
             with open(self._cache_path, encoding="utf-8") as f:
@@ -205,13 +254,13 @@ class Calendar:
     def refresh(self, text, fetch=_fetch):
         """抓一次、更新給網頁的內容。全部成功回 True。"""
         urls, bad = read_urls(text)
-        today, events, error, dirty, got = dt.date.today(), [], "", False, 0
+        today, per, info, error, dirty, got = dt.date.today(), [], [], "", False, 0
         keep = {self._key(u) for u in urls}
         for k in [k for k in self._texts if k not in keep]:
             del self._texts[k]
             dirty = True
         for url in urls:
-            k = self._key(url)
+            k, owner, st = self._key(url), urllib.parse.unquote(URL_OK.fullmatch(url)[1]), "ok"
             try:
                 new = fetch(url)
                 got += 1
@@ -223,29 +272,34 @@ class Calendar:
             except urllib.error.HTTPError as e:
                 log.warning("calendar %s: http %s", k, e.code)
                 gone = e.code in (401, 403, 404, 410)   # 只看這一個網址，不能用累積的 error，不然會誤刪別的日曆
-                error = "gone" if gone else error or "offline"
+                st = "gone" if gone else "offline"
                 if gone and self._texts.pop(k, None) is not None:
                     dirty = True   # 網址已經重設或不能看了，舊的行程也不要留著
-            except ValueError:
+            except NotCalendar:
                 log.warning("calendar %s: not a calendar", k)
-                error = "gone"
+                st = "wifi"
             except Exception as e:  # noqa: BLE001
                 log.warning("calendar %s: %s", k, type(e).__name__)
-                error = error or "offline"
+                st = "offline"
+            mine = []
             if k in self._texts:
                 try:
-                    events += self._events(k, self._texts[k], today, url)
+                    mine = self._events(k, self._texts[k], today, owner.lower())
                 except Exception as e:  # noqa: BLE001
                     log.warning("calendar %s: parse %s", k, type(e).__name__)
-                    error = error or "parse"
+                    st = "parse" if st == "ok" else st
+            per.append(mine)
+            info.append({"name": _calname(self._texts.get(k, ""), owner), "state": st, "n": len({e["k"] for e in mine})})
+            if st != "ok" and error != "gone":
+                error = st if st == "gone" else error or st
         if dirty:
             self._save()
         state = error or ("bad" if bad else "ok" if urls else "none")
-        events = sorted(events, key=lambda e: (e["date"], e["time"] or "99:99", e["title"]))[:1500]
+        events = _merge(per)[:1500]
         with self._lock:
             s = self._snap
             at = time.strftime("%H:%M") if got else s["at"] if urls else ""
-            new = {"state": state, "events": events, "cals": len(urls), "at": at}
+            new = {"state": state, "events": events, "cals": len(urls), "at": at, "list": info}
             if any(s[k] != v for k, v in new.items()):
                 self._snap = {"v": s["v"] + 1, **new}
         return not error
@@ -254,11 +308,10 @@ class Calendar:
     def _key(url):
         return hashlib.sha1(url.encode()).hexdigest()[:12]
 
-    def _events(self, k, text, today, url):
+    def _events(self, k, text, today, owner):
         mark = (hash(text), today)
         if self._parsed.get(k, (None,))[0] != mark:
-            owner = urllib.parse.unquote(URL_OK.fullmatch(url)[1]).lower()
-            self._parsed[k] = (mark, parse(text, today, owner, back=BACK))
+            self._parsed[k] = (mark, parse(text, today, owner, back=_back(today)))
         return self._parsed[k][1]
 
     def _save(self):
