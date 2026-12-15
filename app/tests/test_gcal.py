@@ -78,6 +78,12 @@ class Parse(unittest.TestCase):
                              ["DTSTART:20261212T010000Z", "DTEND:20261212T020000Z", "SUMMARY:D"],
                              ["DTSTART:20270901T010000Z", "DTEND:20270901T020000Z", "SUMMARY:E"]), [("12-15", "09:00", "10:00", "C")])
 
+    def test_remind_days_from_description(self):
+        t = ["DTSTART:20261215T010000Z", "DTEND:20261215T020000Z", "SUMMARY:A"]
+        ah = lambda d: gcal.parse(ics([*t, "DESCRIPTION:" + d]), MON, "", TPE)[0].get("ah")
+        self.assertEqual([ah("來源：簡章第 3 頁\\n提前提醒：10 天"), ah("提前提醒:99天"), ah("3 天前說過")], [10, 60, None])
+        self.assertNotIn("簡章", str(gcal.parse(ics([*t, "DESCRIPTION:簡章"]), MON, "", TPE)))
+
     def test_no_end_no_title(self):
         self.assertEqual(run(["DTSTART:20261215T010000Z"]), [("12-15", "09:00", "09:00", "")])
 

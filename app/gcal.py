@@ -25,6 +25,7 @@ FAR = 125          # 再往後到第幾天只列單次活動（口試、放榜�
 EVERY = 300        # 幾秒重抓一次
 RETRY = 60         # 抓失敗時幾秒後再試
 MAX_BYTES = 30 * 2 ** 20
+AHEAD = re.compile(r"提前提醒\s*[:：]?\s*(\d{1,2})\s*天")   # 活動說明裡寫了就照這個天數提早提醒（說明的其他內容不給網頁）
 URL_OK = re.compile(r"https://calendar\.google\.com/calendar/ical/([^/\s?#]+)/(?:private-[\w-]+|public)/basic\.ics")
 TEMPLATE = """# 把 Google 行事曆的「iCal 格式的私人網址」貼在最下面，一行一個，存檔後幾秒內島就會讀到。
 # 在哪裡找：電腦開 Google 日曆 → 右上角齒輪「設定」→ 左邊點你的日曆 → 最下面「整合日曆」→「iCal 格式的私人網址」→ 複製。
@@ -93,6 +94,9 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
                 out.append({**base, "date": d0.isoformat(), "time": start.strftime("%H:%M") if timed else "",
                             "end": "", "to": d1.isoformat() if d1 > d0 else ""})
             continue
+        m = AHEAD.search(str(ev.get("DESCRIPTION") or ""))
+        if m:
+            base["ah"] = min(int(m[1]), 60)
         day = max(d0, since)
         # 跨日的有時間活動：第一天畫到 24:00，et／to 記真正在哪天幾點結束；最後一天清晨（6 點前）就結束的，
         # 當成 00:00 開始的一段（跨夜），其他中間的日子算整天

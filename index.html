@@ -1536,7 +1536,7 @@
       <h3>行程</h3>
       <label class="check"><input type="checkbox" id="calRemind"> 時間到時島會跳出來提醒</label>
       <label class="check"><input type="checkbox" id="calEarly"> 提前 10 分鐘也提醒</label>
-      <label class="check"><input type="checkbox" id="calAuto"> 重要的從 3 天前開始，每天提醒一次</label>
+      <label class="check"><input type="checkbox" id="calAuto"> 重要的照要準備多久自動提早提醒：考試、口試、要準備資料的 2 週前，報名、繳交 1 週前，繳費、報到 3 天前，放榜、公告前 1 天</label>
       <p class="note">名稱有截止、口試、面試、考試、放榜、報到、繳費的算重要（每週固定的課不算）。要更早，點島旁邊的日曆小圓，在一週課表點那一筆，按下面的鈴鐺；或切到清單按右邊的鈴鐺。可以改成 1 天、3 天、1 週、2 週前，或不提早。</p>
       <div class="btns"><button class="sound-btn" id="testNotice" type="button">試一次提醒</button><button class="sound-btn" id="calClear" type="button">清空所有行程</button></div>
       <p class="note">行程和捷徑只存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。</p>
@@ -1608,7 +1608,7 @@ const EN = {
   "島上會讀前 1 週到後 6 週的行程，再往後 4 個月只列單次的活動，時間到會提醒。只能看，要改請到 Google 日曆改。這個網址等同密碼，只存在這台電腦的 %APPDATA%\\LyricIsland\\gcal.txt，不會上傳，也不要傳給別人。學校帳號可能沒有這一項。": "The island reads from 1 week back to 6 weeks ahead, plus one-off events up to 4 months ahead, and reminds you on time. Read-only: make changes in Google Calendar. Treat the link like a password: it stays on this computer in %APPDATA%\\LyricIsland\\gcal.txt, is never uploaded, and shouldn't be shared. School accounts may not offer it.",
   "提早提醒": "Remind early", "提早提醒：按一下切換": "Remind early: click to change", "{x}開始提醒": "Remind from {x}", "{n} 天前": "{n} day(s) before", "1 週前": "1 week before", "2 週前": "2 weeks before",
   "{n} 天後": "In {n} days", "還有": "Also", "{n} 件快到了，點日曆小圓看": "{n} more coming up. Click the calendar bubble.", "之後的重要日子": "Later", "到 {d}": "to {d}",
-  "重要的從 3 天前開始，每天提醒一次": "Remind daily from 3 days before important ones",
+  "重要的照要準備多久自動提早提醒：考試、口試、要準備資料的 2 週前，報名、繳交 1 週前，繳費、報到 3 天前，放榜、公告前 1 天": "Remind early based on how much preparation it needs: exams, interviews and documents 2 weeks before, sign-ups and submissions 1 week, payments and check-ins 3 days, announcements 1 day",
   "名稱有截止、口試、面試、考試、放榜、報到、繳費的算重要（每週固定的課不算）。要更早，點島旁邊的日曆小圓，在一週課表點那一筆，按下面的鈴鐺；或切到清單按右邊的鈴鐺。可以改成 1 天、3 天、1 週、2 週前，或不提早。": "Deadlines, interviews, exams and similar count as important (weekly classes don't). For an earlier start, click the calendar bubble, click the item in the week view and press the bell below, or press its bell in the list: 1 day, 3 days, 1 week, 2 weeks, or none.",
   "{n} 件快到了": "{n} coming up", "隔天 {t}": "next day {t}", "整天，到 {d}": "all day, until {d}", "點色塊看詳細，也能設提早提醒": "Click an item for details and early reminders",
   "到 {t}": "until {t}", "一週": "Week", "清單": "List", "顯示方式": "View", "上一週": "Previous week", "下一週": "Next week", "回到這週": "This week", "接下來": "Coming up",
@@ -3851,13 +3851,24 @@ function nextToday() {
   const now = hm(new Date()), l = todayLeft();
   return l.find(e => e.time && e.time >= now) || l.find(e => !e.time) || null;
 }
-// ---------- 提早提醒：從幾天前開始，每天提醒一次，直到當天 ----------
-// 行程面板每一筆旁邊的鈴鐺可以切換；沒按過的，名稱像「口試、截止」這種就預設 3 天前（設定可以關）
-const AHEAD = [0, 1, 3, 7, 14], AUTO_RE = /截止|口試|面試|考試|期中|期末|放榜|榜示|報到|繳費|繳交|deadline|due\b|interview|exam/i;
+// ---------- 提早提醒：從幾天前開始，直到當天 ----------
+// 天數的順序：自己按過鈴鐺 → Google 活動說明裡寫「提前提醒：N 天」（Claude 加行程時會寫，gcal.py 讀成 ah）→ 照名稱判斷（autoAhead，設定可以關）
+const AHEAD = [0, 1, 3, 7, 14];
+// 照名稱判斷要多久準備，由上往下第一個符合的算
+const AUTO_RULES = [
+  [1, /^(?!.*(截止|繳)).*(放榜|榜示|公告|公布|名單|結果)/],                     // 只是去看一下
+  [3, /繳費|費.{0,3}(繳|截止)/],
+  [14, /推薦|資料上傳|書審|備審|審查資料|計畫書|論文/],                        // 要找人幫忙、要寫東西
+  [7, /報名|補件|申請/],
+  [14, /口試|面試|考試|期中|期末|interview|exam/i],                            // 要讀書、要練習
+  [7, /上傳|繳交|作業|報告|簡報|發表|投稿/],
+  [3, /截止|報到|deadline|due\b/i],
+];
+const autoAhead = t => (AUTO_RULES.find(r => r[1].test(t)) || [0])[0];
 const aheadMap = (() => { const v = store.get("ahead", {}); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; })();
 const aheadKey = e => e.k || e.id;
 // 每週固定的課（Google 的重複活動）名字有「期末」也不自動當重要，要的話自己按鈴鐺
-const aheadDays = e => AHEAD.includes(aheadMap[aheadKey(e)]) ? aheadMap[aheadKey(e)] : M.calAuto && !e.r && AUTO_RE.test(e.title) ? 3 : 0;
+const aheadDays = e => AHEAD.includes(aheadMap[aheadKey(e)]) ? aheadMap[aheadKey(e)] : e.ah > 0 ? e.ah : M.calAuto && !e.r ? autoAhead(e.title) : 0;
 const bellText = n => n === 7 ? T("1 週前") : n === 14 ? T("2 週前") : T("{n} 天前", { n });
 // 鈴鐺：按一下換下一個（不提早 → 1 天前 → 3 天前 → 1 週前 → 2 週前）
 const bellBtn = e => { const n = aheadDays(e);
@@ -3872,23 +3883,41 @@ function cycleBell(k) {
   if (wkSel && wkSel.k === k) showWkInfo(wkSel.id);
 }
 const daysTo = ds => Math.round((new Date(ds + "T00:00") - new Date(todayStr() + "T00:00")) / 864e5);
-// 現在該提早提醒的：還沒到、而且進入提醒的天數了。跨日的活動只算第一天。整天的當天也要說一次（有時間的當天由 checkReminders 提醒）
-const aheadDue = () => { const seen = new Set(); return allEvents().filter(e => !e.done && (!e.d0 || e.d0 === e.date)).sort(sortEv).filter(e => { const N = aheadDays(e), n = daysTo(e.date), k = aheadKey(e); if (!N || n < (e.time ? 1 : 0) || n > N || seen.has(k)) return false; seen.add(k); return true; }); };
+// 自己按鈴鐺的每天提醒一次；自動判斷的只在開始那天和剩 14、7、3、2、1、0 天時提醒，才不會連續兩週天天跳。
+// 回傳現在算哪一次：錯過那天（電腦沒開）之後會補，同一次只跳一遍
+const aheadStage = e => { const n = daysTo(e.date), N = aheadDays(e);
+  return AHEAD.includes(aheadMap[aheadKey(e)]) ? n : Math.min(...[N, 14, 7, 3, 2, 1, 0].filter(x => x <= N && x >= n)); };
+const aheadMark = e => `${e.date}|${aheadStage(e)}`;
+const aheadSaw = () => { const v = store.get("aheadSeen", {}); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; };
+function aheadSave(list) {
+  const old = aheadSaw(), v = {}, td = todayStr();
+  for (const k in old) if (String(old[k]) >= td) v[k] = old[k];   // 過去的不用留
+  list.forEach(e => { v[aheadKey(e)] = aheadMark(e); });
+  store.set("aheadSeen", v);
+}
+// 當天有時間的：開始前 10 分鐘到後 15 分鐘由 checkReminders 說，其他時間只要還沒結束都算（截止日常寫成最後一小時）
+const stillToday = e => { if (!e.time) return true; const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), [s, x] = evSpan(e); return m < s - 10 || (m > s + 15 && m < x); };
+// 現在該提早提醒的：還沒到、而且進入提醒的天數了。跨日的活動只算第一天
+const aheadDue = () => { const seen = new Set(); return allEvents().filter(e => !e.done && (!e.d0 || e.d0 === e.date)).sort(sortEv).filter(e => { const N = aheadDays(e), n = daysTo(e.date), k = aheadKey(e); if (!N || n < 0 || n > N || (n === 0 && !stillToday(e)) || seen.has(k)) return false; seen.add(k); return true; }); };
+// 重要的把結束也寫出來：「16:00～17:00 截止」真正的期限是 17:00
+const spanText = e => e.time + (e.end && !e.et && e.end > e.time ? "～" + e.end : "");
 const inDays = n => n === 0 ? T("今天") : n === 1 ? T("明天") : T("{n} 天後", { n });
 let aheadBusy = false;
 async function checkAhead() {
-  if (aheadBusy || !M.modCal || !M.calRemind || appHidden || noticeOn || new Date().getHours() < 8) return;
-  const done = store.get("aheadDone", {}), td = todayStr(), ids = done && done.date === td && Array.isArray(done.ids) ? done.ids : [];
-  const due = aheadDue().filter(e => !ids.includes(aheadKey(e)));
+  // 這裡都是重要的，島「先藏起來」時也要跳（12-15 使用者的報名截止就是因為藏著沒提醒到）
+  if (aheadBusy || !M.modCal || !M.calRemind || noticeOn || new Date().getHours() < 8) return;
+  const saw = aheadSaw(), due = aheadDue().filter(e => saw[aheadKey(e)] !== aheadMark(e));
   if (!due.length) return;
   aheadBusy = true;
   try {
     if (APP && window.pywebview.api.away && await appCall("away") > 60) return;   // 人不在電腦前，等回來再跳
-    store.set("aheadDone", { date: td, ids: ids.concat(due.map(aheadKey)) });
-    // 寫到幾點；同時好幾件就合成一則，不要連著跳
-    const when = e => inDays(daysTo(e.date)) + (e.time ? " " + e.time : "");
-    if (due.length === 1) showNotice(when(due[0]), due[0].title);
-    else showNotice(T("{n} 件快到了", { n: due.length }), due.map(e => `${when(e)} ${e.title}`).join("、"));
+    aheadSave(due);
+    // 寫到幾點；今天的一件一件說，之後的同時好幾件就兩件合成一則
+    const when = e => inDays(daysTo(e.date)) + (e.time ? " " + spanText(e) : ""), one = e => showNotice(when(e), e.title, true);
+    const now = due.filter(e => daysTo(e.date) === 0), later = due.filter(e => daysTo(e.date) > 0);
+    now.forEach(one);
+    if (later.length === 1) one(later[0]);
+    else for (let i = 0; i < later.length; i += 2) showNotice(T("{n} 件快到了", { n: later.length }), later.slice(i, i + 2).map(e => `${when(e)} ${e.title}`).join("、"), true);   // 兩件一則，太長會被切掉
   } finally { aheadBusy = false; }
 }
 // ---------- 行程預覽、一週課表 ----------
@@ -4206,11 +4235,12 @@ $("calClear").addEventListener("click", () => {
 // 提醒：時間到（和提前 10 分鐘）時，收合的島換成提醒，8 秒後恢復
 let noticeTimer = 0;
 const noticeQ = [];
-function showNotice(when, text) {
+let noticeImp = false;   // 重要的提醒：島「先藏起來」時也先露出來，說完再藏回去
+function showNotice(when, text, imp = false) {
   // 上一則還在：排隊，一則一則放
-  if (noticeOn) { if (!noticeQ.some(q => q[0] === when && q[1] === text)) noticeQ.push([when, text]); return; }
+  if (noticeOn) { if (!noticeQ.some(q => q[0] === when && q[1] === text)) noticeQ.push([when, text, imp]); return; }
   $("ntTime").textContent = $("xnTime").textContent = when; $("ntText").textContent = $("xnText").textContent = text;
-  noticeOn = true; island.classList.add("notice");
+  noticeOn = true; noticeImp = imp; island.classList.add("notice");
   if (APP) appHide();
   if (!island.classList.contains("open")) { useSpring("open"); fit(); setTimeout(() => spawnRipple(.9), 260); }
   clearTimeout(noticeTimer);
@@ -4218,6 +4248,8 @@ function showNotice(when, text) {
 }
 function endNotice() {
   clearTimeout(noticeTimer);
+  if (APP && appHidden && noticeImp) { noticeImp = false; appHide(); noticeTimer = setTimeout(endNotice, 350); return; }   // 先淡出，再換回平常的內容
+  noticeImp = false;
   noticeOn = false; island.classList.remove("notice");
   if (!island.classList.contains("open")) useSpring("close");
   fit();
@@ -4226,17 +4258,21 @@ function endNotice() {
 }
 const notified = new Set();
 function checkReminders() {
-  if (!M.modCal || !M.calRemind || appHidden) return;   // 藏起來的時候（上課、報告）不跳；15 分鐘內叫回來會補
+  if (!M.modCal || !M.calRemind) return;
   const now = new Date(), d = ymd(now), mins = now.getHours() * 60 + now.getMinutes();
   for (const e of allEvents()) {
     if (e.done || e.date !== d || !e.time) continue;
+    const imp = isDl(e);
+    if (appHidden && !imp) continue;   // 藏起來的時候（上課、報告）只跳重要的；其他的 15 分鐘內叫回來會補
     const em = +e.time.slice(0, 2) * 60 + +e.time.slice(3);
     // 錯過那一分鐘（電腦睡著、程式剛開）15 分鐘內還會補跳
     if (em <= mins && mins - em <= 15 && !notified.has(e.id + "@0")) {
       notified.add(e.id + "@0"); notified.add(e.id + "@10");
-      showNotice(em === mins ? e.time : T("{t}（剛剛）", { t: e.time }), e.title);
+      if (imp) aheadSave([e]);   // 當天的說過了，不用再跳一次「今天」
+      const t = imp ? spanText(e) : e.time;
+      showNotice(em === mins ? t : T("{t}（剛剛）", { t }), e.title, imp);
     } else if (M.calEarly && !e.r && em > mins && em - mins <= 10 && !notified.has(e.id + "@10")) {   // 每週固定的課只在時間到說一次
-      notified.add(e.id + "@10"); showNotice(T("{n} 分鐘後", { n: em - mins }), e.title);
+      notified.add(e.id + "@10"); showNotice(T("{n} 分鐘後", { n: em - mins }), e.title, imp);
     }
   }
 }
@@ -4547,7 +4583,7 @@ async function syncGcal() {
   const r = await appCall("gcal", gSnap ? gSnap.v : null);
   if (!r || !Array.isArray(r.events)) return;
   gSnap = r;
-  gEvents = r.events.map(e => ({ id: e.id, k: e.k || e.id, to: e.to || "", et: e.et || "", d0: e.d0 || e.date, r: !!e.r, date: e.date, time: e.time, end: e.end, title: e.title || T("（沒有標題）"), note: e.note, done: false, g: true }));
+  gEvents = r.events.map(e => ({ id: e.id, k: e.k || e.id, ah: +e.ah || 0, to: e.to || "", et: e.et || "", d0: e.d0 || e.date, r: !!e.r, date: e.date, time: e.time, end: e.end, title: e.title || T("（沒有標題）"), note: e.note, done: false, g: true }));
   renderCal(); renderGcal();
 }
 const GCAL_MSG = {
@@ -5332,7 +5368,7 @@ async function appMedia() {
 }
 // 沒在播放時藏起來（系統匣可以關）；行程提醒跳出來、面板開著時還是要看得到
 function appHide() {
-  if (appHidden) { island.classList.toggle("app-hide", !hideMsg); return; }
+  if (appHidden) { island.classList.toggle("app-hide", !hideMsg && !noticeImp); return; }
   island.classList.toggle("app-hide", idle && !!appCfg.hideIdle && !noticeOn && !document.querySelector(".panel.on") && !island.classList.contains("welcome"));
 }
 // 設定視窗（一般網頁模式）改了樣式會存進 localStorage，島這邊每秒看一次有沒有變
