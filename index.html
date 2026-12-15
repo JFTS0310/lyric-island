@@ -652,6 +652,15 @@
   @keyframes ntPulse { 50% { box-shadow: 0 0 0 7px rgba(255,107,94,0); } }
   .nt-time { flex: none; color: #ffb4ab; font-weight: 600; font-variant-numeric: tabular-nums; }
   .island.notice .notel .nt-time { color: color-mix(in srgb, #ff6b5e 70%, var(--hi)); }
+  /* 重要的提醒（ntbig）：整個島變大、變橘色，按一下才收（最多留 1 分鐘） */
+  .nt-ok { display: none; }
+  .island.ntbig .notel { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; grid-template-rows: 22px auto; align-content: center; align-items: center; column-gap: 16px; padding: 0 16px 0 24px; border-radius: inherit; background: #ffb340; cursor: pointer; }
+  .island.ntbig .nt-dot { grid-row: 1 / 3; width: 12px; height: 12px; background: #c2260f; box-shadow: 0 0 0 6px rgba(194,38,15,.28); }
+  .island.ntbig.notice .notel .nt-time { grid-column: 2; grid-row: 1; font-size: 15px; font-weight: 700; color: #8a1c08; }
+  .island.ntbig .nt-text { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 27px; font-weight: 700; color: #1d1200; white-space: pre; }
+  .island.ntbig .nt-ok { display: block; grid-column: 3; grid-row: 1 / 3; padding: 8px 16px; border: 0; border-radius: 999px; background: #1d1200; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .island.open.ntbig .x-notice { background: #ffb340; color: #1d1200; font-size: 16px; }
+  .island.open.ntbig .x-notice b { color: #8a1c08; }
   .x-notice { position: absolute; z-index: 5; left: 8px; right: 8px; top: 8px; height: 60px; padding: 0 20px; border-radius: min(22px, calc(var(--radius) - 6px)); display: flex; align-items: center; gap: 11px;
     font: 600 14px/1 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; color: #fff; background: rgba(24,25,30,.96); box-shadow: 0 4px 14px rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,255,255,.12);
     opacity: 0; visibility: hidden; transform: translateY(-10px); pointer-events: none; transition: opacity .2s ease, transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s linear .3s; }
@@ -1271,7 +1280,7 @@
     </div>
     <!-- 行程提醒：時間到時蓋過收合的島幾秒 -->
     <div class="layer compact notel">
-      <span class="nt-dot"></span><span class="nt-time" id="ntTime"></span><span class="nt-text" id="ntText" data-dyn></span>
+      <span class="nt-dot"></span><span class="nt-time" id="ntTime"></span><span class="nt-text" id="ntText" data-dyn></span><button class="nt-ok" type="button">知道了</button>
     </div>
     <!-- 電腦版：展開時右下角兩顆小按鈕 -->
     <div class="x-tools">
@@ -1606,7 +1615,7 @@ const EN = {
   "回來按「貼上複製好的網址」，或打開設定檔自己貼、存檔。有好幾個日曆就一個一個加。": "Come back and press “Paste the copied link”, or open the settings file, paste it there and save. Add several calendars one at a time.", "打開設定檔自己貼": "Open the settings file",
   "加好了，讀取中…": "Added. Loading…", "這個日曆已經加過了。": "That calendar is already added.", "剪貼簿裡沒有 iCal 私人網址。照下面的步驟複製後再按一次。": "There's no secret iCal address on the clipboard. Copy it using the steps below, then press again.", "讀取中…": "Loading…",
   "島上會讀前 1 週到後 6 週的行程，再往後 4 個月只列單次的活動，時間到會提醒。只能看，要改請到 Google 日曆改。這個網址等同密碼，只存在這台電腦的 %APPDATA%\\LyricIsland\\gcal.txt，不會上傳，也不要傳給別人。學校帳號可能沒有這一項。": "The island reads from 1 week back to 6 weeks ahead, plus one-off events up to 4 months ahead, and reminds you on time. Read-only: make changes in Google Calendar. Treat the link like a password: it stays on this computer in %APPDATA%\\LyricIsland\\gcal.txt, is never uploaded, and shouldn't be shared. School accounts may not offer it.",
-  "提早提醒": "Remind early", "提早提醒：按一下切換": "Remind early: click to change", "{x}開始提醒": "Remind from {x}", "{n} 天前": "{n} day(s) before", "1 週前": "1 week before", "2 週前": "2 weeks before",
+  "知道了": "Got it", "提早提醒": "Remind early", "提早提醒：按一下切換": "Remind early: click to change", "{x}開始提醒": "Remind from {x}", "{n} 天前": "{n} day(s) before", "1 週前": "1 week before", "2 週前": "2 weeks before",
   "{n} 天後": "In {n} days", "還有": "Also", "{n} 件快到了，點日曆小圓看": "{n} more coming up. Click the calendar bubble.", "之後的重要日子": "Later", "到 {d}": "to {d}",
   "重要的照要準備多久自動提早提醒：考試、口試、要準備資料的 2 週前，報名、繳交 1 週前，繳費、報到 3 天前，放榜、公告前 1 天": "Remind early based on how much preparation it needs: exams, interviews and documents 2 weeks before, sign-ups and submissions 1 week, payments and check-ins 3 days, announcements 1 day",
   "名稱有截止、口試、面試、考試、放榜、報到、繳費的算重要（每週固定的課不算）。要更早，點島旁邊的日曆小圓，在一週課表點那一筆，按下面的鈴鐺；或切到清單按右邊的鈴鐺。可以改成 1 天、3 天、1 週、2 週前，或不提早。": "Deadlines, interviews, exams and similar count as important (weekly classes don't). For an earlier start, click the calendar bubble, click the item in the week view and press the bell below, or press its bell in the list: 1 day, 3 days, 1 week, 2 weeks, or none.",
@@ -3538,7 +3547,7 @@ let hoverTimer = 0;
 island.addEventListener("mouseenter", () => {
   clearTimeout(hoverTimer);
   hoverTimer = setTimeout(() => {
-    if (!drag?.moved && !document.querySelector(".panel.on") && !island.classList.contains("welcome") && !island.classList.contains("open") && !appHidden) { openedAt = performance.now(); setOpen(true); }
+    if (!drag?.moved && !document.querySelector(".panel.on") && !island.classList.contains("welcome") && !island.classList.contains("open") && !island.classList.contains("ntbig") && !appHidden) { openedAt = performance.now(); setOpen(true); }
   }, 180);
 });
 // 第一次開電腦版、沒在播歌：島先出現 10 秒說開好了、設定在哪。滑鼠停在上面時不收（離開 2 秒後收），按一下馬上收；開始播歌也馬上收
@@ -3569,6 +3578,7 @@ function setPinned(v, press = true) {
 }
 island.addEventListener("click", e => {
   if (island.classList.contains("welcome")) { endWelcome(); return; }
+  if (!justDragged && island.classList.contains("ntbig") && !island.classList.contains("open")) { endNotice(); return; }   // 按一下＝知道了
   // 播放鍵那一排的空隙也不算，沒點準不會變成固定
   if (justDragged || e.target.closest("button, .x-bar, .x-ctrl, .x-tools, .ix-cal")) return;
   // 還沒展開就點（多半是想點島後面的東西）：只展開，移開就收。剛展開 0.3 秒內的點擊也不算固定。觸控沒有「移上去」，照舊點一下就固定
@@ -3793,7 +3803,11 @@ function fitAlt() {
     island.style.width = w + "px"; island.style.height = "60px";
     return;
   }
-  if (ntc) {
+  const big = ntc && island.classList.contains("ntbig"), lines = big ? $("ntText").textContent.split("\n") : [];
+  if (big) {
+    const F = `"Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`, width = (t, f) => { meas.style.font = `${f} ${F}`; meas.textContent = t; return Math.ceil(meas.getBoundingClientRect().width); };
+    w = Math.max(width($("ntTime").textContent, "700 15px"), ...lines.map(t => width(t, "700 18px"))) + 24 + 12 + 16 + 16 + width(T("知道了"), "600 14px") + 32 + 16 + 4;
+  } else if (ntc) {
     meas.textContent = $("ntTime").textContent + "　" + $("ntText").textContent;
     w = meas.offsetWidth + 28 + 8 + 20 + 4;
   } else {
@@ -3804,8 +3818,8 @@ function fitAlt() {
     w = tw + Math.ceil(meas.getBoundingClientRect().width) + 28 + 17 + 20 + 8;
   }
   w = Math.min(Math.max(w, 150), maxC);
-  const h = ntc ? 42 : 38;
-  island.style.setProperty("--closedR", h / 2 + "px");
+  const h = big ? 22 + 27 * lines.length + 26 : ntc ? 42 : 38;
+  island.style.setProperty("--closedR", Math.min(h / 2, 30) + "px");
   desk.style.setProperty("--iw", w + "px");
   desk.style.setProperty("--ih", h + "px");
   let ow = w, oh = h;
@@ -3912,12 +3926,12 @@ async function checkAhead() {
   try {
     if (APP && window.pywebview.api.away && await appCall("away") > 60) return;   // 人不在電腦前，等回來再跳
     aheadSave(due);
-    // 寫到幾點；今天的一件一件說，之後的同時好幾件就兩件合成一則
+    // 寫到幾點；今天的一件一件說，之後的同時好幾件就合成一則
     const when = e => inDays(daysTo(e.date)) + (e.time ? " " + spanText(e) : ""), one = e => showNotice(when(e), e.title, true);
     const now = due.filter(e => daysTo(e.date) === 0), later = due.filter(e => daysTo(e.date) > 0);
     now.forEach(one);
     if (later.length === 1) one(later[0]);
-    else for (let i = 0; i < later.length; i += 2) showNotice(T("{n} 件快到了", { n: later.length }), later.slice(i, i + 2).map(e => `${when(e)} ${e.title}`).join("、"), true);   // 兩件一則，太長會被切掉
+    else for (let i = 0; i < later.length; i += 4) showNotice(T("{n} 件快到了", { n: later.length }), later.slice(i, i + 4).map(e => `${when(e)} ${e.title}`).join("\n"), true);   // 一件一行，四件一則
   } finally { aheadBusy = false; }
 }
 // ---------- 行程預覽、一週課表 ----------
@@ -4239,18 +4253,22 @@ let noticeImp = false;   // 重要的提醒：島「先藏起來」時也先露�
 function showNotice(when, text, imp = false) {
   // 上一則還在：排隊，一則一則放
   if (noticeOn) { if (!noticeQ.some(q => q[0] === when && q[1] === text)) noticeQ.push([when, text, imp]); return; }
-  $("ntTime").textContent = $("xnTime").textContent = when; $("ntText").textContent = $("xnText").textContent = text;
-  noticeOn = true; noticeImp = imp; island.classList.add("notice");
+  $("ntTime").textContent = $("xnTime").textContent = when; $("ntText").textContent = text; $("xnText").textContent = text.replaceAll("\n", "、");
+  noticeOn = true; noticeImp = imp; island.classList.add("notice"); island.classList.toggle("ntbig", imp);
   if (APP) appHide();
   if (!island.classList.contains("open")) { useSpring("open"); fit(); setTimeout(() => spawnRipple(.9), 260); }
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(endNotice, 8000);
+  // 重要的等你按「知道了」，沒按留 1 分鐘（展開著的只蓋 20 秒，不然擋到按鈕）
+  noticeTimer = setTimeout(endNotice, !imp ? 8000 : island.classList.contains("open") ? 20000 : 60000);
+  // 跳三下引起注意；放大不超過視窗留的邊（16px），不然兩側會被切平
+  if (imp && !island.classList.contains("open") && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    island.animate([{ scale: 1 }, { scale: 1 + Math.min(.07, 24 / (parseFloat(island.style.width) || 400)) }, { scale: 1 }], { duration: 600, iterations: 3, delay: 350, easing: "ease-in-out" });
 }
 function endNotice() {
   clearTimeout(noticeTimer);
   if (APP && appHidden && noticeImp) { noticeImp = false; appHide(); noticeTimer = setTimeout(endNotice, 350); return; }   // 先淡出，再換回平常的內容
   noticeImp = false;
-  noticeOn = false; island.classList.remove("notice");
+  noticeOn = false; island.classList.remove("notice", "ntbig");
   if (!island.classList.contains("open")) useSpring("close");
   fit();
   if (APP) appHide();
@@ -4278,7 +4296,7 @@ function checkReminders() {
 }
 $("testNotice").addEventListener("click", () => {
   const nx = nextToday();
-  showNotice(nx ? (nx.time || T("今天")) : hm(new Date()), nx ? nx.title : T("這是行程提醒的樣子"));
+  showNotice(nx ? (nx.time || T("今天")) : hm(new Date()), nx ? nx.title : T("這是行程提醒的樣子"), true);
 });
 let lastMinute = "", lastDay = todayStr();
 setInterval(() => {
