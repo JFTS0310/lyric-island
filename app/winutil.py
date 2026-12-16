@@ -17,6 +17,8 @@ user32.WindowFromPoint.argtypes = [wt.POINT]
 user32.WindowFromPoint.restype = wt.HWND
 user32.GetAncestor.argtypes = [wt.HWND, wt.UINT]
 user32.GetAncestor.restype = wt.HWND
+user32.GetWindow.argtypes, user32.GetWindow.restype = [wt.HWND, wt.UINT], wt.HWND
+user32.IsWindowVisible.argtypes = user32.IsIconic.argtypes = [wt.HWND]
 user32.GetWindowRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
 gdi32.CombineRgn.argtypes = [wt.HRGN, wt.HRGN, wt.HRGN, ctypes.c_int]
 gdi32.CreateRectRgn.restype = wt.HRGN
@@ -135,6 +137,23 @@ def open_event(name):
 
 def set_event(h):
     kernel32.SetEvent(h)
+
+
+def keep_on_top(hwnd):
+    """有時 Windows 會把置頂的視窗排到一般視窗後面，記號還在、順序卻錯了。上面有一般視窗的話就回到最上面，回傳有沒有動。"""
+    if not user32.IsWindowVisible(hwnd) or not user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST:
+        return False
+    x, cloaked = user32.GetWindow(hwnd, 3), ctypes.c_int()   # GW_HWNDPREV：往上一層一層看
+    while x:
+        if user32.IsWindowVisible(x) and not user32.IsIconic(x) and not user32.GetWindowLongPtrW(x, GWL_EXSTYLE) & WS_EX_TOPMOST:
+            r = wt.RECT()
+            user32.GetWindowRect(x, ctypes.byref(r))
+            ctypes.windll.dwmapi.DwmGetWindowAttribute(wt.HWND(x), 14, ctypes.byref(cloaked), 4)   # 在別的虛擬桌面、看不到的不算
+            if r.right - r.left > 1 and r.bottom - r.top > 1 and not cloaked.value:
+                user32.SetWindowPos(wt.HWND(hwnd), wt.HWND(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10)
+                return True
+        x = user32.GetWindow(x, 3)
+    return False
 
 
 def wants_motion():

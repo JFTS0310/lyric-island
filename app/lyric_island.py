@@ -38,7 +38,7 @@ SITE = "https://jfts0310.github.io/lyric-island/"
 DATA = os.environ.get("LYRIC_DATA") or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
 os.makedirs(DATA, exist_ok=True)
 CFG_PATH = os.path.join(DATA, "config.json")
-APP_VERSION = 9   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
+APP_VERSION = 10   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
 FROZEN = getattr(sys, "frozen", False)
 RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -522,6 +522,13 @@ def main():
             api.hide(False)
             api._open_settings()
     threading.Thread(target=wait_again, daemon=True).start()
+
+    def stay_on_top():
+        while True:
+            time.sleep(1)
+            if winutil.keep_on_top(island.hwnd):
+                log.info("back on top")
+    threading.Thread(target=stay_on_top, name="top", daemon=True).start()
 
     def go_online():
         state["base"] = SITE

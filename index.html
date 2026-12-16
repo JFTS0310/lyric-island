@@ -401,7 +401,12 @@
     text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 3px rgba(255,255,255,.7), 0 0 10px rgba(255,255,255,.5), 0 0 22px rgba(255,255,255,.3); }
   /* 一行一個 .sline（sideFit 排好）：第二行起每行往下錯開兩個字 */
   .sline { display: block; inline-size: max-content; white-space: nowrap; }
-  .sc { display: inline-block; transform: translateX(var(--dx, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); margin-block-end: var(--gp, 0); }
+  /* 橫排：左邊那句貼左上、右邊那句貼右下（上一句在左上、下一句在右下，輪流），每行往右錯開一階 */
+  .sb-l .scol.hz, .sb-r .scol.hz { writing-mode: horizontal-tb; max-height: none; line-height: 1.34; }
+  .sb-r .scol.hz { top: auto; bottom: 0; }
+  .scol.hz .sc:not(.sp) { padding-inline: .06em; }
+  .sb-r .scol.hz .sline { margin-inline-start: auto; }
+  .sc { display: inline-block; transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); margin-block-end: var(--gp, 0); }
   .sc.sp { display: inline-block; white-space: pre; inline-size: .45em; }
   .scol.in .sc { animation: scIn .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
   @keyframes scIn { from { opacity: 0; filter: blur(4px); translate: 0 -.35em; } }
@@ -422,9 +427,9 @@
     100% { opacity: 1; scale: 1; }
   }
   @keyframes sdBoil {
-    0% { transform: translateX(var(--dx, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); }
-    33% { transform: translate(calc(var(--dx, 0em) + .02em), .015em) rotate(calc(var(--r, 0deg) + var(--w, 0deg))) scale(var(--k, 1)); }
-    66% { transform: translate(calc(var(--dx, 0em) - .02em), -.015em) rotate(calc(var(--r, 0deg) - var(--w, 0deg))) scale(var(--k, 1)); }
+    0% { transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); }
+    33% { transform: translate(calc(var(--dx, 0em) + .02em), calc(var(--dy, 0em) + .015em)) rotate(calc(var(--r, 0deg) + var(--w, 0deg))) scale(var(--k, 1)); }
+    66% { transform: translate(calc(var(--dx, 0em) - .02em), calc(var(--dy, 0em) - .015em)) rotate(calc(var(--r, 0deg) - var(--w, 0deg))) scale(var(--k, 1)); }
   }
   .scol.drop .sc:not(.sp) { animation: sdDrop .5s ease-in both; }
   /* 上一句還留著，稍微淡一點，看得出現在唱的是哪一句 */
@@ -710,6 +715,12 @@
   select:disabled { color: var(--muted); }
   input[type=color] { width: 44px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
   .check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 9px; cursor: pointer; }
+  .dir3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .row .dir3 label { display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; color: var(--muted); } .row .dir3 select { flex: 1; min-width: 0; }
+  .fpk { margin: 0 0 12px; font-size: 13px; } .fpk summary { cursor: pointer; color: var(--muted); font-size: 12px; padding: 2px 0; }
+  .fpk > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; margin-top: 8px; }
+  .fpk button { padding: 8px 10px; border: 1px solid #d3d8e1; border-radius: 10px; background: #fff; color: #1b1f27; font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
+  .fpk button:hover { border-color: #8a98ad; } .fpk button[aria-pressed="true"] { border-color: var(--acc, #44597a); box-shadow: inset 0 0 0 1px var(--acc, #44597a); }
+  .fpk b { display: block; height: 34px; line-height: 34px; font-size: 21px; font-weight: 400; white-space: nowrap; font-synthesis: none; } .fpk span { display: block; font-size: 11px; line-height: 1.4; color: #5d6675; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .readout { margin: 2px 0 12px; font-size: 12px; color: var(--muted); line-height: 1.6; }
   .readout i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin: 0 3px 0 1px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -1517,6 +1528,12 @@
           <option value="Microsoft JhengHei">微軟正黑體</option>
         </select><span></span></div>
       <p class="readout" id="fontInfo" data-dyn></p>
+      <div class="row"><label for="fontEn">英文字體</label><select id="fontEn" data-dyn></select><span></span></div>
+      <div class="row" id="fontEnOwnRow" hidden><label for="fontEnOwn">字體名稱</label><input type="text" id="fontEnOwn" maxlength="60" spellcheck="false" autocomplete="off" placeholder="例如：Georgia"><span></span></div>
+      <details class="fpk" id="fontEnPk"><summary>看每個英文字體的樣子</summary><div data-dyn></div></details>
+      <div class="row"><label for="fontJa">日文字體</label><select id="fontJa" data-dyn></select><span></span></div>
+      <div class="row" id="fontJaOwnRow" hidden><label for="fontJaOwn">字體名稱</label><input type="text" id="fontJaOwn" maxlength="60" spellcheck="false" autocomplete="off" placeholder="例如：Yu Mincho"><span></span></div>
+      <details class="fpk" id="fontJaPk"><summary>看每個日文字體的樣子</summary><div data-dyn></div></details>
       <div class="app-only" hidden>
         <label class="check"><input type="checkbox" id="localFonts"> 字體存到電腦</label>
         <p class="note" id="localFontsInfo" data-dyn>沒網路時字體也正常。只存目前樣式用到的（大約 5～35 MB），換字體時自動補。</p>
@@ -1527,6 +1544,10 @@
           <option value="700">粗</option><option value="900">特粗</option>
         </select><span></span></div>
       <div class="row" data-for="notSide"><label for="size">字的大小</label><input type="range" id="size" min="12" max="28" step="1"><output for="size"></output></div>
+      <div class="row" data-for="side"><label for="sideEn">直排或橫排</label><div class="dir3">
+        <label>中文歌<select id="sideZh"><option value="v">直排</option><option value="h">橫排</option></select></label>
+        <label>日文歌<select id="sideJa"><option value="v">直排</option><option value="h">橫排</option></select></label>
+        <label>英文歌<select id="sideEn"><option value="v">直排</option><option value="h">橫排</option></select></label></div><span></span></div>
       <div class="row" data-for="side" id="sideSizeRow"><label for="sideSize">兩側字的大小</label><input type="range" id="sideSize" min="60" max="200" step="5"><output for="sideSize"></output></div>
       <div class="row" data-for="side"><label for="sideEdge">離螢幕邊緣</label><input type="range" id="sideEdge" min="0" max="35" step="0.5"><output for="sideEdge"></output></div>
       <div class="row" data-for="side"><label for="sideTop">上下位置</label><input type="range" id="sideTop" min="2" max="60" step="1"><output for="sideTop"></output></div>
@@ -1798,7 +1819,12 @@ const EN = {
   "在 Spotify 繼續播放": "Resume on Spotify", "繼續播放「{t}」": "Resume “{t}”",
   "{n} 分鐘後": "In {n} min", "{t}（剛剛）": "{t} (just now)", "這是行程提醒的樣子": "This is what a reminder looks like",
   "連結裡的行程讀不出來": "Couldn't read the plans in that link", "換成新的 {n} 筆": "Replaced with {n} plans", "加入了 {n} 筆": "Added {n} plans", "這些行程已經在裡面了": "These plans are already in your list", "，{n} 筆日期看不懂，放在今天": "; {n} had an unreadable date and went to today",
-  "螢幕兩側": "Screen sides", "歌詞直排在螢幕左右兩邊輪流出現，唱到時字跳出來再落回原位；島上只放歌名和控制。": "Lyrics run vertically down the left and right of the screen, taking turns; letters jump out and settle as each line is sung. The island keeps the title and controls.",
+  "螢幕兩側": "Screen sides", "歌詞在螢幕左右兩邊輪流出現，中文日文直排、英文橫排（可以改）；島上只放歌名和控制。": "Lyrics take turns on the left and right of the screen: vertical for Chinese and Japanese, horizontal for English (you can change it). The island only shows the title and controls.",
+  "直排或橫排": "Direction", "中文歌": "Chinese songs", "日文歌": "Japanese songs", "英文歌": "English songs", "直排": "Vertical", "橫排": "Horizontal",
+  "英文字體": "English font", "日文字體": "Japanese font", "字體名稱": "Font name", "看每個英文字體的樣子": "See the English fonts", "看每個日文字體的樣子": "See the Japanese fonts", "例如：Georgia": "e.g. Georgia", "例如：Yu Mincho": "e.g. Yu Mincho",
+  "自動（搭配上面的字體）": "Auto (matches the font above)", "自己輸入…": "Type a name…", "自動": "Auto",
+  "雜誌標題": "Magazine", "細緻古典": "Fine classic", "電影片名": "Film title", "濃黑海報": "Bold poster", "窄長海報": "Tall poster", "寬體未來感": "Wide, futuristic", "藝廊": "Gallery", "科技": "Tech", "復古幾何": "Retro geometric", "七〇年代": "Seventies", "隨手寫": "Handwritten", "花體": "Script", "麥克筆": "Marker", "打字機": "Typewriter", "像素": "Pixel", "歌德體": "Blackletter",
+  "典雅明朝": "Elegant Mincho", "古書": "Old book", "裝飾明朝": "Decorative Mincho", "毛筆": "Brush", "細筆手寫": "Fine pen", "圓圓手寫": "Round handwriting", "圓胖": "Chubby", "粗筆": "Fat brush", "厚重海報": "Heavy poster", "熱血漫畫": "Manga", "活潑": "Lively", "火柴棒": "Matchstick", "點陣": "Dot matrix", "立體空心": "3D outline", "雙線": "Double line",
   "離螢幕邊緣": "From the edge", "上下位置": "Height", "出現方式": "Entrance", "淡入": "Fade in",
   "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "不動": "Stay", "歌詞在螢幕兩側": "Lyrics on both sides",
   "下載 Windows 版": "Download for Windows", "跟著 Spotify 電腦版顯示歌詞，不用登入": "Follows the Spotify desktop app. No login needed.",
@@ -2038,7 +2064,7 @@ const ALBUMS = [
 
 const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass", bg: "#000000", alpha: 22, blur: 18, radius: 30,
   jump: 30, tilt: 40, typeSpeed: 15, showNext: false, cover: false, eq: false, stroke: false, glow: false, wordShine: true, expandMode: "stack",
-  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideSize: 100, sideFx: "hop", sideEdge: 2.5, sideTop: 16, springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
+  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideSize: 100, sideFx: "hop", sideEdge: 2.5, sideTop: 16, sideZh: "v", sideJa: "v", sideEn: "h", fontEn: "", fontJa: "", springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
 const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
 const PRESETS = [
   { id: "bgLyricify", group: "bt", name: "Lyricify 舞台", desc: "封面顏色的柔霧底，展開時左邊大封面、右邊多行歌詞。",
@@ -2080,7 +2106,7 @@ const PRESETS = [
     s: { font: "Iansui", weight: 400, size: 19, anim: "scatter", cover: true, eq: true } },
   { id: "collage", special: true, name: "剪報拼貼", desc: "每個字剪自不同字體的黑白灰紙片，一張一張拍上去。",
     s: { font: "Noto Sans TC", weight: 900, size: 16, anim: "collage", radius: 10 } },
-  { id: "side", special: true, name: "螢幕兩側", desc: "歌詞直排在螢幕左右兩邊輪流出現，唱到時字跳出來再落回原位；島上只放歌名和控制。",
+  { id: "side", special: true, name: "螢幕兩側", desc: "歌詞在螢幕左右兩邊輪流出現，中文日文直排、英文橫排（可以改）；島上只放歌名和控制。",
     s: { font: "Noto Sans TC", weight: 700, size: 15, anim: "side", cover: true, eq: true, sideAvoid: "fade", sideSize: 100, sideFx: "hop" } },
   { id: "brush", special: true, name: "毛筆書寫", desc: "霞鶩文楷，換句時一個字一個字從左上往右下寫出來，同色系配色。",
     s: { font: "LXGW WenKai TC", weight: 700, size: 18, anim: "brush", colorMode: "analog", radius: 16 } },
@@ -2107,6 +2133,35 @@ const PRESETS = [
          fxSpectrum: true, fxRim: true, beatAmt: 60, glowColor: "cover" } },
 ];
 
+// 英文、日文字體的選單和字樣。字樣只抓要顯示的那幾個字，檔案很小；打開才抓
+let fpkLang = "";
+function syncFontPick() {
+  if (fpkLang !== UI_LANG) {
+    fpkLang = UI_LANG;
+    [["en", "fontEn"], ["ja", "fontJa"]].forEach(([g, id]) => {
+      $(id).innerHTML = `<option value="">${T("自動（搭配上面的字體）")}</option>` + XF[g].map(([n, , w]) => `<option value="${n}">${T(w)}｜${n}</option>`).join("") + `<option value="*">${T("自己輸入…")}</option>`;
+      $(id + "Pk").lastElementChild.innerHTML = [["", "", "自動"], ...XF[g]].map(([n, , w]) => `<button type="button" data-f="${n}" title="${n}"><b lang="${g}"${n ? ` style="font-family:'pv ${n}'"` : ""}>${g === "en" ? "Midnight" : "夜の改札"}</b><span>${T(w)}</span></button>`).join("");
+    });
+  }
+  ["fontEn", "fontJa"].forEach(id => {
+    const v = S[id] || "", own = !!v && ![...$(id).options].some(o => o.value === v), row = $(id + "OwnRow"), inp = $(id + "Own");
+    if (own || !row._open) { $(id).value = own ? "*" : v; row.hidden = !own; } else $(id).value = "*";
+    if (own && document.activeElement !== inp) inp.value = v;
+    $(id + "Pk").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === v)));
+  });
+}
+async function fontSamples(g) {
+  const box = $(g === "en" ? "fontEnPk" : "fontJaPk");
+  if (box._got) return;
+  box._got = true;
+  try {
+    const u = "https://fonts.googleapis.com/css2?" + XF[g].map(([n, w]) => "family=" + n.replace(/ /g, "+") + (w === "700" ? ":wght@700" : "")).join("&") + "&text=" + encodeURIComponent(g === "en" ? "Midnight" : "夜の改札");
+    const st = document.createElement("style");
+    st.textContent = (await (await fetch(u)).text()).replace(/font-family: '/g, "font-family: 'pv ");   // 換個名字，不要跟完整的字體搞混
+    document.head.append(st);
+  } catch { box._got = false; }
+}
+
 const CHAR_MODES = ["type", "scatter", "collage", "brush"];
 const GLASSY = ["glass", "smoke", "milk", "coverglass"];
 // 每個字體實際載入的粗細，沒有的粗細瀏覽器會用假粗體（把字描粗），手寫字會糊掉
@@ -2127,8 +2182,33 @@ const FONT_PAIRS = {
   "Iansui": { latin: "Klee One", ja: "Klee One", sc: "Noto Serif SC" },
   "Microsoft JhengHei": { latin: "Segoe UI", ja: "Yu Gothic UI", sc: "Microsoft YaHei" },
 };
+// 另外挑的英文、日文字體：[字體, 要載入的粗細, 說明]。都在 Google Fonts 上，選了才載入
+const XF = {
+  en: [["Playfair Display", "400;700;900", "雜誌標題"], ["Cormorant Garamond", "500;700", "細緻古典"], ["Cinzel", "400;700;900", "電影片名"], ["Abril Fatface", "", "濃黑海報"],
+    ["Bebas Neue", "", "窄長海報"], ["Unbounded", "400;700;900", "寬體未來感"], ["Syne", "500;700;800", "藝廊"], ["Space Grotesk", "400;500;700", "科技"],
+    ["Josefin Sans", "400;700", "復古幾何"], ["Righteous", "", "七〇年代"], ["Caveat", "400;700", "隨手寫"], ["Dancing Script", "400;700", "花體"],
+    ["Permanent Marker", "", "麥克筆"], ["Special Elite", "", "打字機"], ["Pixelify Sans", "400;700", "像素"], ["UnifrakturCook", "700", "歌德體"]],
+  ja: [["Zen Old Mincho", "400;700;900", "典雅明朝"], ["Zen Antique", "", "古書"], ["Kaisei Decol", "400;700", "裝飾明朝"], ["Yuji Syuku", "", "毛筆"],
+    ["Zen Kurenaido", "", "細筆手寫"], ["Yusei Magic", "", "麥克筆"], ["Hachi Maru Pop", "", "圓圓手寫"], ["Mochiy Pop One", "", "圓胖"],
+    ["Potta One", "", "粗筆"], ["Dela Gothic One", "", "厚重海報"], ["Reggae One", "", "熱血漫畫"], ["RocknRoll One", "", "活潑"],
+    ["Stick", "", "火柴棒"], ["DotGothic16", "", "點陣"], ["Rampart One", "", "立體空心"], ["Train One", "", "雙線"]],
+};
+const XSPEC = Object.fromEntries([...XF.en, ...XF.ja].map(([n, w]) => [n, n + (w ? ":wght@" + w : "")]));
+const GF = spec => `https://fonts.googleapis.com/css2?family=${spec.replace(/ /g, "+")}&display=swap`;
+const xfAsked = new Set();
+function useFont(name) {
+  if (!name || xfAsked.has(name)) return;
+  xfAsked.add(name);
+  if (!/^[A-Za-z0-9 ]+$/.test(name)) return;   // 不是 Google Fonts 的名字，就當成電腦裡裝的
+  const l = document.createElement("link");
+  l.rel = "stylesheet"; l.href = GF(XSPEC[name] || name);
+  l.onload = () => { XSPEC[name] ||= name; fontsVer++; natCache.clear(); sdFontKey = ""; if (cur >= 0 && !idle) { if (S.anim === "side") showSide(cur, false); else fit(); } };
+  document.head.append(l);
+}
 function fontStack(lang) {
-  const P = FONT_PAIRS[S.font] || {}, order = lang === "ja" ? [P.latin, P.ja, S.font, P.sc] : [P.latin, S.font, P.sc, P.ja];
+  const P = FONT_PAIRS[S.font] || {}, en = S.fontEn, ja = S.fontJa;
+  // 只挑了日文字體時，日文句子裡的英文也用它自己的
+  const order = lang === "ja" ? [en || (ja ? "" : P.latin), ja, P.ja, S.font, P.sc] : [en || P.latin, S.font, P.sc, ja, P.ja];
   return [...new Set(order.filter(Boolean))].map(f => `"${f}"`).join(", ") + ', "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", "Yu Gothic UI", sans-serif';
 }
 // 一首歌有四分之一以上的句子出現假名就當成日文歌，連只有漢字的句子也用日文字體
@@ -2139,6 +2219,17 @@ function lineLang(text) {
   if (hasKana(text) || (songJa && /[\u4e00-\u9fff]/.test(text))) return "ja";
   return /[\u4e00-\u9fff]/.test(text) ? "zh-Hant" : /[A-Za-z]/.test(text) ? "en" : "";
 }
+// 整首歌算哪一種語言，決定兩側歌詞直排或橫排：日文、中文（和韓文）、其他都算英文
+let sdLRC = null, sdLang = "zh";
+function songLang() {
+  if (sdLRC !== LRC) {
+    sdLRC = LRC; lineLang("");
+    const n = f => LRC.filter(l => f.test(l[1])).length;
+    sdLang = songJa && n(/[\u3040-\u30ff]/) ? "ja" : n(/[\u4e00-\u9fff\uac00-\ud7af]/) >= LRC.length * .25 || !n(/\p{L}/u) ? "zh" : "en";
+  }
+  return sdLang;
+}
+const sideHz = () => (({ ja: S.sideJa, en: S.sideEn }[songLang()] ?? S.sideZh) || "v") === "h";
 const tagJa = (el, text) => { if (hasKana(text)) el.lang = "ja"; else el.removeAttribute("lang"); };
 const setLang = (el, text) => { const l = lineLang(text); if (l) el.lang = l; else el.removeAttribute("lang"); };
 const COLLAGE_FONTS = [["Noto Serif TC", 900], ["Noto Sans TC", 900], ["Iansui", 400], ["Huninn", 400],
@@ -2546,7 +2637,9 @@ function apply() {
   st.setProperty("--fontZh", fontStack("zh"));
   st.setProperty("--fontJa", fontStack("ja"));
   const FP = FONT_PAIRS[S.font] || {};
-  $("fontInfo").textContent = T("英文用 {a}，日文用 {b}", { a: FP.latin || T("同一個字體"), b: FP.ja || S.font });
+  $("fontInfo").textContent = T("英文用 {a}，日文用 {b}", { a: S.fontEn || FP.latin || T("同一個字體"), b: S.fontJa || FP.ja || S.font });
+  useFont(S.fontEn); useFont(S.fontJa);
+  desk.style.fontSynthesis = S.fontEn || S.fontJa ? "none" : "";   // 這些字體大多只有一種粗細，不要讓瀏覽器硬描粗
   st.setProperty("--weight", S.weight);
   // 兩側的歌詞不在島裡面，拿不到島上的變數，也要設一份
   ["sideL", "sideR"].forEach(id => ["--font", "--fontZh", "--fontJa", "--weight"].forEach(k => $(id).style.setProperty(k, st.getPropertyValue(k))));
@@ -2595,6 +2688,7 @@ function apply() {
     if (!el) continue;
     if (el.type === "checkbox") el.checked = S[k]; else el.value = S[k];
   }
+  syncFontPick();
   document.querySelectorAll("output").forEach(o => {
     const k = o.htmlFor.value, v = S[k];
     if (!(k in S)) return;   // 歌詞時間這類不在樣式裡的自己管
@@ -3105,15 +3199,18 @@ function songNeeds2(maxW) {
 const sideBand = H => { const t = H * (S.sideTop ?? 16) / 100; return [t, Math.min(t + H * .68, H * .96)]; };
 function sideGeom() {
   const H = desk.clientHeight, W = desk.clientWidth, s = APP ? 1 : H / 1080;
-  const fs = (APP ? Math.min(44, Math.max(22, H * .032)) : 34.56 * s * (APPSET ? 2 : 1)) * (S.sideSize || 100) / 100;   // 設定視窗的預覽很小，字放大一倍才看得出字體
+  const hz = sideHz(), fs0 = APP ? Math.min(44, Math.max(22, H * .032)) : 34.56 * s * (APPSET ? 2 : 1);
+  const fs = (APPSET && hz ? Math.max(17, fs0) : fs0) * (S.sideSize || 100) / 100;   // 設定視窗的預覽很小，字放大一倍才看得出字體
   const ds = desk.style;
   ds.setProperty("--sdFs", fs.toFixed(1) + "px");
   // 位置可以調：離左右邊緣多遠（螢幕寬的 %）、從多高開始排（螢幕高的 %）；往下調時可用的高度跟著變短，下面至少留 4%
   ds.setProperty("--sdIn", Math.max(4 * s, W * (S.sideEdge ?? 2.5) / 100).toFixed(1) + "px");
   const [t0, t1] = sideBand(H);
+  if (desk._hz !== hz) { desk._hz = hz; $("sideL").replaceChildren(); $("sideR").replaceChildren(); }
   ds.setProperty("--sdTop", t0.toFixed(1) + "px");
-  ds.setProperty("--sdH", (t1 - t0).toFixed(1) + "px");
-  ds.setProperty("--sdW", (fs * 1.6 * 3).toFixed(1) + "px");
+  ds.setProperty("--sdH", (hz ? fs * 1.34 * 3 : t1 - t0).toFixed(1) + "px");
+  // 橫排：一行大約放得下螢幕寬的三成（字很大時放寬，但不到一半，中間才不會碰在一起）
+  ds.setProperty("--sdW", (hz ? Math.min(W * .46, Math.max(W * .3, fs * 13)) : fs * 1.6 * 3).toFixed(1) + "px");
   sideClear();
   requestAnimationFrame(() => sideTone());
 }
@@ -3127,7 +3224,19 @@ function sideClear() {
   const op = island.classList.contains("open") ? anchorRect(n(island, "--openW", 400), n(island, "--openH", 142)) : null;
   let moved = false;
   [["sideL", inn, inn + sw], ["sideR", W - inn - sw, W - inn]].forEach(([id, x0, x1]) => {
-    const b = $(id), [t0, t1] = sideBand(H);
+    const b = $(id);
+    if (desk._hz) {
+      // 橫排：左邊從「上下位置」那麼高開始往下排，右邊對稱，從底下往上排。島擋到就移到島的上面或下面，挑近的
+      const bh = n(desk, "--sdH", 100), y = H * (S.sideTop ?? 16) / 100, ok = v => v >= 4 && v + bh <= H - 4;
+      let top = Math.max(4, Math.min(H * .97 - bh, id === "sideL" ? y : H - y - bh));
+      if (r[0] < x1 + 10 && r[2] > x0 - 10 && r[1] < top + bh + 12 && r[3] > top - 12)
+        top = [r[1] - 24 - bh, r[3] + 24].filter(ok).sort((a, c) => Math.abs(a - top) - Math.abs(c - top))[0] ?? top;
+      const k = "h" + Math.round(top) + "|" + Math.round(bh);
+      if (b._clr !== k) { b._clr = k; b.style.setProperty("--sdTop", top + "px"); b.style.setProperty("--sdH", bh + "px"); }
+      b.classList.toggle("under", !!op && op[0] < x1 + 10 && op[2] > x0 - 10 && op[1] < top + bh && op[3] > top);
+      return;
+    }
+    const [t0, t1] = sideBand(H);
     // 避開之後剩不到螢幕的兩成就不避了，字會擠不下
     const hit = r[0] < x1 + 10 && r[2] > x0 - 10 && r[1] < t1 && r[3] > t0 && Math.max(r[1] - 24 - t0, t1 - r[3] - 24) > H * .2;
     let top = t0, h = t1 - t0;
@@ -3146,10 +3255,12 @@ function sideCol(text, idx) {
   const d = document.createElement("div"), r = rng(idx * 613 + 7), sp = a => (r() - .5) * 2 * a, ph = r() * 6;
   // 跳字歸位用另一組亂數，字平常的位置才不會因為選了跳字而改變。歪多少照「歪斜程度」；跳去哪裡在 sideHopSet
   const r2 = rng(idx * 419 + 31), hop = S.sideFx !== "fade", K = hop ? S.tilt / 40 : 1;
-  d.className = "scol"; setLang(d, text);
+  const hz = !!desk._hz;
+  d.className = hz ? "scol hz" : "scol"; setLang(d, text);
   let wd = null, n = 0;
   for (const c of [...text]) {
-    const latin = /[\p{L}\p{N}'’-]/u.test(c) && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(c);
+    // 橫排時標點跟著前後的英文字走，逗號才不會自己飄走
+    const latin = /[\p{L}\p{N}'’-]/u.test(c) && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(c) || (hz && /[!-~‘’“”…–—]/.test(c));
     if (latin && wd) { wd.textContent += c; continue; }
     const e = document.createElement("span");
     e.className = c === " " ? "sc sp" : "sc"; e.textContent = c;
@@ -3168,6 +3279,13 @@ function sideCol(text, idx) {
     wd = latin ? e : null;
     d.appendChild(e);
   }
+  // 橫排：偏移改成上下；一個英文字比一個中文字長很多，歪的角度、大小差別照長度縮小，才不會疊到隔壁
+  if (hz) d.querySelectorAll(".sc:not(.sp)").forEach(e => {
+    const st = e.style, g = k => parseFloat(st.getPropertyValue(k)) || 0, a = 1 / Math.max(1, [...e.textContent].length / 3);
+    st.setProperty("--dy", (g("--dx") * .5).toFixed(3) + "em"); st.setProperty("--dx", "0em");
+    st.setProperty("--r", (g("--r") * a).toFixed(1) + "deg"); st.setProperty("--k", (1 + (g("--k") - 1) * a * .8).toFixed(3)); st.setProperty("--gp", "0em");
+    if (g("--w")) st.setProperty("--w", (g("--w") * a).toFixed(1) + "deg");
+  });
   return d;
 }
 // 輪到這一句時決定每個字怎麼跳，跟島上的「跳字歸位」同一種感覺：位置、角度、大小、快慢全部各自亂數，
@@ -3190,22 +3308,23 @@ function sideHopSet(c) {
 // - 一行放得下就一行；只多出 1～3 個字時整句縮小一點（最多到 85%）塞成一行，不讓一兩個字自己一行
 // - 要分行時，第二行起每行比上一行往下錯開兩個字，而且比上一行長；照空格切的不受「比較長」限制，但切出 3 個字以下的一行要多扣分
 // - 最多三行，三行還放不下才整句縮小（每次 9 折，最小 16px），再放不下才從尾巴拿掉字、最後一格換成「…」
-function sidePlan(L, sp, H, o) {
+// - 橫排（w：每格幾個字母；rev：靠右，最後一行貼邊、前面的往左退）規則一樣，只是量寬度、錯開一個字多一點
+function sidePlan(L, sp, H, o, w, rev) {
   const T = L.length, trim = (a, b) => { while (a < b && sp[a]) a++; while (b > a && sp[b - 1]) b--; return [a, b]; };
   const len = (a, b) => { [a, b] = trim(a, b); let s = 0; for (let k = a; k < b; k++) s += L[k]; return s; };
-  const chars = (a, b) => { let n = 0; for (let k = a; k < b; k++) n += !sp[k]; return n; };
+  const chars = (a, b) => { let n = 0; for (let k = a; k < b; k++) n += sp[k] ? 0 : w ? w[k] : 1; return n; };
   const all = len(0, T);
   if (all <= H) return [];
   // 多出來的字數：一行排到 H 為止，後面還有幾個字
   let acc = 0, over = 0;
-  for (let k = 0; k < T; k++) { acc += L[k]; if (acc > H + .5 && !sp[k]) over++; }
-  if (over <= 3 && H / all >= .85) return { shrink: H / all };
+  for (let k = 0; k < T; k++) { acc += L[k]; if (acc > H + .5 && !sp[k]) over += w ? w[k] : 1; }
+  if (over <= (w ? 6 : 3) && H / all >= .85) return { shrink: H / all };
   const atSp = i => sp[i] || sp[i - 1];
   const cost = (segs) => {   // segs：[[a,b], ...]；放不下或不合規則回 Infinity
     let c = 0;
     for (let k = 0; k < segs.length; k++) {
       const [a, b] = segs[k], l = len(a, b), n = chars(a, b);
-      if (!n || l + k * o > H + .5) return Infinity;
+      if (!n || l + (rev ? segs.length - 1 - k : k) * o > H + .5) return Infinity;
       if (k) {
         const [pa, pb] = segs[k - 1], pl = len(pa, pb), space = atSp(a);
         if (!space && chars(a, b) <= chars(pa, pb)) return Infinity;
@@ -3225,30 +3344,32 @@ function sidePlan(L, sp, H, o) {
 function sideFit(d) {
   const fs = parseFloat(desk.style.getPropertyValue("--sdFs")) || 30;
   const min = Math.min(1, (APP ? 16 : 16 * desk.clientHeight / 1080 * (APPSET ? 2 : 1)) / fs);   // 長句寧可縮小（最小 16px）也不要少字
-  const H = d.parentElement.clientHeight, toks = [...d.children], sp = toks.map(t => t.classList.contains("sp"));
-  const line = (ts, k, o) => { const l = document.createElement("div"); l.className = "sline"; if (k) l.style.paddingInlineStart = (k * o).toFixed(1) + "px"; l.append(...ts); return l; };
+  const hz = d.classList.contains("hz"), rev = hz && d.parentElement.id === "sideR", sz = t => hz ? t.offsetWidth : t.offsetHeight, STEP = hz ? 1.2 : 2;
+  const H = hz ? d.parentElement.clientWidth : d.parentElement.clientHeight, toks = [...d.children], sp = toks.map(t => t.classList.contains("sp"));
+  const line = (ts, k, o) => { const l = document.createElement("div"); l.className = "sline"; if (k) l.style[rev ? "paddingInlineEnd" : "paddingInlineStart"] = (k * o).toFixed(1) + "px"; l.append(...ts); return l; };
+  const wl = hz ? toks.map(t => [...t.textContent].length) : null;
   d.replaceChildren(line(toks, 0, 0));
   let f = 1, plan;
   for (;;) {
-    plan = sidePlan(toks.map(t => t.offsetHeight), sp, H, 2 * fs * f);
+    plan = sidePlan(toks.map(sz), sp, H, STEP * fs * f, wl, rev);
     if (plan?.shrink) { f *= plan.shrink * .99; d.style.fontSize = fs * f + "px"; plan = []; break; }
     if (plan || f <= min) break;
     f = Math.max(min, f * .9); d.style.fontSize = fs * f + "px";
   }
-  const o = 2 * fs * f;
+  const o = STEP * fs * f;
   if (!plan) {
     // 最小字也排不下：照順序排滿三行，剩下的拿掉，最後一格換成「…」
     plan = []; let acc = 0, k = 0;
-    toks.forEach((t, i) => { const h = t.offsetHeight; if (acc + h + k * o > H && i && k < 2) { plan.push(i); k++; acc = 0; } acc += h; });
+    toks.forEach((t, i) => { const h = sz(t); if (acc + h + k * o > H && i && k < 2) { plan.push(i); k++; acc = 0; } acc += h; });
   }
   const cuts = [0, ...plan, toks.length];
   d.replaceChildren(...cuts.slice(1).map((b, k) => {
     const a = cuts[k]; let s = a, e = b;
     while (s < e && sp[s]) s++; while (e > s && sp[e - 1]) e--;
-    return line(toks.slice(s, e), k, o);
+    return line(toks.slice(s, e), rev ? cuts.length - 2 - k : k, o);
   }));
   const last = d.lastElementChild, cells = [...last.querySelectorAll(".sc:not(.sp)")];
-  while (last.offsetHeight > H + 1 && cells.length > 2) { cells.pop().remove(); cells[cells.length - 1].textContent = "…"; }
+  while (sz(last) > H + 1 && cells.length > 2) { cells.pop().remove(); cells[cells.length - 1].textContent = "…"; }
 }
 const sideOf = k => (k % 2 ? $("sideR") : $("sideL"));
 // 每一邊看自己後面亮不亮：平均亮度 > .5 換黑字白暈，< .4 換回白字黑暈，中間維持原狀（才不會一直換）。
@@ -3287,7 +3408,17 @@ const SIDE_GAP = .4;   // 提早多久讓位（秒），差不多是字掉下去
 function sideExpire(tl) {
   document.querySelectorAll(".scol:not(.out)").forEach(c => { const nx = LRC[+c.dataset.k + 2]; if (nx && tl >= nx[0] - SIDE_GAP) sideLeave(c); });
 }
+// 整首要用的字先載入好；載入完字的寬度會變，重排一次
+let sdFontKey = "";
+function sideFont() {
+  const f = `${S.weight} 30px ${fontStack(songLang() === "ja" ? "ja" : "zh").split(", ").slice(0, 3).join(", ")}`, x = LRC.map(l => l[1]).join(""), k = f + "|" + x.slice(0, 80) + x.length;
+  if (k === sdFontKey) return;
+  sdFontKey = k;
+  if (!document.fonts.check(f, x)) document.fonts.load(f, x).then(() => { if (sdFontKey === k && S.anim === "side" && cur >= 0 && !idle) showSide(cur, false); }, () => {});
+}
 function showSide(i, animate) {
+  if (desk._hz !== sideHz()) sideGeom();
+  sideFont();
   const cs = sideOf(i);
   // 一開始、跳很多句、換歌：兩邊清空重放
   if (!animate) { $("sideL").replaceChildren(); $("sideR").replaceChildren(); }
@@ -3322,7 +3453,7 @@ function fitSide() {
 // 兩側歌詞周圍多留多少（px）：平常貼著字；字跳出去、往下掉的那一秒多放大，不然會被視窗邊緣切掉。
 // 留著的地方會擋滑鼠，所以滑鼠就在那附近時不放大，寧可切到一點字
 const sidePad = b => {
-  const big = (parseFloat(desk.style.getPropertyValue("--sdFs")) || 30) * (8.6 * S.jump / 100 + 1.9);
+  const big = (parseFloat(desk.style.getPropertyValue("--sdFs")) || 30) * (8.6 * S.jump / 100 + (desk._hz ? 3.4 : 1.9));
   if (APP_ZONES) return Math.max(24, big);   // 不擋滑鼠，一直留大的就好
   return performance.now() < (b._big || 0) && (b._md ?? 1e9) > big + 12 ? Math.max(24, big) : 24;
 };
@@ -3884,7 +4015,7 @@ function renderMine() {
   $("presetsMine").replaceChildren(b);
 }
 // 兩側歌詞的大小、位置、出現和讓開的方式是照自己的螢幕調的，不算樣式的一部分：換樣式時留著，調一次就好
-const SIDE_KEEP = ["sideSize", "sideEdge", "sideTop", "sideFx", "sideAvoid"];
+const SIDE_KEEP = ["sideSize", "sideEdge", "sideTop", "sideFx", "sideAvoid", "sideZh", "sideJa", "sideEn"];
 const sidePrefs = () => Object.fromEntries(SIDE_KEEP.filter(k => k in S).map(k => [k, S[k]]));
 // 展開樣子（滑鼠移上去、島變大以後的排法）：標準，或 Lyricify 的左封面右歌詞。雙欄右邊要一次看到好幾句，只有「往上捲動」做得到，選了就一起換；換回標準時還原
 const XP = [["stack", "標準", "封面、歌詞、播放鍵由上往下排。", '<rect x="52" y="10" width="136" height="70" rx="12" fill="#12161f"/><rect x="62" y="18" width="14" height="14" rx="3" fill="#9fb0c8"/><rect x="82" y="20" width="44" height="4" rx="2" fill="#dfe5ee"/><rect x="82" y="27" width="28" height="3" rx="1.5" fill="#76839a"/><rect x="76" y="42" width="88" height="6" rx="3" fill="#fff"/><rect x="64" y="57" width="112" height="2.500" rx="1.200" fill="#59657a"/><circle cx="108" cy="70" r="3" fill="#dfe5ee"/><circle cx="120" cy="70" r="4" fill="#fff"/><circle cx="132" cy="70" r="3" fill="#dfe5ee"/>'],
@@ -3927,7 +4058,7 @@ function usePreset(id) {
 
 ["font", "weight", "size", "anim", "jump", "tilt", "colorMode", "hi", "fg", "material", "bg", "alpha", "blur", "radius",
  "typeSpeed", "showNext", "cover", "eq", "stroke", "glow", "wordShine",
- "feather", "hollow", "fxParticles", "widthMode", "width", "height", "peek", "sideAvoid", "sideSize", "sideFx", "sideEdge", "sideTop", "springBounce", "lineBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
+ "feather", "hollow", "fxParticles", "widthMode", "width", "height", "peek", "sideAvoid", "sideSize", "sideFx", "sideEdge", "sideTop", "sideZh", "sideJa", "sideEn", "springBounce", "lineBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
   const el = $(k);
   el.addEventListener("input", () => {
     S[k] = el.type === "checkbox" ? el.checked : (el.type === "range" || k === "weight") ? Number(el.value) : el.value;
@@ -3937,6 +4068,26 @@ function usePreset(id) {
     if (["anim", "jump", "tilt", "peek", "sideSize", "sideFx", "sideTop"].includes(k)) showLine(cur);
   });
 });
+
+// 英文、日文的字體和排列：沒在播歌的預覽換成那個語言的示範歌，才看得到改了什麼
+function previewLang(g) {
+  if (APP || spTrack || idle) return;
+  const i = { en: 3, ja: 4, zh: 0 }[g];
+  if (songLang() !== g) setTrack(i);
+  if (t < TIMES[1]) t = TIMES[1];
+}
+[["fontEn", "en"], ["fontJa", "ja"]].forEach(([id, g]) => {
+  const row = $(id + "OwnRow"), own = $(id + "Own");
+  const set = v => { S[id] = v; apply(); store.set("myStyle", S); renderMine(); markPreset(); previewLang(g); if (cur >= 0) showLine(cur); };
+  $(id).addEventListener("input", () => {
+    row._open = $(id).value === "*"; row.hidden = !row._open;
+    if (row._open) own.focus(); else set($(id).value);
+  });
+  own.addEventListener("change", () => { const v = own.value.replace(/["'\\;{}<>]/g, "").trim(); row._open = !v; set(v); if (!v) row.hidden = false; });
+  $(id + "Pk").addEventListener("toggle", () => { if ($(id + "Pk").open) fontSamples(g); });
+  $(id + "Pk").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { row._open = false; set(b.dataset.f); } });
+});
+[["sideZh", "zh"], ["sideJa", "ja"], ["sideEn", "en"]].forEach(([id, g]) => $(id).addEventListener("input", () => { previewLang(g); if (cur >= 0) showLine(cur); }));
 
 WALLS.forEach(w => {
   const b = document.createElement("button");
@@ -5199,9 +5350,9 @@ const FONT_SPECS = {};
 document.querySelectorAll('link[href*="fonts.googleapis.com/css2"]').forEach(l =>
   new URL(l.href).searchParams.getAll("family").forEach(f => { FONT_SPECS[f.split(":")[0]] = f; }));
 function neededFonts() {
-  const P = FONT_PAIRS[S.font] || {}, out = new Set(["Inter", "Noto Sans TC", S.font, P.latin, P.ja, P.sc]);
+  const P = FONT_PAIRS[S.font] || {}, out = new Set(["Inter", "Noto Sans TC", S.font, P.latin, P.ja, P.sc, S.fontEn, S.fontJa]);
   if (S.anim === "collage") COLLAGE_FONTS.forEach(f => { out.add(f[0]); const q = FONT_PAIRS[f[0]] || {}; out.add(q.sc); });
-  return [...out].filter(f => FONT_SPECS[f]);
+  return [...out].filter(f => FONT_SPECS[f] || XSPEC[f]);
 }
 const fontsLinked = new Set();
 let fontsKey = "";
@@ -5223,7 +5374,7 @@ async function syncLocalFonts() {
   fontsKey = key;
   if (!on) { renderFontsInfo(null); return; }
   $("localFontsInfo").textContent = T("下載中…");
-  const r = await appCall("fonts", want.map(f => FONT_SPECS[f]));
+  const r = await appCall("fonts", want.map(f => FONT_SPECS[f] || XSPEC[f]));
   if (!r) return;
   r.ready.forEach(linkLocalFont);
   store.set("localFontsReady", [...new Set([...(store.get("localFontsReady", []) || []), ...r.ready])]);
