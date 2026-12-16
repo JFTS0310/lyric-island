@@ -752,6 +752,7 @@
   .island.ntbig .nt-ok { display: block; grid-column: 4; grid-row: 1 / 3; padding: 8px 16px; border: 0; border-radius: 999px; background: #1d1200; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .island.ntbig .nt-done { grid-column: 3; margin-right: -8px; background: transparent; color: #1d1200; box-shadow: inset 0 0 0 1.5px rgba(29,18,0,.55); }
   .island.ntbig .nt-done:hover { background: rgba(29,18,0,.1); }
+  .island.ntbig.ntcol .notel { grid-template-rows: 22px auto 46px; padding-bottom: 4px; } .island.ntbig.ntcol .nt-text, .island.ntbig.notice.ntcol .notel .nt-time { grid-column: 2 / 5; } .island.ntbig.ntcol .nt-ok { grid-row: 3; align-self: end; }
   .island.open.ntbig .x-notice { background: #ffb340; color: #1d1200; font-size: 16px; }
   .island.open.ntbig .x-notice b { color: #8a1c08; }
   .x-notice { position: absolute; z-index: 5; left: 8px; right: 8px; top: 8px; height: 60px; padding: 0 20px; border-radius: min(22px, calc(var(--radius) - 6px)); display: flex; align-items: center; gap: 11px;
@@ -763,7 +764,7 @@
   .island.open.ntbig .x-notice { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; height: auto; min-height: 60px; padding: 10px 14px 10px 18px; }
   .island.open.ntbig .x-notice .nt-dot, .island.open.ntbig .x-notice button { grid-row: 1 / 3; } .island.open.ntbig .x-notice button { grid-column: 3; }
   .island.open.ntbig .x-notice b { font-size: 13px; line-height: 1.4; }
-  .island.open.ntbig .x-notice #xnText { grid-column: 2; white-space: pre; line-height: 1.5; font-size: 14.5px; }
+  .island.open.ntbig .x-notice #xnText { grid-column: 2; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; line-height: 1.5; font-size: 14.5px; }
   .x-notice b { flex: none; color: #ffb4ab; font-variant-numeric: tabular-nums; }
   .x-notice #xnText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
   .nt-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--hi); font-weight: 600; }
@@ -3995,7 +3996,7 @@ function fitAlt() {
   const open = island.classList.contains("open"), maxW = maxOpenW(), maxC = maxPillW();
   const ntc = noticeOn && !open, wel = island.classList.contains("welcome");
   meas.style.font = `${ntc || wel ? 600 : 500} 14px "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`;
-  let w, rows = 0;
+  let w, rows = 0, colH = 0;
   if (wel) {
     meas.textContent = $("welA").textContent;
     const a = Math.ceil(meas.getBoundingClientRect().width);
@@ -4010,8 +4011,9 @@ function fitAlt() {
   const big = ntc && island.classList.contains("ntbig"), lines = big ? $("ntText").textContent.split("\n") : [];
   if (big) {
     const F = `"Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`, width = (t, f) => { meas.style.font = `${f} ${F}`; meas.textContent = t; return Math.ceil(meas.getBoundingClientRect().width); };
-    const lw = lines.map(t => width(t, "700 18px")), side = 24 + 12 + 16 + 16 + width(T("知道了"), "600 14px") + 32 + 16 + 4 + (noticeEv ? width(T("做完了"), "600 14px") + 32 + 8 : 16);
-    w = Math.max(width($("ntTime").textContent, "700 15px"), ...lw) + side;
+    const col = maxC < 440 && !!noticeEv, lw = lines.map(t => width(t, "700 18px")), side = col ? 24 + 12 + 16 + 16 + 4 : 24 + 12 + 16 + 16 + width(T("知道了"), "600 14px") + 32 + 16 + 4 + (noticeEv ? width(T("做完了"), "600 14px") + 32 + 8 : 16);
+    island.classList.toggle("ntcol", col); colH = col ? 58 : 0;
+    w = Math.max(width($("ntTime").textContent, "700 15px"), ...lw, col ? 200 : 0) + side;
     const room = Math.min(w, maxC) - side;   // 太長的名稱換行，不要切掉
     meas.style.cssText += ";white-space:pre-wrap;overflow-wrap:anywhere;width:" + room + "px;line-height:27px;font:700 18px/27px \"Inter\", \"Noto Sans TC\", \"Noto Sans SC\", \"Microsoft JhengHei\"";
     meas.textContent = $("ntText").textContent; rows = Math.round(meas.getBoundingClientRect().height / 27);
@@ -4028,7 +4030,7 @@ function fitAlt() {
     w = tw + Math.ceil(meas.getBoundingClientRect().width) + 28 + 17 + 20 + 8;
   }
   w = Math.min(Math.max(w, 150), maxC);
-  const h = big ? 22 + 27 * rows + 26 : ntc ? 42 : 38;
+  const h = big ? 22 + 27 * rows + 26 + colH : ntc ? 42 : 38;
   island.style.setProperty("--closedR", Math.min(h / 2, 30) + "px");
   desk.style.setProperty("--iw", w + "px");
   desk.style.setProperty("--ih", h + "px");
@@ -4179,7 +4181,7 @@ function markSeen(marks) {
 // 跳了沒按「知道了」的：30 分鐘後再說，一共說 3 次
 const later30 = new Map();
 function notSeen(marks) {
-  const over = marks.filter(([k, m]) => { const id = k + m, c = (later30.get(id)?.c || 0) + 1; later30.set(id, { c, t: Date.now() + 30 * 6e4 }); return c >= 3; });
+  const over = marks.filter(([k, m]) => { const id = k + m, c = (later30.get(id)?.c || 0) + 1; later30.set(id, { c, t: Date.now() + 30 * 6e4 }); return c >= (k[0] === "過" ? 1 : 3); });   // 已經截止的說一次就好
   if (over.length) markSeen(over);
 }
 // 全螢幕簡報、遊戲時先不跳，結束馬上補；最多忍 90 分鐘，怕系統一直回「忙」
@@ -4633,6 +4635,7 @@ function showNotice(when, text, imp = false, ev = "", marks = []) {
   const evt = ev && allEvents().find(e => e.id === ev);
   noticeEv = imp && evt && CAN_DONE.test(evt.title) ? ev : ""; $("ntDone").hidden = !noticeEv;
   $("ntTime").textContent = $("xnTime").textContent = when; $("ntText").textContent = text; $("xnText").textContent = text;
+  if (imp && !APP && !APPSET && !$("calInput").value && document.querySelector(".panel.on")) closePanels();   // 網頁版的面板會蓋住提醒；正在打字就不關
   noticeOn = true; noticeImp = imp; island.classList.add("notice"); island.classList.toggle("ntbig", imp);
   if (APP) appHide();
   if (!island.classList.contains("open")) { useSpring("open"); fit(); setTimeout(() => spawnRipple(.9), 260); }
@@ -6120,7 +6123,7 @@ function syncQuick() {
   const ok = s && s.cals && s.state === "ok";
   $("cnCalSt").textContent = !s ? T("讀取中…") : !s.cals ? T("還沒連") : ok ? T("已連上 {n} 個日曆", { n: s.cals }) : T("有日曆讀不到");
   $("cnCalSt").className = "st" + (ok ? " ok" : s && s.cals ? " bad" : "");
-  $("cnCalTx").textContent = !s || !s.cals ? T("連上後行程會出現在島旁邊，時間到會提醒。大約 1 分鐘。") : ok ? T("讀到 {m} 筆（{t} 更新）", { m: s.events.length, t: s.at }) : T(GCAL_MSG[s.state] || GCAL_MSG.offline);
+  $("cnCalTx").textContent = !s || !s.cals ? T("連上後行程會出現在島旁邊，時間到會提醒。大約 1 分鐘。") : ok ? T("讀到 {m} 筆（{t} 更新）", { m: (s.list || []).reduce((n, c) => n + (+c.n || 0), 0) || s.events.length, t: s.at }) : T(GCAL_MSG[s.state] || GCAL_MSG.offline);
   $("cnCalGo").textContent = !s || !s.cals ? T("連上 Google 日曆") : ok ? T("管理") : T("去看看"); $("cnCalGo").classList.toggle("go-btn", !!(s && !ok));
 }
 // 找設定：用平常的說法也找得到
