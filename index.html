@@ -804,42 +804,52 @@
   .ix-cal:focus-visible { outline: 2px solid var(--hi); }
 
   /* ---------- 行程預覽（日曆小圓滑過去的小卡、展開島裡那一塊共用） ---------- */
-  .pk-day { margin: 0 0 6px; font-size: 12px; color: var(--pkFg, #a9adb8); }
-  .pk-all { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
-  .pk-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 20px;
-    color: var(--pkHi, #f2f3f6); background: color-mix(in srgb, #8fa3c4 24%, transparent); }
-  .pk-chip small { margin-left: 5px; color: var(--pkFg, #a9adb8); font-size: 12px; }
-  .pk-past { margin: 0 0 4px; font-size: 12px; color: var(--pkFg, #a9adb8); }
-  .pk-tt { display: grid; gap: 4px; }
-  .pk-tmr { margin: 8px 0 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); font-size: 13px; font-weight: 600; color: var(--pkHi, #f2f3f6); }
-  .pk-row { display: grid; grid-template-columns: 3.1em minmax(0, 1fr); gap: 8px; }
-  .pk-row > span { font-size: 12px; line-height: 18px; color: var(--pkFg, #a9adb8); font-variant-numeric: tabular-nums; }
+  .pk-day { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--pkHi, #f2f3f6); }
+  .k-exam { --kc: #c39bff; } .k-due { --kc: #ffad42; } .k-cls { --kc: #7fabf7; } .k-meet { --kc: #5cc596; }
+  .pk-all { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .pk-chip { box-sizing: border-box; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 10px; border-left: 3px solid var(--kc, #8fa3c4); border-radius: 7px; font-size: 14px; line-height: 24px;
+    color: var(--pkHi, #f2f3f6); background: color-mix(in srgb, var(--kc, #8fa3c4) 24%, transparent); }
+  .pk-chip small { margin-left: 6px; color: var(--pkFg, #a9adb8); font-size: 13px; }
+  .pk-past { margin: 0 0 6px; font-size: 13px; color: var(--pkFg, #a9adb8); }
+  .pk-tt { display: grid; gap: 6px; }
+  .pk-tmr { margin: 12px 0 10px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.12); font-size: 14px; font-weight: 600; color: var(--pkHi, #f2f3f6); }
+  .pk-row { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 10px; }
+  .pk-row > span { font-size: 13px; line-height: 27px; color: var(--pkFg, #a9adb8); font-variant-numeric: tabular-nums; }
   .pk-area { position: relative; }
-  .pk-b, .wk-b { position: absolute; box-sizing: border-box; overflow: hidden; padding: 1px 6px; border-left: 3px solid #8fa3c4; border-radius: 6px;
-    background: color-mix(in srgb, #8fa3c4 22%, transparent); color: var(--pkHi, #f2f3f6); font-size: 12px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
+  .pk-b, .wk-b { position: absolute; box-sizing: border-box; overflow: hidden; padding: 1px 6px; border-left: 3px solid var(--kc, #8fa3c4); border-radius: 6px;
+    background: color-mix(in srgb, var(--kc, #8fa3c4) 22%, transparent); color: var(--pkHi, #f2f3f6); font-size: 12px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
+  .pk-b { padding: 4px 10px; border-radius: 8px; font-size: 14px; line-height: 19px; }
+  .pk-b b { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
   .pk-b small, .wk-b small { margin-left: 5px; color: var(--pkFg, #a9adb8); font-size: 12px; }
-  .pk-b.nowev, .wk-b.nowev { background: color-mix(in srgb, #8fa3c4 38%, transparent); }
-  .pk-b.due, .wk-b.due, .pk-chip.due, .wk-chip.due { border-color: #ffad42; background: color-mix(in srgb, #ffad42 24%, transparent); }
+  .pk-b small { margin-left: 8px; font-size: 13px; } .pk-b b + small { display: block; margin-left: 0; }
+  .pk-b.nowev, .wk-b.nowev { background: color-mix(in srgb, var(--kc, #8fa3c4) 40%, transparent); }
+  .wk-chip.k-due, .wk-chip.k-exam, .wk-chip.k-meet, .wk-chip.k-cls { border-color: var(--kc); background: color-mix(in srgb, var(--kc) 24%, transparent); }
+  .k-leg { float: right; display: inline-flex; flex-wrap: wrap; gap: 0 12px; color: var(--pkFg, #a9adb8); font-size: 12px; }
+  .k-leg i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--kc); }
   .pk-b.past, .wk-b.past, .wk-chip.past { opacity: .45; }
-  .pk-lab { margin: 8px 0 2px; font-size: 12px; color: var(--pkFg, #a9adb8); }
-  .pk-nx { display: grid; grid-template-columns: minmax(108px, auto) minmax(0, 1fr); gap: 8px; font-size: 12.5px; line-height: 21px; color: var(--pkHi, #f2f3f6); }
+  .pk-lab { margin: 14px 0 4px; font-size: 13px; color: var(--pkFg, #a9adb8); }
+  .pk-nx { display: grid; grid-template-columns: minmax(116px, auto) minmax(0, 1fr); align-items: center; gap: 10px; font-size: 14px; line-height: 27px; color: var(--pkHi, #f2f3f6); }
   .pk-nx span { color: var(--pkFg, #a9adb8); font-variant-numeric: tabular-nums; }
-  .pk-nx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .pk-nx b { padding-left: 9px; line-height: 18px; border-left: 3px solid var(--kc, #8fa3c4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
   .pk-nx.due span { color: #ffbe6b; }
-  .pk-more { font-style: normal; font-size: 12px; color: #ffbe6b; }
-  .pk-more { margin: 4px 0 0; }
-  .pk-none { margin: 0 0 2px; font-size: 13px; color: var(--pkFg, #a9adb8); }
+  .pk-more { margin: 6px 0 0; font-style: normal; font-size: 13px; color: #ffbe6b; }
+  .pk-none { margin: 0 0 2px; font-size: 14px; color: var(--pkFg, #a9adb8); }
   .peek {
-    position: fixed; z-index: 31; width: 280px; box-sizing: border-box; padding: 12px 12px 10px; border-radius: 18px; cursor: pointer; color: #f2f3f6; font-size: 13px; line-height: 1.45;
+    position: fixed; z-index: 31; width: 400px; box-sizing: border-box; padding: 16px 18px 14px; border-radius: 20px; cursor: pointer; color: #f2f3f6; font-size: 13px; line-height: 1.45;
     background: rgba(24, 26, 32, .84); backdrop-filter: blur(26px) saturate(1.3); -webkit-backdrop-filter: blur(26px) saturate(1.3);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 16px 40px rgba(0,0,0,.3);
     transform-origin: var(--ox, 50%) var(--oy, 0); opacity: 0; transform: translateY(-6px) scale(.96); visibility: hidden; pointer-events: none;
     transition: opacity .14s ease, transform .25s cubic-bezier(.2,.9,.3,1), visibility 0s linear .25s;
   }
   .peek.on { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity .14s ease, transform .25s cubic-bezier(.2,.9,.3,1); }
-  .peek .pk-foot { margin: 8px 0 0; font-size: 12px; color: #b4b9c4; }
+  .peek .pk-foot { margin: 12px 0 0; font-size: 12px; color: #b4b9c4; }
 
   /* ---------- 一週課表（行程面板） ---------- */
+  .cal-sync { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 0; border-radius: 999px; background: transparent; color: #a9adb8; font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .cal-sync[hidden] { display: none; } .cal-sync:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .cal-sync svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .cal-sync.busy svg { animation: syncSpin 1s linear infinite; }
+  @keyframes syncSpin { to { transform: rotate(360deg); } }
   .cal-tabs { display: flex; gap: 2px; margin-left: auto; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.08); }
   .cal-tabs button { font: inherit; font-size: 12px; padding: 2px 10px; border: 0; border-radius: 999px; background: transparent; color: #a9adb8; cursor: pointer; }
   .cal-tabs button[aria-pressed="true"] { background: rgba(255,255,255,.18); color: #fff; }
@@ -1453,7 +1463,7 @@
   <div class="lk-grid" id="lkGrid" data-dyn></div>
 </div>
 <div class="panel" id="pnCal" role="dialog" aria-label="行程">
-  <div class="pn-head"><b>行程</b><span id="calToday"></span><div class="cal-tabs" role="group" aria-label="顯示方式"><button type="button" data-view="week" aria-pressed="true">一週</button><button type="button" data-view="list" aria-pressed="false">清單</button><button type="button" data-view="imp" aria-pressed="false">重要</button></div><button class="pn-btn" type="button" data-goto="calSettings">設定</button></div>
+  <div class="pn-head"><b>行程</b><span id="calToday"></span><button class="cal-sync" id="calSync" type="button" data-dyn hidden></button><div class="cal-tabs" role="group" aria-label="顯示方式"><button type="button" data-view="week" aria-pressed="true">一週</button><button type="button" data-view="list" aria-pressed="false">清單</button><button type="button" data-view="imp" aria-pressed="false">重要</button></div><button class="pn-btn" type="button" data-goto="calSettings">設定</button></div>
   <button class="cal-conn" id="calConn" type="button" data-goto="gcalBox" data-dyn hidden></button>
   <form class="cal-add" id="calQuick"><input id="calInput" autocomplete="off" aria-label="新增行程" placeholder="例如：明天 14:00 電子學考試"><button id="calGo">加入</button><button id="calOk" hidden>改好</button></form>
   <p class="cal-parse" id="calParse" data-dyn aria-live="polite"></p>
@@ -1776,6 +1786,7 @@ const EN = {
   "Google 說這個網址不能用。可能沒複製完整、已經重設，或貼成沒有公開的「公開網址」。": "Google rejected this link. It may be incomplete, reset, or the public address of a private calendar.",
   "連不到 Google 日曆，先顯示上次讀到的，等一下會再試。": "Can't reach Google Calendar. Showing the last copy; it will retry shortly.",
   "日曆內容讀不出來，先跳過。": "Couldn't read this calendar's contents, so it was skipped.",
+  "考試口試": "Exam", "每週": "Weekly", "開會": "Meeting", "更新中": "Updating", "剛更新": "Updated", "沒更新到": "Not updated", "Google 日曆 {t} 更新，按一下馬上更新": "Google Calendar updated {t}. Click to update now",
   "整天": "All day", "今天沒有行程": "Nothing scheduled today", "明天沒有行程": "Nothing scheduled tomorrow", "明天還有 {n} 件": "{n} more tomorrow", "今天的都結束了": "Today is done", "其他的都結束了": "The rest of today is done", "，{n} 件還沒打勾": ", {n} not ticked off",
   "改": "Edit", "改好": "Save", "刪除": "Delete", "改「{t}」": "Edit “{t}”", "正在改「{t}」": "Editing “{t}”", "已改成：{x}": "Changed to: {x}", "加到 Google 日曆": "Add to Google Calendar",
   "結束比開始早，只記開始時間。": "The end is before the start; only the start is kept.", "沒寫幾點，會當整天。": "No time given; this will be all-day.", "這個時間已經過了。": "That time has already passed.", "過期還沒完成": "Overdue",
@@ -4291,8 +4302,14 @@ async function checkAhead() {
   } finally { aheadBusy = false; }
 }
 // ---------- 行程預覽、一週課表 ----------
-// 重要的（名稱像截止、口試，或按鈴鐺設了提早提醒的）在預覽和課表上標橘色
+// 重要的（名稱像截止、口試，或按鈴鐺設了提早提醒的）
 const isDl = e => !e.done && aheadDays(e) > 0;
+// 預覽和課表的顏色照種類分：考試紫、截止和其他重要的橘、每週的課藍、跟人約的綠、其他灰藍
+const MEET = /開會|會議|meeting|討論|面談|聚餐|聚會|吃飯|約(?!用)|教授|老師|醫生|牙醫|看診|回診/i;
+const KINDS = { exam: "考試口試", due: "重要", cls: "每週", meet: "開會" };
+const kind = e => !e.r && isExam(e) ? "exam" : isCut(e) || isSpan(e) || isDl(e) ? "due" : e.r ? "cls" : MEET.test(e.title) ? "meet" : "";
+const kindCls = e => { const k = kind(e); return k ? " k-" + k : ""; };
+const legend = l => { const has = new Set(l.map(kind)); return `<span class="k-leg">${Object.keys(KINDS).filter(k => has.has(k)).map(k => `<span class="k-${k}"><i></i>${T(KINDS[k])}</span>`).join("")}</span>`; };
 const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3);
 // 有時間的事從幾分到幾分；沒寫結束（或結束不比開始晚）的當 1 小時
 const clockText = e => e.time ? e.time + (e.end && e.end !== e.time ? "–" + endLabel(e) : "") : T("整天");
@@ -4317,19 +4334,19 @@ function evCols(list) {
 function peekHTML(withDay, fold = false, max = 99) {
   const td = todayStr(), now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), today = dayEvents(td);
   const allday = today.filter(e => !e.time), all = today.filter(e => e.time);
-  const chips = (l, d) => l.length ? `<div class="pk-all">${l.slice(0, max < 99 ? 3 : 99).map(e => `<span class="pk-chip${isDl(e) ? " due" : ""}">${esc(e.title)}${evLast(e) > d ? `<small>${T("到 {d}", { d: md(evLast(e)) })}</small>` : ""}</span>`).join("")}${max < 99 && l.length > 3 ? `<span class="pk-chip">+${l.length - 3}</span>` : ""}</div>` : "";
-  // 重疊的放同一列；列高照時間長短（一小時 26px，最少 24、最多 84）。at：現在幾分，明天的給 -1
+  const chips = (l, d) => l.length ? `<div class="pk-all">${l.slice(0, max < 99 ? 3 : 99).map(e => `<span class="pk-chip${kindCls(e)}">${esc(e.title)}${evLast(e) > d ? `<small>${T("到 {d}", { d: md(evLast(e)) })}</small>` : ""}</span>`).join("")}${max < 99 && l.length > 3 ? `<span class="pk-chip">+${l.length - 3}</span>` : ""}</div>` : "";
+  // 重疊的放同一列；列高照時間長短（一小時 32px，最少 30、最多 104）。at：現在幾分，明天的給 -1
   const table = (timed, at, left) => {
     if (!timed.length) return "";
     const cols = evCols(timed), rows = [];
     cols.forEach(c => { const r = rows.find(r => c[3] < r.e && c[4] > r.s); if (r) { r.items.push(c); r.s = Math.min(r.s, c[3]); r.e = Math.max(r.e, c[4]); } else rows.push({ s: c[3], e: c[4], items: [c] }); });
     const cut = rows.slice(max).reduce((n, r) => n + r.items.length, 0);
     return `<div class="pk-tt">` + rows.slice(0, max).map(r => {
-      const H = Math.max(24, Math.min(84, (r.e - r.s) / 60 * 26));
+      const most = Math.max(...r.items.map(a => r.items.filter(b => b[1] === a[1]).length)), H = Math.max(30 * most, Math.min(104, (r.e - r.s) / 60 * 32));   // 同一欄疊很多件時拉高，才不會互相蓋到
       return `<div class="pk-row"><span>${hmOf(r.s)}</span><div class="pk-area" style="height:${H.toFixed(0)}px">` + r.items.map(([e, c, n, s, x]) => {
-        const hh = Math.max(20, (x - s) / (r.e - r.s) * H - 2), top = Math.min((s - r.s) / (r.e - r.s) * H, H - hh);   // 深夜的短行程不能掉到下一列
-        const cls = (x <= at ? " past" : s <= at ? " nowev" : "") + (isDl(e) ? " due" : "");
-        return `<div class="pk-b${cls}" style="top:${top.toFixed(0)}px;height:${hh.toFixed(0)}px;left:${(c / n * 100).toFixed(1)}%;width:calc(${(100 / n).toFixed(1)}% - 3px)">${esc(e.title)}${e.end && e.end !== e.time ? `<small>${T("到 {t}", { t: endLabel(e) })}</small>` : ""}</div>`;
+        const hh = Math.max(28, (x - s) / (r.e - r.s) * H - 2), top = Math.min((s - r.s) / (r.e - r.s) * H, H - hh);   // 深夜的短行程不能掉到下一列
+        const cls = (x <= at ? " past" : s <= at ? " nowev" : "") + kindCls(e), lines = Math.max(1, Math.floor((hh - 6) / 19)), to = e.end && e.end !== e.time ? `<small>${T("到 {t}", { t: endLabel(e) })}</small>` : "";
+        return `<div class="pk-b${cls}" style="top:${top.toFixed(0)}px;height:${hh.toFixed(0)}px;left:${(c / n * 100).toFixed(1)}%;width:calc(${(100 / n).toFixed(1)}% - ${c < n - 1 ? 5 : 0}px)">${lines > 1 ? `<b style="-webkit-line-clamp:${to ? lines - 1 : lines}">${esc(e.title)}</b>${to}` : `${esc(e.title)}${n > 1 ? "" : to}`}</div>`;
       }).join("") + `</div></div>`;
     }).join("") + `</div>` + (cut ? `<p class="pk-more">${T(left, { n: cut })}</p>` : "");
   };
@@ -4355,16 +4372,16 @@ function peekHTML(withDay, fold = false, max = 99) {
   const rest = later.filter(e => !soon(e)), cls = rest.filter(e => e.r), tmw = cls.slice(0, 1).filter(e => daysTo(e.date) === 1);
   const nx = later.filter(soon).concat(tmw, rest.filter(e => !e.r), cls.filter(e => !tmw.includes(e))).slice(0, 3).sort(sortEv);
   if (nx.length) h += `<p class="pk-lab">${T("接下來")}</p>` + nx.map(e => { const n = daysTo(e.date);
-    return `<div class="pk-nx${isDl(e) && n <= 3 ? " due" : ""}"><span>${n === 1 ? T("明天") : n <= 6 ? T("{n} 天後", { n }) : md(e.date)}${e.time ? " " + timeText(e) : ""}</span><b>${esc(e.title)}</b></div>`; }).join("");
+    return `<div class="pk-nx${isDl(e) && n <= 3 ? " due" : ""}"><span>${n === 1 ? T("明天") : n <= 6 ? T("{n} 天後", { n }) : md(e.date)}${e.time ? " " + timeText(e) : ""}</span><b class="${kindCls(e).trim()}">${esc(e.title)}</b></div>`; }).join("");
   const more = later.filter(e => soon(e) && !nx.includes(e)).length;
   if (more) h += `<p class="pk-more">${T("另外 3 天內截止 {n} 件", { n: more })}</p>`;
   return h;
 }
 // 畫進小卡；太高就先縮已經結束的，再一列一列收，到放得下為止
 function fillPeek() {
-  const box = $("calPeekIn"), room = (parseFloat($("calPeek").style.maxHeight) || 540) - 24, foot = `<p class="pk-foot">${T("點一下看一週")}</p>`;
-  box.innerHTML = peekHTML(true) + foot;
-  for (let max = 99; box.offsetHeight > room && max > 1; max = max === 99 ? 98 : max === 98 ? 10 : max - 1) box.innerHTML = peekHTML(true, true, max === 98 ? 99 : max) + foot;
+  const box = $("calPeekIn"), room = (parseFloat($("calPeek").style.maxHeight) || 540) - 30, foot = () => `<p class="pk-foot">${T("點一下看一週")}${legend(allEvents().filter(e => !e.done && daysTo(e.date) >= 0 && daysTo(e.date) < 2))}</p>`;
+  box.innerHTML = peekHTML(true) + foot();
+  for (let max = 99; box.offsetHeight > room && max > 1; max = max === 99 ? 98 : max === 98 ? 10 : max - 1) box.innerHTML = peekHTML(true, true, max === 98 ? 99 : max) + foot();
 }
 const hmOf = m => `${pad2(Math.floor(m / 60) % 24)}:${pad2(m % 60)}`;
 // 小圓右上角：今天還有的＋3 天內截止的；有截止的變橘色。島藏起來時有這些就留著小圓
@@ -4406,7 +4423,7 @@ function renderWeek() {
   evs.filter(e => !e.time).sort(sortEv).forEach(e => { const k = e.g ? aheadKey(e) : e.id, i = ds.indexOf(e.date), r = byK.get(k); if (r && r.b === i - 1) r.b = i; else { const n = { e, a: i, b: i }; byK.set(k, n); runs.push(n); } });
   const lanes = [];
   runs.sort((x, y) => x.a - y.a || (y.b - y.a) - (x.b - x.a)).forEach(r => { let l = lanes.findIndex(b => b < r.a); if (l < 0) l = lanes.push(0) - 1; lanes[l] = r.b; r.l = l; });
-  h += `<div class="wk-all"><em>${T("整天")}</em>` + runs.map(r => `<button type="button" class="wk-chip${isDl(r.e) ? " due" : ""}${ds[r.b] < td || r.e.done ? " past" : ""}" data-ev="${esc(r.e.id)}" style="grid-column:${r.a + 2}/${r.b + 3};grid-row:${r.l + 1}">${r.e.done ? "✓ " : ""}${esc(r.e.title)}</button>`).join("") + `</div>`;
+  h += `<div class="wk-all"><em>${T("整天")}</em>` + runs.map(r => `<button type="button" class="wk-chip${kindCls(r.e)}${ds[r.b] < td || r.e.done ? " past" : ""}" data-ev="${esc(r.e.id)}" style="grid-column:${r.a + 2}/${r.b + 3};grid-row:${r.l + 1}">${r.e.done ? "✓ " : ""}${esc(r.e.title)}</button>`).join("") + `</div>`;
   // 有時間的：時間軸至少 8:00～22:00，有更早、更晚的事就拉長
   const timed = evs.filter(e => e.time), spans = timed.map(evSpan);
   // 這週有今天的話，時間軸也要包含現在（紅線才看得到）
@@ -4416,11 +4433,11 @@ function renderWeek() {
   const bang = new Set(clashes().flat().map(e => e.id));
   ds.forEach(d => {
     h += `<div class="wk-day${d === td ? " td" : ""}">` + evCols(timed.filter(e => e.date === d)).map(([e, c, n, s, x]) => {
-      const hh = Math.max(16, top(x) - top(s) - 2), cls = (d < td || (d === td && x <= nm) ? " past" : d === td && s <= nm ? " nowev" : "") + (isDl(e) ? " due" : "") + (e.done ? " past" : "") + (bang.has(e.id) ? " clash" : "");
+      const hh = Math.max(16, top(x) - top(s) - 2), cls = (d < td || (d === td && x <= nm) ? " past" : d === td && s <= nm ? " nowev" : "") + kindCls(e) + (e.done ? " past" : "") + (bang.has(e.id) ? " clash" : "");
       return `<div class="wk-b${cls}${n > 1 ? " nar" : ""}" data-ev="${esc(e.id)}" title="${esc(e.time + " " + e.title)}" style="top:${top(s).toFixed(0)}px;height:${hh.toFixed(0)}px;left:${(c / n * 100).toFixed(1)}%;width:calc(${(100 / n).toFixed(1)}% - 2px)"><b style="-webkit-line-clamp:${Math.max(1, Math.floor(n > 1 ? hh / 12 : (hh - 2) / 14) - (hh >= 44 && e.end && e.end !== e.time ? 1 : 0))}">${n > 1 ? "" : `<i>${hasDue(e) && !vague(e) ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time}</i>`}${e.done ? "✓ " : ""}${esc(e.title)}</b>${hh >= 44 && e.end && e.end !== e.time ? `<small>${T("到 {t}", { t: endLabel(e) })}</small>` : ""}</div>`;
     }).join("") + (d === td && nm >= h0 * 60 && nm <= h1 * 60 ? `<i class="wk-now-ln" style="top:${top(nm).toFixed(0)}px"></i>` : "") + `</div>`;
   });
-  h += `</div></div><p class="wk-info" id="wkInfo">${evs.length ? T("點色塊看詳細，也能設提早提醒") : T("這週沒有行程")}</p>`;
+  h += `</div></div><p class="wk-info" id="wkInfo">${evs.length ? T("點色塊看詳細，也能設提早提醒") + legend(evs) : T("這週沒有行程")}</p>`;
   if (gEvents.length && daysTo(ds[0]) > 35) h += `<p class="wk-note">${T("Google 日曆 6 週以後只看得到單次的活動")}</p>`;
   else if (gEvents.length && wkOff < -1) h += `<p class="wk-note">${T("Google 日曆只讀得到上一週，更早的請到 Google 日曆看")}</p>`;
   const old = box.querySelector(".wk-scroll")?.scrollTop;
@@ -5049,13 +5066,14 @@ function togglePanel(pid, sat) {
   // 網頁版打開行程就能直接打字（手機會跳出鍵盤蓋住畫面，不自動）；電腦版在 appPanel 裡處理
   if (!APP && pid === "pnCal" && matchMedia("(hover: hover)").matches) $("calInput").focus({ preventScroll: true });
   if (APP_SATS) queueMicrotask(appPanel);
+  if (pid === "pnCal") askSync(true);
 }
 // 面板（和預覽小卡）放在小圓下面，空間不夠就往上開。行程的一週課表比較寬
 function placePanel(pn, sat) {
   const r0 = sat.getBoundingClientRect(), vh = window.innerHeight, r = { left: r0.left, width: r0.width, top: r0.top, bottom: r0.bottom };
   // 大提醒還留著：從提醒的外側打開，提醒和面板都看得到、都按得到
   if (APP && island.classList.contains("ntbig") && !island.classList.contains("open")) { const n = island.getBoundingClientRect(); r.top = Math.min(r.top, n.top); r.bottom = Math.max(r.bottom, n.bottom); }
-  const W = Math.min(pn.id === "calPeek" ? 280 : pn.id === "pnCal" && calView === "week" ? 760 : 360, window.innerWidth - 16);
+  const W = Math.min(pn.id === "calPeek" ? 400 : pn.id === "pnCal" ? calView === "week" ? 760 : 420 : 360, window.innerWidth - 16);
   pn.style.width = W + "px";
   const left = Math.max(8, Math.min(window.innerWidth - W - 8, r.left + r.width / 2 - W / 2));
   // 島在下半部、或下面空間不夠時，面板往上開
@@ -5066,7 +5084,7 @@ function placePanel(pn, sat) {
   pn.style.maxHeight = Math.min(540, up ? above : below) + "px";
   pn.style.setProperty("--ox", r.left + r.width / 2 - left + "px");
   pn.style.setProperty("--oy", up ? "100%" : "0");
-  if (pn.id === "pnCal" && calView === "week") pn.style.maxHeight = Math.min(680, up ? above : below) + "px";
+  if (pn.id === "calPeek" || (pn.id === "pnCal" && calView === "week")) pn.style.maxHeight = Math.min(680, up ? above : below) + "px";
 }
 // 告訴程式現在開著哪個面板：開著時程式讓視窗拿得到鍵盤焦點（行程要打字），使用者去點別的視窗時會回 "outside"
 let appPanelNow = null, appPanelSeq = 0;
@@ -5090,7 +5108,7 @@ let peekT = 0;
 function showPeek() {
   if (document.querySelector(".panel.on") || island.classList.contains("open") || $("satCal").hidden || !M.modCal) return;
   const pk = $("calPeek");
-  placePanel(pk, $("satCal")); fillPeek(); pk.classList.add("on");
+  placePanel(pk, $("satCal")); fillPeek(); pk.classList.add("on"); askSync(true);
   if (APP) appRegion();
 }
 function hidePeek() { clearTimeout(peekT); if (!$("calPeek").classList.contains("on")) return; $("calPeek").classList.remove("on"); if (APP) appRegion(); }
@@ -5244,8 +5262,32 @@ async function syncGcal() {
       events = events.filter(e => !twin.includes(e)); store.set("events", events);
     }
   }
-  renderCal(); renderGcal(); gcalSick();
+  renderCal(); renderGcal(); gcalSick(); renderSync();
 }
+// 程式平常每 5 分鐘讀一次。按面板上的時間馬上重讀；打開面板、預覽時超過 1 分鐘沒讀也會自己重讀
+let syncBusy = false, syncAsked = 0, syncSay = "", syncT = 0;
+function renderSync() {
+  const b = $("calSync"), on = !!(GCAL && gSnap && gSnap.cals);
+  b.hidden = !on; if (!on) return;
+  b.classList.toggle("busy", syncBusy);
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 4v5h-5"/></svg><span>${syncBusy ? T("更新中") : syncSay ? T(syncSay) : esc(gSnap.at)}</span>`;
+  b.title = T("Google 日曆 {t} 更新，按一下馬上更新", { t: gSnap.at });
+}
+async function askSync(auto) {
+  if (!GCAL || !gSnap || !gSnap.cals || syncBusy || (auto && (Date.now() - syncAsked < 6e4 || gSnap.at === hm(new Date())))) return;
+  const t0 = syncAsked = Date.now(), v = gSnap.v;
+  syncBusy = true; renderSync();
+  try {
+    await appCall("gcal_reload");
+    while (Date.now() - t0 < 12e3) {   // 沒有新行程時版本不會變，看時間是不是現在
+      await new Promise(r => setTimeout(r, 1000)); await syncGcal();
+      if (gSnap.v !== v || (Date.now() - t0 > 6000 && gSnap.at === hm(new Date()))) break;
+    }
+  } finally { syncBusy = false; }
+  syncSay = gSnap.state === "ok" && (gSnap.v !== v || gSnap.at === hm(new Date())) ? "剛更新" : "沒更新到";
+  clearTimeout(syncT); renderSync(); syncT = setTimeout(() => { syncSay = ""; renderSync(); }, 5000);
+}
+$("calSync").addEventListener("click", () => askSync());
 // 日曆讀不到＝提醒全部停掉，主動說一次（一天最多一次）
 function gcalSick() {
   const bad = gSnap && (gSnap.state === "gone" ? "gone" : gSnap.stale ? "stale" : ""), mark = bad + todayStr();
