@@ -98,6 +98,15 @@ class Parse(unittest.TestCase):
         self.assertEqual(run(bday, today=dt.date(2026, 12, 30)), [])
         self.assertEqual(run(bday, today=dt.date(2027, 8, 1)), [("08-05", "", "", "生日"), ("08-06", "", "", "生日")])
 
+    def test_deadline_end_is_sure_only_when_written(self):
+        at = lambda a, b, desc="": ["DTSTART;TZID=Asia/Taipei:20261215T%s00" % a, "DTEND;TZID=Asia/Taipei:20261215T%s00" % b, "SUMMARY:報名截止"] + (["DESCRIPTION:" + desc] if desc else [])
+        sure = lambda *a: gcal.parse(ics(at(*a)), MON, tz=TPE)[0].get("sure", 0)
+        self.assertEqual([sure("1700", "1800"), sure("1600", "1700", "提前提醒：7 天"), sure("2300", "2359"), sure("1600", "1700", "期限 17:00"), sure("0800", "0900", "期限 19:00")], [0, 1, 1, 1, 0])
+
+    def test_last_day_of_a_period_has_its_end(self):
+        e = gcal.parse(ics(["DTSTART;TZID=Asia/Taipei:20261215T090000", "DTEND;TZID=Asia/Taipei:20261217T170000", "SUMMARY:繳費期間"]), MON, tz=TPE)
+        self.assertEqual([(x["date"][8:], x["time"], x.get("to", "")[8:], x.get("et", "")) for x in e], [("15", "09:00", "17", "17:00"), ("16", "", "17", ""), ("17", "", "17", "17:00")])
+
     def test_few_repeats_are_not_a_weekly_class(self):
         with_rule = lambda rule: {e["r"] for e in gcal.parse(ics(["DTSTART;TZID=Asia/Taipei:20261215T090000", "DTEND;TZID=Asia/Taipei:20261215T100000", "RRULE:" + rule, "SUMMARY:口試"]), dt.date(2026, 12, 14), tz=TPE)}
         self.assertEqual([with_rule(x) for x in ("FREQ=DAILY;COUNT=2", "FREQ=DAILY;UNTIL=20261217T160000Z", "FREQ=WEEKLY;COUNT=18", "FREQ=WEEKLY", "FREQ=WEEKLY;UNTIL=20270131T000000Z")],
@@ -232,6 +241,10 @@ class AddAndClear(unittest.TestCase):
             self.assertEqual(len(gcal.read_urls(c._read_file())[0]), 1)
             c.watch(lambda: "", seconds=5, every=.01)
             self.assertEqual((c.watching(), c.watching(stop=True)), ("wait", "off"))
+            c.remove("me@example.com")   # 剛移除、網址還在剪貼簿：不能自己加回來
+            c.watch(lambda: URL, seconds=.1, every=.01)
+            gcal.time.sleep(.3)
+            self.assertEqual((c.watching(), gcal.read_urls(c._read_file())[0]), ("off", []))
 
     def test_add_same_bad_clear(self):
         with tempfile.TemporaryDirectory() as d:

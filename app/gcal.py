@@ -146,6 +146,10 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
         m = AHEAD.search(str(ev.get("DESCRIPTION") or ""))
         if m:
             base["ah"] = min(int(m[1]), 60)
+        # sure：「16:00～17:00 截止」真正的期限是結束時間。Claude 加的（有提前提醒）、說明寫了那個時間、或 xx:59 才算；
+        # 自己在 Google 加的 17:00 截止會被拉成 17:00～18:00，不能當成 18:00
+        if timed and (m or end.minute == 59 or re.search(rf"(?<!\d)0?{end.hour}[:：]{end.minute:02d}(?!\d)", str(ev.get("DESCRIPTION") or ""))):
+            base["sure"] = 1
         day = max(d0, since)
         # 跨日的有時間活動：第一天畫到 24:00，et／to 記真正在哪天幾點結束；最後一天清晨（6 點前）就結束的，
         # 當成 00:00 開始的一段（跨夜），其他中間的日子算整天
@@ -160,6 +164,8 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
                 e.update(time="00:00", end=end.strftime("%H:%M"))
             elif d1 > d0:
                 e["to"] = d1.isoformat()
+                if timed and day == d1:
+                    e["et"] = end.strftime("%H:%M")
             out.append(e)
             day += dt.timedelta(days=1)
     return sorted(out, key=lambda e: (e["date"], e["time"] or "99:99", e["title"]))
@@ -190,7 +196,7 @@ def _merge(lists):
             if first[0] == i:
                 out.append({**e, "c": i})
             elif e.get("ah") and not out[first[1]].get("ah"):
-                out[first[1]] = {**out[first[1]], "ah": e["ah"]}
+                out[first[1]] = {**out[first[1]], "ah": e["ah"], **({"sure": 1} if e.get("sure") else {})}
     return sorted(out, key=lambda e: (e["date"], e["time"] or "99:99", e["title"]))
 
 
@@ -206,7 +212,7 @@ class Calendar:
         self._poke_path = os.path.join(folder, "gcal_poke")          # 別的程式動過這個檔就馬上重讀（Claude Code 加完行程用）
         self._lock = threading.Lock()
         self._wake = threading.Event()
-        self._watch, self._watch_id = "off", 0
+        self._watch, self._watch_id, self._gone = "off", 0, set()
         self._parsed = {}      # 網址 → (內容指紋＋日期, 行程)，內容沒變就不重算
         self._snap = {"v": 0, "state": "none", "events": [], "cals": 0, "at": "", "list": []}
         self._texts = {}
@@ -250,6 +256,8 @@ class Calendar:
             urls, _ = read_urls(line)
             if not (urls and urllib.parse.unquote(URL_OK.fullmatch(urls[0])[1]) == cal_id):
                 keep.append(line)
+            else:
+                self._gone.add(urls[0])
         if len(keep) == len(old.splitlines()):
             return False
         with open(self.path, "w", encoding="utf-8") as f:
@@ -271,7 +279,8 @@ class Calendar:
                 try:
                     text = read()
                     first = hash(text) if first is None else first
-                    got = self.add(text)
+                    old = hash(text) == first and self._gone.intersection(read_urls(str(text or "")[:5000])[0])
+                    got = "bad" if old else self.add(text)   # 剛移除的還留在剪貼簿，不要又加回來
                     if got == "same" and hash(text) == first:
                         got = "bad"   # 剪貼簿裡本來就放著上一個日曆的網址，繼續等新的
                 except Exception as e:  # noqa: BLE001
@@ -393,7 +402,7 @@ class Calendar:
         return not error
 
     def _save_agenda(self, info, events, today):
-        keep = ("date", "time", "end", "et", "to", "d0", "title", "note", "ah", "r", "c")
+        keep = ("date", "time", "end", "et", "to", "d0", "title", "note", "ah", "sure", "r", "c")
         day = today.isoformat()
         data = {"at": dt.datetime.now().isoformat(timespec="seconds"), "cals": info,
                 "events": [{k: e[k] for k in keep if e.get(k) not in (None, "")} for e in events if e["date"] >= day]}
