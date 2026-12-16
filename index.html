@@ -748,7 +748,7 @@
   .island.ntbig .notel { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; grid-template-rows: 22px auto; align-content: center; align-items: center; column-gap: 16px; padding: 0 16px 0 24px; border-radius: inherit; background: #ffb340; cursor: pointer; }
   .island.ntbig .nt-dot { grid-row: 1 / 3; width: 12px; height: 12px; background: #c2260f; box-shadow: 0 0 0 6px rgba(194,38,15,.28); }
   .island.ntbig.notice .notel .nt-time { grid-column: 2; grid-row: 1; font-size: 15px; font-weight: 700; color: #8a1c08; }
-  .island.ntbig .nt-text { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 27px; font-weight: 700; color: #1d1200; white-space: pre; }
+  .island.ntbig .nt-text { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 27px; font-weight: 700; color: #1d1200; white-space: pre-wrap; overflow-wrap: anywhere; line-break: anywhere; }
   .island.ntbig .nt-ok { display: block; grid-column: 4; grid-row: 1 / 3; padding: 8px 16px; border: 0; border-radius: 999px; background: #1d1200; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .island.ntbig .nt-done { grid-column: 3; margin-right: -8px; background: transparent; color: #1d1200; box-shadow: inset 0 0 0 1.5px rgba(29,18,0,.55); }
   .island.ntbig .nt-done:hover { background: rgba(29,18,0,.1); }
@@ -3988,7 +3988,7 @@ function fitAlt() {
   const open = island.classList.contains("open"), maxW = maxOpenW(), maxC = maxPillW();
   const ntc = noticeOn && !open, wel = island.classList.contains("welcome");
   meas.style.font = `${ntc || wel ? 600 : 500} 14px "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`;
-  let w;
+  let w, rows = 0;
   if (wel) {
     meas.textContent = $("welA").textContent;
     const a = Math.ceil(meas.getBoundingClientRect().width);
@@ -4003,7 +4003,10 @@ function fitAlt() {
   const big = ntc && island.classList.contains("ntbig"), lines = big ? $("ntText").textContent.split("\n") : [];
   if (big) {
     const F = `"Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`, width = (t, f) => { meas.style.font = `${f} ${F}`; meas.textContent = t; return Math.ceil(meas.getBoundingClientRect().width); };
-    w = Math.max(width($("ntTime").textContent, "700 15px"), ...lines.map(t => width(t, "700 18px"))) + 24 + 12 + 16 + 16 + width(T("知道了"), "600 14px") + 32 + 16 + 4 + (noticeEv ? width(T("做完了"), "600 14px") + 32 + 8 : 0);
+    const lw = lines.map(t => width(t, "700 18px")), side = 24 + 12 + 16 + 16 + width(T("知道了"), "600 14px") + 32 + 16 + 4 + (noticeEv ? width(T("做完了"), "600 14px") + 32 + 8 : 16);
+    w = Math.max(width($("ntTime").textContent, "700 15px"), ...lw) + side;
+    const room = Math.min(w, maxC) - side;   // 太長的名稱換行，不要切掉
+    rows = lw.reduce((n, x) => n + (x <= room ? 1 : Math.ceil((x + 18) / room)), 0);   // 沒有「做完了」也還有那一格的間距
   } else if (ntc) {
     meas.textContent = $("ntTime").textContent + "　" + $("ntText").textContent;
     w = meas.offsetWidth + 28 + 8 + 20 + 4;
@@ -4015,7 +4018,7 @@ function fitAlt() {
     w = tw + Math.ceil(meas.getBoundingClientRect().width) + 28 + 17 + 20 + 8;
   }
   w = Math.min(Math.max(w, 150), maxC);
-  const h = big ? 22 + 27 * lines.length + 26 : ntc ? 42 : 38;
+  const h = big ? 22 + 27 * rows + 26 : ntc ? 42 : 38;
   island.style.setProperty("--closedR", Math.min(h / 2, 30) + "px");
   desk.style.setProperty("--iw", w + "px");
   desk.style.setProperty("--ih", h + "px");
