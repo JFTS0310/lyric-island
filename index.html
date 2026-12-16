@@ -5923,7 +5923,8 @@ async function loadLyrics(info, tries = 0) {
   if (line) { if (!info.netFail) lyricCache.set(info.id, line); return; }
   info.lyrics = info.netFail ? "offline" : "none";
   lyrState(info);
-  if (!info.netFail) lyricCache.set(info.id, null);
+  // 網站有時會漏答，明明有卻說沒有：第一次找不到，過 10 秒再找一次才算數
+  if (!info.netFail && tries) lyricCache.set(info.id, null);
   else if (tries < 3) setTimeout(() => { if (spTrack === info) loadLyrics(info, tries + 1); }, [10, 30, 60][tries] * 1000);
   spLyrStatus();
 }
@@ -6005,7 +6006,7 @@ let lrcFail = false;
 async function lrclib(path, params) {
   try {
     const r = await fetch(`https://lrclib.net/api/${path}?` + new URLSearchParams(params));
-    if (r.status >= 500) lrcFail = true;
+    if (!r.ok && r.status !== 404) lrcFail = true;   // 404 是真的沒有；查太快（429）、網站出錯都算沒連上
     return r.ok ? await r.json() : null;
   } catch { lrcFail = true; return null; }
 }
@@ -6094,6 +6095,45 @@ async function fetchWord(info) {
   } catch {}
   return null;
 }
+// 同一首歌 LRCLIB 常有羅馬拼音和原文兩種。拿到的是拼音（整首沒有日文、韓文、漢字）時找原文版：
+// 歌名、歌手有原文字，或歌詞讀起來像日文羅馬字才找；歌手和歌名對得上、或每句的時間對得上，才算同一首
+const lrcLines = x => [...String(x.syncedLyrics || "").matchAll(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/gm)].map(m => [+m[1] * 60 + +m[2], m[3].replace(/<[^>]*>/g, "").trim()]).filter(l => l[1]);
+const lrcShare = (L, re) => L.length ? L.filter(l => re.test(l[1])).length / L.length : 0;
+function likeRomaji(text) {
+  const w = (text.toLowerCase().match(/[\p{L}']+/gu) || []).filter(x => x.length > 1);
+  return w.length >= 20 && w.filter(x => /^(?:(?:[bdfghjkmnprstwyz]|ch|sh|ts|[bghjkmnpr]y|[ct]ch|ssh|tts|kk|pp|ss|tt)?[aiueoāīūēōâîûêô]|n'?)+$/.test(x)).length / w.length >= .65;
+}
+// 兩份歌詞的句子時間有幾成對得上（整份差一兩秒也算）
+function timeMatch(A, B) {
+  if (A.length < 8 || B.length < 8) return 0;
+  const [a, b] = A.length < B.length ? [A, B] : [B, A];
+  let best = 0;
+  for (let o = -1.8; o <= 1.81; o += .3) best = Math.max(best, a.filter(x => b.some(y => Math.abs(x[0] + o - y[0]) < .35)).length / a.length);
+  return best;
+}
+async function nativeLine(j, info) {
+  const L = lrcLines(j), meta = info.name + info.first + info.album;
+  if (lrcShare(L, /[\u3040-\u30ff\uac00-\ud7af\u4e00-\u9fff]/) >= .1) return null;
+  const want = hasKana(meta) || likeRomaji(L.map(l => l[1]).join(" ")) ? /[\u3040-\u30ff]/ : /[\uac00-\ud7af]/.test(meta) ? /[\uac00-\ud7af]/ : /[\u4e00-\u9fff]/.test(meta) ? /[\u3040-\u30ff\u4e00-\u9fff]/ : null;
+  if (!want) return null;
+  const title = cleanTitle(info.name), names = [normT(info.name), normT(j.trackName)], artists = [normT(info.first), normT(j.artistName)];
+  for (const p of [{ track_name: title, artist_name: info.first }, { q: `${title} ${info.first}` }, { q: title }, { q: info.first }, { q: j.artistName }]) {
+    const ok = (await lrclib("search", p) || []).filter(x => hasLrc(x) && !x.instrumental && Math.abs((x.duration || 0) - info.dur) <= 4).map(x => {
+      const M = lrcLines(x);
+      if (lrcShare(M, want) < .25) return null;
+      const m = timeMatch(L, M);
+      return m >= .6 || (names.includes(normT(x.trackName)) && artists.includes(normT(x.artistName))) ? [m, x] : null;
+    }).filter(Boolean).sort((a, b) => b[0] - a[0]);
+    if (ok.length) return ok[0][1];
+  }
+  return null;
+}
+// 原文和拼音（或翻譯）寫在同一個時間各一行的：只留原文
+function dropPairs(lrc) {
+  const nat = x => /[\u3040-\u30ff\uac00-\ud7af\u4e00-\u9fff]/.test(x[1]);
+  const at = lrc.filter(nat).map(l => l[0]), dup = new Set(lrc.filter(l => l[1] !== "♪" && !nat(l) && at.some(x => Math.abs(x - l[0]) < .06)));
+  return dup.size >= 5 && dup.size >= lrc.length * .25 ? lrc.filter(l => !dup.has(l)) : lrc;
+}
 // LRCLIB 的逐行歌詞
 async function fetchLine(info) {
   lrcFail = false;
@@ -6116,9 +6156,10 @@ async function fetchLine(info) {
   // 最後只用歌名找：歌名要完全一樣、長度差 4 秒內，才不會抓到別首同名的歌（LRCLIB 常用歌手英文名，例如 薛之謙＝Joker Xue）
   if (!j) j = bestOf((await lrclib("search", { q: cleanTitle(info.name) }) || []).filter(x => normT(x.trackName) === normT(info.name)), info.dur, 4);
   if (!j && simp && simp.name !== info.name) j = bestOf((await lrclib("search", { q: cleanTitle(simp.name) }) || []).filter(x => normT(x.trackName) === normT(simp.name)), info.dur, 4);
+  if (j && !j.instrumental) j = await nativeLine(j, info) || j;
   let res = null;
   if (j && j.instrumental) res = { lrc: [[0, T("♪ 純音樂")]], kind: "inst" };
-  else if (j && j.syncedLyrics) { const lrc = parseLRC(j.syncedLyrics); if (lrc) res = { lrc, kind: lrc.some(l => l[2]) ? "word" : "line" }; }
+  else if (j && j.syncedLyrics) { const p = parseLRC(j.syncedLyrics), lrc = p && dropPairs(p); if (lrc) res = { lrc, kind: lrc.some(l => l[2]) ? "word" : "line" }; }
   info.netFail = !res && lrcFail;
   return res;
 }
