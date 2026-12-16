@@ -218,7 +218,7 @@ class Calendar:
         self._watch, self._watch_id, self._gone = "off", 0, set()
         self._parsed = {}      # 網址 → (內容指紋＋日期, 行程)，內容沒變就不重算
         self._snap = {"v": 0, "state": "", "events": [], "cals": 0, "at": "", "list": []}
-        self._texts, self._bad, self._good, self._saved = {}, {}, 0.0, 0.0   # _bad：連續幾次說網址不能用；_good：上次抓到的時間
+        self._texts, self._bad, self._good, self._saved, self._fails = {}, {}, 0.0, 0.0, 0   # _bad：連續幾次說網址不能用；_good：上次抓到的時間
         try:
             with open(self._cache_path, encoding="utf-8") as f:
                 self._texts = {str(k): str(v) for k, v in json.load(f).items()}
@@ -350,7 +350,9 @@ class Calendar:
                 if now != text or pk != poke or time.time() >= due or self._wake.is_set():
                     self._wake.clear()
                     text, poke = now, pk
-                    due = time.time() + (EVERY if self.refresh(text) else RETRY)
+                    ok = self.refresh(text)
+                    # 剛開機 Wi-Fi 常常還沒連上：前幾次快點再試
+                    due = time.time() + (EVERY if ok else 10 if self._fails < 4 and not any(self._bad.values()) else RETRY)
             except Exception as e:  # noqa: BLE001
                 # 錯誤訊息裡可能有網址，只記種類
                 log.warning("refresh failed: %s", type(e).__name__)
@@ -401,6 +403,7 @@ class Calendar:
             info.append({"id": owner, "name": _calname(self._texts.get(k, ""), owner), "state": st, "n": len({e["k"] for e in mine})})
             if st != "ok" and error != "gone":
                 error = st if st == "gone" else error or st
+        self._fails = self._fails + 1 if error else 0
         if got == len(urls) > 0:
             self._good = time.time()
         if dirty or (got and time.time() - self._saved > 1800):
@@ -411,8 +414,8 @@ class Calendar:
             s = self._snap
             good = time.localtime(self._good)
             at = "" if not (urls and self._good) else time.strftime("%H:%M" if good[:3] == time.localtime()[:3] else "%m/%d %H:%M", good)
-            # stale：超過一天沒抓到，網頁會主動說一次
-            new = {"state": state, "events": events, "cals": len(urls), "at": at, "list": info, "stale": bool(urls and self._good and time.time() - self._good > 86400)}
+            # stale：超過一天沒抓到，而且剛剛連試幾次都不行，網頁會主動說一次
+            new = {"state": state, "events": events, "cals": len(urls), "at": at, "list": info, "stale": bool(urls and self._fails >= 4 and self._good and time.time() - self._good > 86400)}
             if any(s.get(k) != v for k, v in new.items()):
                 self._snap = {"v": s["v"] + 1, **new}
         self._save_agenda(info, events, today)

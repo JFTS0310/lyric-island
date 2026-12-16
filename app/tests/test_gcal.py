@@ -239,7 +239,9 @@ class TwoCalendars(unittest.TestCase):
             def off(u):
                 raise OSError
             c.refresh(URL, off)
-            self.assertEqual((len(c.get()["at"]), c.get()["stale"], len(c.get()["events"])), (11, True, 1))
+            self.assertEqual((len(c.get()["at"]), c.get()["stale"], len(c.get()["events"])), (11, False, 1))   # 剛開機可能只是 Wi-Fi 還沒連上
+            c.refresh(URL, off), c.refresh(URL, off), c.refresh(URL, off)
+            self.assertTrue(c.get()["stale"])
 
 
 class AddAndClear(unittest.TestCase):

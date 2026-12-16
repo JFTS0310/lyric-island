@@ -587,7 +587,7 @@
   html.appset .setnav { display: flex; align-items: center; gap: 2px; position: sticky; top: 200px; z-index: 6; padding: 8px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
   html:lang(en).appset .setnav [data-p] { padding-inline: 9px; }
   html.appset .setnav { padding-inline: max(20px, calc((100% - 752px) / 2)); }
-  html.appset .desk { height: 150px; } html.appset .setnav { top: 150px; }
+  html.appset .desk { height: 96px; } html.appset .setnav { top: 96px; }
   html.appset.home .desk { height: 88px; } html.appset.home .setnav { top: 88px; }
   html.appset.nopv .setnav { top: 0; }
   html.appset.nopv .desk { position: absolute; left: 0; right: 0; visibility: hidden; }
@@ -649,7 +649,7 @@
   html.appset .row label, html.appset .pos-row label { color: var(--ink); }
   html.appset .row, html.appset .pos-row { display: grid; grid-template-columns: minmax(7em, 1fr) minmax(0, 340px) 4em; gap: 14px; }
   html.appset .pos-row { align-items: center; }
-  html.appset #quick .q-style { justify-self: stretch; text-align: left; }
+  html.appset #quick .q-style { display: flex; justify-content: space-between; align-items: center; justify-self: stretch; text-align: left; } .q-style i { font-style: normal; color: #5d6270; }
   html.appset select, html.appset .q-style { height: 32px; padding: 0 10px; border: 1px solid #d3d8e1; border-radius: 8px; background-color: #fff; font-size: 13.5px; }
   html.appset select:hover, html.appset .sound-btn:hover { border-color: #9aa6ba; }
   html.appset .row output { color: var(--muted); text-align: right; }
@@ -748,7 +748,7 @@
   .island.ntbig .notel { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; grid-template-rows: 22px auto; align-content: center; align-items: center; column-gap: 16px; padding: 0 16px 0 24px; border-radius: inherit; background: #ffb340; cursor: pointer; }
   .island.ntbig .nt-dot { grid-row: 1 / 3; width: 12px; height: 12px; background: #c2260f; box-shadow: 0 0 0 6px rgba(194,38,15,.28); }
   .island.ntbig.notice .notel .nt-time { grid-column: 2; grid-row: 1; font-size: 15px; font-weight: 700; color: #8a1c08; }
-  .island.ntbig .nt-text { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 27px; font-weight: 700; color: #1d1200; white-space: pre-wrap; overflow-wrap: anywhere; line-break: anywhere; }
+  .island.ntbig .nt-text { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 27px; font-weight: 700; color: #1d1200; white-space: pre-wrap; overflow-wrap: anywhere; }
   .island.ntbig .nt-ok { display: block; grid-column: 4; grid-row: 1 / 3; padding: 8px 16px; border: 0; border-radius: 999px; background: #1d1200; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .island.ntbig .nt-done { grid-column: 3; margin-right: -8px; background: transparent; color: #1d1200; box-shadow: inset 0 0 0 1.5px rgba(29,18,0,.55); }
   .island.ntbig .nt-done:hover { background: rgba(29,18,0,.1); }
@@ -797,21 +797,21 @@
   .pk-day { margin: 0 0 6px; font-size: 12px; color: var(--pkFg, #a9adb8); }
   .pk-all { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
   .pk-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 20px;
-    color: var(--pkHi, #f2f3f6); background: color-mix(in srgb, #7aa2ff 24%, transparent); }
-  .pk-chip small { margin-left: 5px; color: var(--pkFg, #a9adb8); font-size: 11px; }
+    color: var(--pkHi, #f2f3f6); background: color-mix(in srgb, #8fa3c4 24%, transparent); }
+  .pk-chip small { margin-left: 5px; color: var(--pkFg, #a9adb8); font-size: 12px; }
   .pk-past { margin: 0 0 4px; font-size: 12px; color: var(--pkFg, #a9adb8); }
   .pk-tt { display: grid; gap: 4px; }
   .pk-row { display: grid; grid-template-columns: 3.1em minmax(0, 1fr); gap: 8px; }
   .pk-row > span { font-size: 12px; line-height: 18px; color: var(--pkFg, #a9adb8); font-variant-numeric: tabular-nums; }
   .pk-area { position: relative; }
-  .pk-b, .wk-b { position: absolute; box-sizing: border-box; overflow: hidden; padding: 1px 6px; border-left: 3px solid #7aa2ff; border-radius: 6px;
-    background: color-mix(in srgb, #7aa2ff 22%, transparent); color: var(--pkHi, #f2f3f6); font-size: 12px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
-  .pk-b small, .wk-b small { margin-left: 5px; color: var(--pkFg, #a9adb8); font-size: 11px; }
-  .pk-b.nowev, .wk-b.nowev { background: color-mix(in srgb, #7aa2ff 38%, transparent); }
+  .pk-b, .wk-b { position: absolute; box-sizing: border-box; overflow: hidden; padding: 1px 6px; border-left: 3px solid #8fa3c4; border-radius: 6px;
+    background: color-mix(in srgb, #8fa3c4 22%, transparent); color: var(--pkHi, #f2f3f6); font-size: 12px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
+  .pk-b small, .wk-b small { margin-left: 5px; color: var(--pkFg, #a9adb8); font-size: 12px; }
+  .pk-b.nowev, .wk-b.nowev { background: color-mix(in srgb, #8fa3c4 38%, transparent); }
   .pk-b.due, .wk-b.due, .pk-chip.due, .wk-chip.due { border-color: #ffad42; background: color-mix(in srgb, #ffad42 24%, transparent); }
   .pk-b.past, .wk-b.past, .wk-chip.past { opacity: .45; }
   .pk-lab { margin: 8px 0 2px; font-size: 12px; color: var(--pkFg, #a9adb8); }
-  .pk-nx { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; font-size: 12.5px; line-height: 21px; color: var(--pkHi, #f2f3f6); }
+  .pk-nx { display: grid; grid-template-columns: minmax(108px, auto) minmax(0, 1fr); gap: 8px; font-size: 12.5px; line-height: 21px; color: var(--pkHi, #f2f3f6); }
   .pk-nx span { color: var(--pkFg, #a9adb8); font-variant-numeric: tabular-nums; }
   .pk-nx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
   .pk-nx.due span { color: #ffbe6b; }
@@ -826,7 +826,7 @@
     transition: opacity .14s ease, transform .25s cubic-bezier(.2,.9,.3,1), visibility 0s linear .25s;
   }
   .peek.on { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity .14s ease, transform .25s cubic-bezier(.2,.9,.3,1); }
-  .peek .pk-foot { margin: 8px 0 0; font-size: 11.5px; color: #8f94a0; }
+  .peek .pk-foot { margin: 8px 0 0; font-size: 12px; color: #b4b9c4; }
 
   /* ---------- 一週課表（行程面板） ---------- */
   .cal-tabs { display: flex; gap: 2px; margin-left: auto; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.08); }
@@ -847,20 +847,21 @@
   .wk-hd, .wk-all { display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); column-gap: 3px; }
   .wk-hd span { padding: 2px 0 4px; text-align: center; font-size: 12px; line-height: 1.3; color: #a9adb8; }
   .wk-hd span.td { color: #fff; font-weight: 600; }
-  .wk-hd span.td i { display: inline-block; padding: 0 5px; border-radius: 6px; background: #4f7dff; font-style: normal; }
+  .wk-hd span.td i { display: inline-block; padding: 0 5px; border-radius: 6px; background: #566d95; font-style: normal; }
   .wk-hd span i { font-style: normal; }
   .wk-all { grid-auto-rows: 20px; align-items: start; row-gap: 2px; padding: 3px 0; border-top: 1px solid rgba(255,255,255,.08); }
-  .wk-all > em { grid-column: 1; grid-row: 1; font-style: normal; font-size: 11px; color: #8f94a0; line-height: 20px; }
-  .wk-chip { height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; border: 0; border-radius: 5px; font: inherit; font-size: 11.5px; line-height: 20px; text-align: left; cursor: pointer;
-    color: #f2f3f6; background: color-mix(in srgb, #7aa2ff 26%, transparent); }
+  .wk-all > em { grid-column: 1; grid-row: 1; font-style: normal; font-size: 12px; color: #b4b9c4; line-height: 20px; }
+  .wk-chip { height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; border: 0; border-radius: 5px; font: inherit; font-size: 12px; line-height: 20px; text-align: left; cursor: pointer;
+    color: #f2f3f6; background: color-mix(in srgb, #8fa3c4 26%, transparent); }
   .wk-body { position: relative; display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); column-gap: 3px; border-top: 1px solid rgba(255,255,255,.08); }
   .wk-tm { position: relative; }
-  .wk-tm span { position: absolute; right: 4px; transform: translateY(-50%); font-size: 10.5px; color: #8f94a0; font-variant-numeric: tabular-nums; }
+  .wk-tm span { position: absolute; right: 4px; transform: translateY(-50%); font-size: 12px; color: #b4b9c4; font-variant-numeric: tabular-nums; }
   .wk-tm span:first-child { transform: none; }
   .wk-day { position: relative; background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--hh) - 1px), rgba(255,255,255,.06) calc(var(--hh) - 1px) var(--hh)); }
-  .wk-day.td { background-color: rgba(79,125,255,.07); }
-  .wk-b { cursor: pointer; padding: 1px 4px; font-size: 11.5px; line-height: 14px; white-space: normal; border-left-width: 2px; }
-  .wk-b b { font-weight: 500; }
+  .wk-day.td { background-color: rgba(143,163,196,.1); }
+  .wk-b { cursor: pointer; padding: 1px 4px; font-size: 12px; line-height: 14px; white-space: normal; border-left-width: 2px; }
+  .wk-b.nar { padding: 0 3px; font-size: 11px; line-height: 12px; } .wk-b.nar b { line-break: anywhere; text-overflow: clip; }
+  .wk-b b { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; }
   .wk-b.clash { box-shadow: inset 0 0 0 1.5px #ff6b5e; }
   .wk-b small { display: block; margin: 0; }
   .wk-now-ln { position: absolute; left: 0; right: 0; height: 2px; background: #ff5f57; pointer-events: none; }
@@ -871,11 +872,11 @@
   .wk-info { min-height: 1.5em; margin: 8px 2px 0; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.08); font-size: 12.5px; line-height: 22px; color: #d6d9e0; overflow-wrap: anywhere; }
   .wk-info small { color: #a9adb8; }
   .wk-due { color: #ffbe6b; }
-  .wk-link { padding: 0; border: 0; background: none; color: #a9c1ff; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .wk-link { padding: 0; border: 0; background: none; color: #c3cfe4; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .wk-link:hover { color: #fff; }
   .cal-parse button { margin-left: 8px; padding: 2px 10px; border: 0; border-radius: 8px; background: rgba(255,255,255,.16); color: #fff; font: inherit; cursor: pointer; }
   .cal-parse.warn { color: #ffbe6b; }
-  .wk-note { margin: 2px 2px 0; font-size: 11.5px; color: #8f94a0; }
+  .wk-note { margin: 2px 2px 0; font-size: 12px; color: #b4b9c4; }
   .ix-resume { font: inherit; font-size: 13px; padding: 7px 16px; border-radius: 999px; border: 0; cursor: pointer;
     background: color-mix(in srgb, var(--hi) 16%, transparent); color: var(--hi); }
 
@@ -943,6 +944,7 @@
   .cal-add input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.08); color: #fff; }
   .cal-add input::placeholder { color: #8f94a0; }
   .cal-add button { font: inherit; font-size: 13px; padding: 0 14px; border: 0; border-radius: 10px; background: #f2f3f6; color: #15171c; cursor: pointer; }
+  .cal-parse:empty { display: none; } .cal-add:has(+ .cal-parse:empty) { margin-bottom: 12px; }
   .cal-parse { overflow-wrap: anywhere; margin: 6px 2px 4px; min-height: 1.5em; font-size: 12px; color: #a9adb8; }
   .cal-grp { margin: 10px 0 2px; font-size: 12px; color: #a9adb8; }
   .cal-grp.late { color: #ffb4ab; }
@@ -958,7 +960,8 @@
   .ev button { width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: #8f94a0; cursor: pointer; font-size: 16px; line-height: 1; }
   .ev button:hover { background: rgba(255,255,255,.1); color: #fff; }
   .ev button.bell, .wk-info .bell { float: right; display: inline-flex; align-items: center; gap: 4px; width: auto; height: 22px; margin: 0 0 0 6px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; font: inherit; font-size: 12px; line-height: 1; color: #7d828e; }
-  .ev button.bell.on, .wk-info .bell.on { color: #ffd479; }
+  .ev button.bell.on, .wk-info .bell.on { color: #ffbe6b; }
+  .ev button.bell:not(.on) { color: #a3a8b3; }
   .wk-info .bell { color: #a9adb8; } .wk-info .bell:hover { background: rgba(255,255,255,.1); }
   .bell em { font-style: normal; }
   .wk-info .bell.tick { color: #f2f3f6; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); } .wk-info .bell.tick.on { color: #8fd18f; }
@@ -1027,6 +1030,9 @@
   html.app main, html.app .wallbar, html.app .desk-hint, html.app #wall, html.app #bStop { display: none !important; }
   /* 舊版程式只收得到島那一塊的滑鼠，小圓和面板就不顯示 */
   html.app:not(.app-sats) .sat, html.app:not(.app-sats) .panel { display: none !important; }
+  /* 大提醒蓋在行程面板上面，「知道了」才按得到 */
+  html.app .desk:has(.ntbig) { z-index: 31; pointer-events: none; }
+  html.app .island.ntbig { pointer-events: auto; }
   html.app .desk { position: fixed; inset: 0; height: auto; background: none; box-shadow: none; overflow: visible; }
   html.app .desk::after { display: none; }
   html.app .island.app-hide, html.app .island.app-hide ~ .sat { opacity: 0; pointer-events: none; }
@@ -1639,8 +1645,8 @@
     <div class="group">
       <h3>功能開關</h3>
       <label class="check"><input type="checkbox" id="modAlbums"> 沒播歌時，展開島可以選專輯</label>
-      <label class="check"><input type="checkbox" id="modCal"> 行程（島旁邊的日曆小圓）</label>
-      <label class="check"><input type="checkbox" id="modLinks"> 捷徑選單（島旁邊的方格小圓）</label>
+      <label class="check"><input type="checkbox" id="modCal"> 顯示日曆小圓（行程）</label>
+      <label class="check"><input type="checkbox" id="modLinks"> 顯示方格小圓（捷徑）</label>
       <p class="note">播歌時展開島按 ■，或按下面的按鈕，就能看到沒播歌時的樣子。</p>
       <button class="sound-btn" id="stopNow" type="button">停止播放</button>
       <h3 style="margin-top:10px" id="posHead">島的位置</h3>
@@ -1660,7 +1666,7 @@
       <p class="note">程式也可以放：網址填 spotify: 、vscode: 、ms-word: 這類開頭，電腦有裝那個程式才打得開。</p>
     </div>
     <div class="group" id="calSettings">
-      <h3>行程</h3>
+      <h3>顯示與提醒</h3>
       <label class="check"><input type="checkbox" id="calRemind"> 時間到時島會跳出來提醒</label>
       <label class="check"><input type="checkbox" id="calEarly"> 提前 10 分鐘也提醒</label>
       <label class="check"><input type="checkbox" id="calAuto"> 重要的自動提早提醒</label>
@@ -1818,7 +1824,7 @@ const EN = {
     "Spotify requires the owner of a development-mode app to have Premium, and pausing, skipping and picking albums need Premium too. Lyrics come from the community-run LRCLIB; songs it doesn't have show their title instead.",
   "貼上 Spotify 開發者後台的 Client ID": "Paste the Client ID from the Spotify developer dashboard",
   "功能開關": "Features", "沒播歌時，展開島可以選專輯": "Pick an album from the island when nothing is playing",
-  "行程（島旁邊的日曆小圓）": "Schedule (calendar bubble)", "捷徑選單（島旁邊的方格小圓）": "Shortcuts (grid bubble)",
+  "顯示日曆小圓（行程）": "Show the calendar bubble", "顯示方格小圓（捷徑）": "Show the shortcuts bubble", "顯示與提醒": "Display and reminders",
   "播歌時展開島按 ■，或按下面的按鈕，就能看到沒播歌時的樣子。": "Press ■ on the expanded island, or the button below, to see the idle state.",
   "島的位置": "Island position", "位置": "Position", "上方置中": "Top center", "左上角": "Top left", "右上角": "Top right",
   "下方置中（工作列上面）": "Bottom center (above the taskbar)", "左下角": "Bottom left", "右下角": "Bottom right", "自己拖的位置": "Custom (dragged)",
@@ -1905,7 +1911,7 @@ Object.assign(EN, {
   "複製好就會自動連上，不用回來按": "It connects by itself once you copy", "等的時候（最多 4 分鐘）程式會看剪貼簿，只認 Google 日曆的網址，其他內容不會存也不會傳出去。": "While waiting (up to 4 minutes) the app watches the clipboard for a Google Calendar address. Anything else is neither stored nor sent.",
   "我複製好了，現在連上": "I've copied it, connect now", "取消": "Cancel", "連上了，讀取中…": "Connected. Loading…", "等太久了，先停下來。再按一次「連上」就會繼續等。": "Stopped waiting. Press connect again to continue.", "剪貼簿裡沒有 iCal 私人網址。照步驟複製後再按一次。": "No secret iCal address on the clipboard. Follow the steps and try again.",
   "最常調的": "Most used", "自己調的": "Custom", "換樣式 ›": "Change ›", "程式": "App", "沒在播放時隱藏島": "Hide the island when nothing is playing", "毛玻璃（開著時，玻璃類的樣式截圖拍不到）": "Frosted glass (glass styles don't show in screenshots)", "開機自動啟動": "Start with Windows",
-  "還剩 {h} 小時 {m} 分": "{h} h {m} min left", "還剩 {h} 小時": "{h} h left", "還剩 {m} 分鐘": "{m} min left", "{t} 前": "by {t}", "{t}前": "≤{t}", "{d} 撞期": "Clash on {d}", "還有 {n} 件，點日曆小圓看": "{n} more in the schedule bubble",
+  "還剩 {h} 小時 {m} 分": "{h} h {m} min left", "還剩 {h} 小時": "{h} h left", "還剩 {m} 分鐘": "{m} min left", "{t} 前": "by {t}", "{t}\u00a0前": "≤{t}", "{d} 撞期": "Clash on {d}", "還有 {n} 件，點日曆小圓看": "{n} more in the schedule bubble",
   "重要": "Key dates", "重要的 {n} 件": "{n} key dates", "接下來沒有截止、考試或口試。": "No deadlines, exams or interviews coming up.", "打開連結": "Open link", "在 Google 日曆改": "Edit in Google Calendar", "也加到 Google 日曆": "Add to Google Calendar too",
   "一次只能加一天，先加第一天。": "One day at a time; adding the first day.", "日期好像沒讀到，會加在今天。": "No date recognised; this will go on today.",
   "歌詞時間與字": "Lyric timing and text", "字的大小": "Text size", "兩側字的大小": "Side text size", "歌詞太慢往右拉，太快往左拉": "Lyrics late? Drag right. Early? Drag left.", "語言 Language": "語言 Language",
@@ -2279,7 +2285,8 @@ function drawWall() {
     gr.addColorStop(0, rgba(hex2rgb(col), .95)); gr.addColorStop(1, rgba(hex2rgb(col), 0));
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
   };
-  if (wallId === "dark")   { lin("#24304d", "#18203a"); blob(.18, .7, .4, "#e8834e"); blob(.52, .3, .35, "#3a7bd5"); blob(.85, .75, .4, "#2bb39a"); }
+  if (wallId === "dark" && APPSET) { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#2b3342"); gr.addColorStop(.6, "#6d7d97"); gr.addColorStop(1, "#c9d1dd"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  else if (wallId === "dark")   { lin("#24304d", "#18203a"); blob(.18, .7, .4, "#e8834e"); blob(.52, .3, .35, "#3a7bd5"); blob(.85, .75, .4, "#2bb39a"); }
   if (wallId === "light")  { lin("#e9eef5", "#ffffff", 180); blob(.35, .15, .35, "#cfe0f2"); blob(.75, .6, .4, "#f7e4d4"); }
   if (wallId === "sunset") { lin("#ff9a5a", "#c63d6e", 180); blob(.5, .05, .3, "#ffd27a"); blob(.15, .8, .35, "#7a2f6b"); }
   if (wallId === "forest") { lin("#1d4433", "#4f8a55", 180); blob(.5, .02, .28, "#8cc27a"); blob(.85, .7, .35, "#16302a"); }
@@ -4006,7 +4013,10 @@ function fitAlt() {
     const lw = lines.map(t => width(t, "700 18px")), side = 24 + 12 + 16 + 16 + width(T("知道了"), "600 14px") + 32 + 16 + 4 + (noticeEv ? width(T("做完了"), "600 14px") + 32 + 8 : 16);
     w = Math.max(width($("ntTime").textContent, "700 15px"), ...lw) + side;
     const room = Math.min(w, maxC) - side;   // 太長的名稱換行，不要切掉
-    rows = lw.reduce((n, x) => n + (x <= room ? 1 : Math.ceil((x + 18) / room)), 0);   // 沒有「做完了」也還有那一格的間距
+    meas.style.cssText += ";white-space:pre-wrap;overflow-wrap:anywhere;width:" + room + "px;line-height:27px;font:700 18px/27px \"Inter\", \"Noto Sans TC\", \"Noto Sans SC\", \"Microsoft JhengHei\"";
+    meas.textContent = $("ntText").textContent; rows = Math.round(meas.getBoundingClientRect().height / 27);
+    for (const k of ["overflow-wrap", "width", "line-height"]) meas.style.removeProperty(k);
+    meas.style.whiteSpace = "nowrap";   // 沒有「做完了」也還有那一格的間距
   } else if (ntc) {
     meas.textContent = $("ntTime").textContent + "　" + $("ntText").textContent;
     w = meas.offsetWidth + 28 + 8 + 20 + 4;
@@ -4211,7 +4221,11 @@ async function checkAhead() {
   if (!due.length && !hit.length) return;
   aheadBusy = true;
   try {
-    if (APP && window.pywebview.api.away && await appCall("away") > 60) return;   // 人不在電腦前，等回來再跳
+    if (APP && window.pywebview.api.away) {   // 人不在電腦前，等回來再跳；剛回來先說倒數中的
+      const was = idleSec; idleSec = await appCall("away") || 0;
+      if (idleSec > 60) return;
+      if (was > 60) { checkReminders(); if (noticeOn) return; }
+    }
     // 寫到幾點；今天的一件一件說，之後的同時好幾件就合成一則。口試、考試快到了就把地點也寫出來
     const when = e => tonight(e) ? T("今晚 24:00 前") : inDays(daysTo(e.date)) + (e.time || hasDue(e) ? " " + spanText(e) : ""), one = e => showNotice(when(e), e.title + (isExam(e) && e.note && daysTo(e.date) <= 1 && !/^https?:/.test(e.note) ? "\n" + e.note.slice(0, 24) : ""), true, e.id, marksOf([e]));
     hit.forEach(([a, b, m]) => showNotice(T("{d} 撞期", { d: md(a.date) }), `${a.time} ${a.title}\n${b.time} ${b.title}`, true, "", [m]));
@@ -4327,13 +4341,13 @@ function renderWeek() {
   const timed = evs.filter(e => e.time), spans = timed.map(evSpan);
   // 這週有今天的話，時間軸也要包含現在（紅線才看得到）
   const nowIn = ds.includes(td) ? [Math.floor(nm / 60), Math.ceil((nm + 1) / 60)] : [8, 22];
-  const h0 = Math.min(8, nowIn[0], ...spans.map(x => Math.floor(x[0] / 60))), h1 = Math.max(22, nowIn[1], ...spans.map(x => Math.ceil(x[1] / 60))), HH = 30, top = m => (m - h0 * 60) / 60 * HH;
+  const h0 = Math.min(8, nowIn[0], ...spans.map(x => Math.floor(x[0] / 60))), h1 = Math.max(22, nowIn[1], ...spans.map(x => Math.ceil(x[1] / 60))), HH = 26, top = m => (m - h0 * 60) / 60 * HH;
   h += `<div class="wk-scroll"><div class="wk-body" style="--hh:${HH}px;height:${(h1 - h0) * HH}px"><div class="wk-tm">${[...Array(h1 - h0)].map((_, i) => `<span style="top:${i * HH}px">${pad2(h0 + i)}:00</span>`).join("")}</div>`;
   const bang = new Set(clashes().flat().map(e => e.id));
   ds.forEach(d => {
     h += `<div class="wk-day${d === td ? " td" : ""}">` + evCols(timed.filter(e => e.date === d)).map(([e, c, n, s, x]) => {
       const hh = Math.max(16, top(x) - top(s) - 2), cls = (d < td || (d === td && x <= nm) ? " past" : d === td && s <= nm ? " nowev" : "") + (isDl(e) ? " due" : "") + (e.done ? " past" : "") + (bang.has(e.id) ? " clash" : "");
-      return `<div class="wk-b${cls}" data-ev="${esc(e.id)}" title="${esc(e.time + " " + e.title)}" style="top:${top(s).toFixed(0)}px;height:${hh.toFixed(0)}px;left:${(c / n * 100).toFixed(1)}%;width:calc(${(100 / n).toFixed(1)}% - 2px)"><b>${n > 2 ? "" : `<i>${hasDue(e) && !vague(e) ? T("{t}前", { t: dueAt(e) }) : e.time}</i>`}${e.done ? "✓ " : ""}${esc(e.title)}</b>${hh >= 44 && e.end && e.end !== e.time ? `<small>${T("到 {t}", { t: endLabel(e) })}</small>` : ""}</div>`;
+      return `<div class="wk-b${cls}${n > 1 ? " nar" : ""}" data-ev="${esc(e.id)}" title="${esc(e.time + " " + e.title)}" style="top:${top(s).toFixed(0)}px;height:${hh.toFixed(0)}px;left:${(c / n * 100).toFixed(1)}%;width:calc(${(100 / n).toFixed(1)}% - 2px)"><b style="-webkit-line-clamp:${Math.max(1, Math.floor(n > 1 ? hh / 12 : (hh - 2) / 14) - (hh >= 44 && e.end && e.end !== e.time ? 1 : 0))}">${n > 1 ? "" : `<i>${hasDue(e) && !vague(e) ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time}</i>`}${e.done ? "✓ " : ""}${esc(e.title)}</b>${hh >= 44 && e.end && e.end !== e.time ? `<small>${T("到 {t}", { t: endLabel(e) })}</small>` : ""}</div>`;
     }).join("") + (d === td && nm >= h0 * 60 && nm <= h1 * 60 ? `<i class="wk-now-ln" style="top:${top(nm).toFixed(0)}px"></i>` : "") + `</div>`;
   });
   h += `</div></div><p class="wk-info" id="wkInfo">${evs.length ? T("點色塊看詳細，也能設提早提醒") : T("這週沒有行程")}</p>`;
@@ -4382,12 +4396,12 @@ function dayLabel(ds) {
 }
 function renderCal() {
   const td = todayStr();
-  const row0 = e => e.g ? `<div class="ev g${e.done ? " done" : ""}">${e.tick ? `<i class="g" title="${T("Google 日曆")}"></i>` : `<input type="checkbox" class="g" data-id="${esc(e.id)}" title="${T("做完了就打勾，不再提醒")}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`}<span class="t">${e.tl || (hasDue(e) && !vague(e) ? T("{t}前", { t: dueAt(e) }) : e.time) || T("整天")}</span><span class="x"><b>${esc(e.title)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}</span></div>`
+  const row0 = e => e.g ? `<div class="ev g${e.done ? " done" : ""}">${e.tick ? `<i class="g" title="${T("Google 日曆")}"></i>` : `<input type="checkbox" class="g" data-id="${esc(e.id)}" title="${T("做完了就打勾，不再提醒")}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`}<span class="t">${e.tl || (hasDue(e) && !vague(e) ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time) || T("整天")}</span><span class="x"><b>${esc(e.title)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}</span></div>`
     : `<div class="ev${e.done ? " done" : ""}"><input type="checkbox" data-id="${esc(e.id)}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`
     + `<span class="t">${e.tl || e.time || T("整天")}</span><span class="x"><b>${esc(e.title)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}</span>`
     + `<button type="button" data-del="${esc(e.id)}" aria-label="${T("刪除「{t}」", { t: esc(e.title) })}">×</button></div>`;
   // 鈴鐺一律在右上角（使用者連按時不會跳走），設了就在旁邊寫幾天前；已經開始的跨日活動不放
-  const row = e => e.done || e.date < td || (e.d0 && e.d0 !== e.date) ? row0(e) : row0(e).replace('<span class="x"><b>', () => '<span class="x">' + bellBtn(e) + "<b>");
+  const row = e => e.done || e.date < td || (e.d0 && e.d0 !== e.date && !isSpan(e)) ? row0(e) : row0(e).replace('<span class="x"><b>', () => '<span class="x">' + bellBtn(e) + "<b>");
   // 兩週以後的另外放一區，一筆一行寫日期
   const farFrom = ymd(new Date(Date.now() + 14 * 864e5)), md = ds => { const d = new Date(ds + "T00:00"); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const farRow = e => row({ ...e, tl: md(e.date), note: [(d => UI_LANG === "en" ? WK_EN[d] : `週${"日一二三四五六"[d]}`)(new Date(e.date + "T00:00").getDay()), timeText(e), e.to ? T("到 {d}", { d: md(e.to) }) : "", e.note].filter(Boolean).join(" ") });
@@ -5026,6 +5040,7 @@ async function syncGcal() {
 // 日曆讀不到＝提醒全部停掉，主動說一次（一天最多一次）
 function gcalSick() {
   const bad = gSnap && (gSnap.state === "gone" ? "gone" : gSnap.stale ? "stale" : ""), mark = bad + todayStr();
+  if (!bad && noticeOn && $("ntTime").textContent === T("Google 日曆讀不到了")) endNotice();   // 連回來了就收掉
   if (!bad || APPSET || !M.modCal || !M.calRemind || new Date().getHours() < 8 || store.get("gcalSick", "") === mark) return;
   store.set("gcalSick", mark);
   showNotice(T("Google 日曆讀不到了"), bad === "gone" ? T("新的截止不會提醒。到「設定 → 行程」重新連一次") : T("現在的行程是 {t} 讀到的，檢查一下網路", { t: gSnap.at }), true);
@@ -5045,7 +5060,7 @@ function renderGcal() {
   if (gcSay && Date.now() - gcSayAt < 6000) $("gcalInfo").textContent = gcSay;
   else {
     gcSay = "";
-    $("gcalInfo").textContent = !s ? T("讀取中…") : s.state === "ok" ? T("已連上 {n} 個日曆，讀到 {m} 筆（{t} 更新）", { n: s.cals, m: s.events.length, t: s.at }) : T(GCAL_MSG[s.state] || GCAL_MSG.offline);
+    $("gcalInfo").textContent = !s ? T("讀取中…") : s.state === "ok" ? T("已連上 {n} 個日曆，讀到 {m} 筆（{t} 更新）", { n: s.cals, m: list.reduce((n, c) => n + (+c.n || 0), 0) || s.events.length, t: s.at }) : T(GCAL_MSG[s.state] || GCAL_MSG.offline);
   }
   // 每個日曆一列：有沒有讀到，可以只拿掉一個。正在確認「再按一次」時不要重畫
   const key = JSON.stringify([list, UI_LANG]);
@@ -5114,7 +5129,7 @@ function syncStores(first) {
   }
 }
 syncStores(true);
-window.addEventListener("storage", () => syncStores());
+window.addEventListener("storage", () => { syncStores(); if (APP) appSyncStyle(); });
 
 // ---------- 島的位置：可以拖曳，排版不假設島在正中間 ----------
 // h：l 靠左（x＝離左邊 px）、c 置中（x＝在畫面寬度的比例）、r 靠右（x＝離右邊 px）
@@ -5822,7 +5837,7 @@ function appLoadTrack(m) {
     first: (m.artist || "").split(/\s*[,、&;／/]\s*/)[0], art: m.thumb || "", lyrics: "loading", tid: "" };
   spTrack = info;
   spShowTrack(info, [[0, [info.name, info.first].filter(Boolean).join(" · ")]], m.pos);
-  artColor(info.art).then(c => { if (c && spTrack === info) { COVER_RGB = c; apply(); } });
+  artColor(info.art).then(c => { if (c && spTrack === info) { if (APP) appSyncStyle(); COVER_RGB = c; apply(); } });   // 先拿設定視窗剛改的，不然會被島手上的舊樣式蓋掉
   loadLyrics(info);
 }
 async function appMedia() {
@@ -6097,7 +6112,8 @@ function syncQuick() {
     if (c.type === "range") out.textContent = own.querySelector("output").textContent;
   }
   const on = [...allPresetBtns()].find(b => b.getAttribute("aria-pressed") === "true");
-  $("qStyle").textContent = (on ? on.querySelector("b").textContent : T("自己調的")) + "　" + T("換樣式 ›");
+  const ch = document.createElement("i"); ch.textContent = T("換樣式 ›");
+  $("qStyle").replaceChildren(on ? on.querySelector("b").textContent : T("自己調的"), ch);
   const n = store.get("appNow", null), s = gSnap;
   $("cnSpSt").textContent = n && n.name ? T("正在播：{x}", { x: [n.name, n.artist].filter(Boolean).join(" · ") }) : T("現在沒有在播歌"); $("cnSpSt").classList.toggle("ok", !!(n && n.name));
   $("cnSpOpen").hidden = !!(n && n.name);
