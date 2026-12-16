@@ -694,7 +694,7 @@
   }
   @media (max-width: 760px) { html.appset .setnav { flex-wrap: wrap; } html.appset .setfind { max-width: none; flex-basis: 100%; margin-top: 4px; } }
   /* 設定視窗：現在的樣式用不到的選項直接收起來，不留一排灰的 */
-  html.appset .row.off, html.appset .check.off, .row[data-for="side"].off { display: none; }
+  html.appset .row.off, html.appset .check.off, .row[data-for^="side"].off { display: none; }
   [hidden] { display: none !important; }   /* .row、.check 的 display 會蓋過 hidden，藏起來的設定還看得到 */
   .tune { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   #presetsBeat { grid-template-columns: repeat(4, 1fr); }
@@ -715,7 +715,7 @@
   select:disabled { color: var(--muted); }
   input[type=color] { width: 44px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
   .check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 9px; cursor: pointer; }
-  .dir3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .row .dir3 label { display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; color: var(--muted); } .row .dir3 select { flex: 1; min-width: 0; }
+  .dir3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .row .dir3 label { display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; color: var(--muted); } .row .dir3 select { flex: 1; min-width: 0; padding-inline: 6px 2px; }
   .fpk { margin: 0 0 12px; font-size: 13px; } .fpk summary { cursor: pointer; color: var(--muted); font-size: 12px; padding: 2px 0; }
   .fpk > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; margin-top: 8px; }
   .fpk button { padding: 8px 10px; border: 1px solid #d3d8e1; border-radius: 10px; background: #fff; color: #1b1f27; font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
@@ -1549,8 +1549,10 @@
         <label>日文歌<select id="sideJa"><option value="v">直排</option><option value="h">橫排</option></select></label>
         <label>英文歌<select id="sideEn"><option value="v">直排</option><option value="h">橫排</option></select></label></div><span></span></div>
       <div class="row" data-for="side" id="sideSizeRow"><label for="sideSize">兩側字的大小</label><input type="range" id="sideSize" min="60" max="200" step="5"><output for="sideSize"></output></div>
-      <div class="row" data-for="side"><label for="sideEdge">離螢幕邊緣</label><input type="range" id="sideEdge" min="0" max="35" step="0.5"><output for="sideEdge"></output></div>
-      <div class="row" data-for="side"><label for="sideTop">上下位置</label><input type="range" id="sideTop" min="2" max="60" step="1"><output for="sideTop"></output></div>
+      <div class="row" data-for="sideV"><label for="sideEdge">直排離左右邊</label><input type="range" id="sideEdge" min="0" max="35" step="0.5"><output for="sideEdge"></output></div>
+      <div class="row" data-for="sideV"><label for="sideTop">直排離上面</label><input type="range" id="sideTop" min="2" max="60" step="1"><output for="sideTop"></output></div>
+      <div class="row" data-for="sideH"><label for="hzEdge">橫排離左右邊</label><input type="range" id="hzEdge" min="0" max="35" step="0.5"><output for="hzEdge"></output></div>
+      <div class="row" data-for="sideH"><label for="hzTop">橫排離上下邊</label><input type="range" id="hzTop" min="2" max="60" step="1"><output for="hzTop"></output></div>
       <div class="row" data-for="side"><label for="sideFx">出現方式</label>
         <select id="sideFx"><option value="hop">跳字歸位</option><option value="fade">淡入</option></select><span></span></div>
       <div class="row" data-for="scatter"><label for="jump">跳出距離</label><input type="range" id="jump" min="0" max="100"><output for="jump"></output></div>
@@ -1698,7 +1700,7 @@
           <option value="bc">下方置中（工作列上面）</option><option value="bl">左下角</option><option value="br">右下角</option>
           <option value="custom" disabled>自己拖的位置</option>
         </select></div>
-      <p class="note" id="sideWhere" hidden>這裡是島的位置。兩側歌詞的位置在「文字與動畫」裡的「離螢幕邊緣」「上下位置」。</p>
+      <p class="note" id="sideWhere" hidden>這裡是島的位置。兩側歌詞的位置在「文字與動畫」裡的「直排離…」「橫排離…」。</p>
       <p class="note">也可以直接按住島拖到任何地方，放開時靠近邊緣或正中間會自動吸過去。島在左邊時往右長、在右邊時往左長、在下半部時往上展開，兩顆小圓也會跟著排到有空間的那一邊。</p>
     </div>
     <div class="group" id="linkSettings">
@@ -1825,7 +1827,7 @@ const EN = {
   "自動（搭配上面的字體）": "Auto (matches the font above)", "自己輸入…": "Type a name…", "自動": "Auto",
   "雜誌標題": "Magazine", "細緻古典": "Fine classic", "電影片名": "Film title", "濃黑海報": "Bold poster", "窄長海報": "Tall poster", "寬體未來感": "Wide, futuristic", "藝廊": "Gallery", "科技": "Tech", "復古幾何": "Retro geometric", "七〇年代": "Seventies", "隨手寫": "Handwritten", "花體": "Script", "麥克筆": "Marker", "打字機": "Typewriter", "像素": "Pixel", "歌德體": "Blackletter",
   "典雅明朝": "Elegant Mincho", "古書": "Old book", "裝飾明朝": "Decorative Mincho", "毛筆": "Brush", "細筆手寫": "Fine pen", "圓圓手寫": "Round handwriting", "圓胖": "Chubby", "粗筆": "Fat brush", "厚重海報": "Heavy poster", "熱血漫畫": "Manga", "活潑": "Lively", "火柴棒": "Matchstick", "點陣": "Dot matrix", "立體空心": "3D outline", "雙線": "Double line",
-  "離螢幕邊緣": "From the edge", "上下位置": "Height", "出現方式": "Entrance", "淡入": "Fade in",
+  "直排離左右邊": "Vertical: side gap", "直排離上面": "Vertical: top gap", "橫排離左右邊": "Horizontal: side gap", "橫排離上下邊": "Horizontal: top/bottom gap", "出現方式": "Entrance", "淡入": "Fade in",
   "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "不動": "Stay", "歌詞在螢幕兩側": "Lyrics on both sides",
   "下載 Windows 版": "Download for Windows", "跟著 Spotify 電腦版顯示歌詞，不用登入": "Follows the Spotify desktop app. No login needed.",
   "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Color & background", "歌詞": "Lyrics", "位置": "Position", "捷徑、行程": "Shortcuts & schedule",
@@ -1838,7 +1840,7 @@ const EN = {
   "歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞": "Lyric Island is running. Play a song on Spotify to see lyrics.",
   "設定：點一下工作列右下角「^」裡的圖示": "Settings: click its icon under ^ on the taskbar",
   "程式有新版": "New version available", "打開設定就能下載": "Open settings to download it", "下載": "Download", "先從右下角的圖示把現在這個結束，再開新的。設定都會留著。": "Quit this one from its tray icon, then open the new one. Your settings stay.",
-  "這裡是島的位置。兩側歌詞的位置在「文字與動畫」裡的「離螢幕邊緣」「上下位置」。": "This is where the island goes. To move the side lyrics, use “From the edge” and “Height” under Text and motion.",
+  "這裡是島的位置。兩側歌詞的位置在「文字與動畫」裡的「直排離…」「橫排離…」。": "This is where the island goes. To move the side lyrics, use the “Vertical:” and “Horizontal:” sliders under Text and motion.",
   "預覽（字放大過，實際大小看螢幕兩邊）": "Preview (text enlarged; see the sides of your screen for the real size)",
   // 頁面
   "歌詞靈動島 測試版": "Lyric Island (beta)", "一般樣式": "Styles", "特別模式": "Special modes", "捲動歌詞": "Scrolling lyrics", "黑底＋節奏": "Black + rhythm",
@@ -2064,7 +2066,7 @@ const ALBUMS = [
 
 const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass", bg: "#000000", alpha: 22, blur: 18, radius: 30,
   jump: 30, tilt: 40, typeSpeed: 15, showNext: false, cover: false, eq: false, stroke: false, glow: false, wordShine: true, expandMode: "stack",
-  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideSize: 100, sideFx: "hop", sideEdge: 2.5, sideTop: 16, sideZh: "v", sideJa: "v", sideEn: "h", fontEn: "", fontJa: "", springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
+  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideSize: 100, sideFx: "hop", sideEdge: 2.5, sideTop: 16, hzEdge: 2.5, hzTop: 16, sideZh: "v", sideJa: "v", sideEn: "h", fontEn: "", fontJa: "", springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
 const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
 const PRESETS = [
   { id: "bgLyricify", group: "bt", name: "Lyricify 舞台", desc: "封面顏色的柔霧底，展開時左邊大封面、右邊多行歌詞。",
@@ -2692,7 +2694,7 @@ function apply() {
   document.querySelectorAll("output").forEach(o => {
     const k = o.htmlFor.value, v = S[k];
     if (!(k in S)) return;   // 歌詞時間這類不在樣式裡的自己管
-    o.textContent = (k === "springBounce" || k === "lineBounce") && !v ? T("平滑") : ["alpha", "jump", "tilt", "beatAmt", "springBounce", "sideSize", "sideEdge", "sideTop", "lineBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "typeSpeed" ? T("{n} 字/秒", { n: v }) : k === "radius" && v >= 30 ? T("膠囊") : k === "feather" && !v ? T("關") : k === "height" && v <= 36 ? T("自動") : v + "px";
+    o.textContent = (k === "springBounce" || k === "lineBounce") && !v ? T("平滑") : ["alpha", "jump", "tilt", "beatAmt", "springBounce", "sideSize", "sideEdge", "sideTop", "hzEdge", "hzTop", "lineBounce"].includes(k) ? v + "%" : k === "springDur" ? v + "ms" : k === "typeSpeed" ? T("{n} 字/秒", { n: v }) : k === "radius" && v >= 30 ? T("膠囊") : k === "feather" && !v ? T("關") : k === "height" && v <= 36 ? T("自動") : v + "px";
   });
   if (APP_HOST) setTimeout(syncLocalFonts, 0);
   // 沒作用的設定變灰：上深下玻璃的底色是固定的（底色濃度沒用）；實色沒有模糊；毛筆不會歪；捲動樣式沒有「下一句」、只有捲動樣式能露出前後句。
@@ -2702,7 +2704,8 @@ function apply() {
   const noBlur = ["solid", "covergrad", "coverfluid", "coverblur", "obsidian", "grain", "lyricify"].includes(S.material);
   const sideHop = S.anim === "side" && S.sideFx !== "fade";
   const on = { custom: S.colorMode === "custom", solid: S.material === "solid", scatter: S.anim === "scatter" || sideHop, notSide: S.anim !== "side", char: CHAR_MODES.includes(S.anim), type: S.anim === "type", fixed: S.widthMode === "fixed" && S.anim !== "side",
-    tint: !fixedBg && !noBd, glassy: !noBlur && !noBd, tilt: ["type", "scatter", "collage"].includes(S.anim) || sideHop, notRoll: !["roll", "side"].includes(S.anim), roll: S.anim === "roll", side: S.anim === "side" };
+    tint: !fixedBg && !noBd, glassy: !noBlur && !noBd, tilt: ["type", "scatter", "collage"].includes(S.anim) || sideHop, notRoll: !["roll", "side"].includes(S.anim), roll: S.anim === "roll", side: S.anim === "side",
+    sideV: S.anim === "side" && [S.sideZh, S.sideJa, S.sideEn].includes("v"), sideH: S.anim === "side" && [S.sideZh, S.sideJa, S.sideEn].includes("h") };
   if ($("glassOff")) $("glassOff").hidden = !noBd;
   $("sideWhere").hidden = S.anim !== "side";
   const cap = document.querySelector(".pv-cap");
@@ -3204,7 +3207,7 @@ function sideGeom() {
   const ds = desk.style;
   ds.setProperty("--sdFs", fs.toFixed(1) + "px");
   // 位置可以調：離左右邊緣多遠（螢幕寬的 %）、從多高開始排（螢幕高的 %）；往下調時可用的高度跟著變短，下面至少留 4%
-  ds.setProperty("--sdIn", Math.max(4 * s, W * (S.sideEdge ?? 2.5) / 100).toFixed(1) + "px");
+  ds.setProperty("--sdIn", Math.max(4 * s, W * ((hz ? S.hzEdge : S.sideEdge) ?? 2.5) / 100).toFixed(1) + "px");
   const [t0, t1] = sideBand(H);
   if (desk._hz !== hz) { desk._hz = hz; $("sideL").replaceChildren(); $("sideR").replaceChildren(); }
   ds.setProperty("--sdTop", t0.toFixed(1) + "px");
@@ -3226,8 +3229,8 @@ function sideClear() {
   [["sideL", inn, inn + sw], ["sideR", W - inn - sw, W - inn]].forEach(([id, x0, x1]) => {
     const b = $(id);
     if (desk._hz) {
-      // 橫排：左邊從「上下位置」那麼高開始往下排，右邊對稱，從底下往上排。島擋到就移到島的上面或下面，挑近的
-      const bh = n(desk, "--sdH", 100), y = H * (S.sideTop ?? 16) / 100, ok = v => v >= 4 && v + bh <= H - 4;
+      // 橫排：左邊離上緣多遠就從那裡往下排，右邊對稱，離下緣一樣遠、往上排。島擋到就移到島的上面或下面，挑近的
+      const bh = n(desk, "--sdH", 100), y = H * (S.hzTop ?? 16) / 100, ok = v => v >= 4 && v + bh <= H - 4;
       let top = Math.max(4, Math.min(H * .97 - bh, id === "sideL" ? y : H - y - bh));
       if (r[0] < x1 + 10 && r[2] > x0 - 10 && r[1] < top + bh + 12 && r[3] > top - 12)
         top = [r[1] - 24 - bh, r[3] + 24].filter(ok).sort((a, c) => Math.abs(a - top) - Math.abs(c - top))[0] ?? top;
@@ -4015,7 +4018,7 @@ function renderMine() {
   $("presetsMine").replaceChildren(b);
 }
 // 兩側歌詞的大小、位置、出現和讓開的方式是照自己的螢幕調的，不算樣式的一部分：換樣式時留著，調一次就好
-const SIDE_KEEP = ["sideSize", "sideEdge", "sideTop", "sideFx", "sideAvoid", "sideZh", "sideJa", "sideEn"];
+const SIDE_KEEP = ["sideSize", "sideEdge", "sideTop", "sideFx", "sideAvoid", "hzEdge", "hzTop", "sideZh", "sideJa", "sideEn"];
 const sidePrefs = () => Object.fromEntries(SIDE_KEEP.filter(k => k in S).map(k => [k, S[k]]));
 // 展開樣子（滑鼠移上去、島變大以後的排法）：標準，或 Lyricify 的左封面右歌詞。雙欄右邊要一次看到好幾句，只有「往上捲動」做得到，選了就一起換；換回標準時還原
 const XP = [["stack", "標準", "封面、歌詞、播放鍵由上往下排。", '<rect x="52" y="10" width="136" height="70" rx="12" fill="#12161f"/><rect x="62" y="18" width="14" height="14" rx="3" fill="#9fb0c8"/><rect x="82" y="20" width="44" height="4" rx="2" fill="#dfe5ee"/><rect x="82" y="27" width="28" height="3" rx="1.5" fill="#76839a"/><rect x="76" y="42" width="88" height="6" rx="3" fill="#fff"/><rect x="64" y="57" width="112" height="2.500" rx="1.200" fill="#59657a"/><circle cx="108" cy="70" r="3" fill="#dfe5ee"/><circle cx="120" cy="70" r="4" fill="#fff"/><circle cx="132" cy="70" r="3" fill="#dfe5ee"/>'],
@@ -4058,14 +4061,14 @@ function usePreset(id) {
 
 ["font", "weight", "size", "anim", "jump", "tilt", "colorMode", "hi", "fg", "material", "bg", "alpha", "blur", "radius",
  "typeSpeed", "showNext", "cover", "eq", "stroke", "glow", "wordShine",
- "feather", "hollow", "fxParticles", "widthMode", "width", "height", "peek", "sideAvoid", "sideSize", "sideFx", "sideEdge", "sideTop", "sideZh", "sideJa", "sideEn", "springBounce", "lineBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
+ "feather", "hollow", "fxParticles", "widthMode", "width", "height", "peek", "sideAvoid", "sideSize", "sideFx", "sideEdge", "sideTop", "hzEdge", "hzTop", "sideZh", "sideJa", "sideEn", "springBounce", "lineBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
   const el = $(k);
   el.addEventListener("input", () => {
     S[k] = el.type === "checkbox" ? el.checked : (el.type === "range" || k === "weight") ? Number(el.value) : el.value;
     apply();
     if (!SIDE_KEEP.includes(k)) store.set("myStyle", S);   // 只調兩側的大小、位置，不要蓋掉「我的樣式」
     renderMine(); markPreset();
-    if (["anim", "jump", "tilt", "peek", "sideSize", "sideFx", "sideTop"].includes(k)) showLine(cur);
+    if (["anim", "jump", "tilt", "peek", "sideSize", "sideFx", "sideTop", "hzTop"].includes(k)) showLine(cur);
   });
 });
 
@@ -4087,6 +4090,10 @@ function previewLang(g) {
   $(id + "Pk").addEventListener("toggle", () => { if ($(id + "Pk").open) fontSamples(g); });
   $(id + "Pk").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { row._open = false; set(b.dataset.f); } });
 });
+// 調哪一種的位置，預覽就要是那一種排列的歌
+[["sideEdge", "v"], ["sideTop", "v"], ["hzEdge", "h"], ["hzTop", "h"]].forEach(([id, v]) => $(id).addEventListener("input", () => {
+  if ((sideHz() ? "h" : "v") !== v) { previewLang(v === "h" ? (S.sideEn === v ? "en" : S.sideJa === v ? "ja" : "zh") : S.sideZh === v ? "zh" : S.sideJa === v ? "ja" : "en"); if (cur >= 0) showLine(cur); }
+}));
 [["sideZh", "zh"], ["sideJa", "ja"], ["sideEn", "en"]].forEach(([id, g]) => $(id).addEventListener("input", () => { previewLang(g); if (cur >= 0) showLine(cur); }));
 
 WALLS.forEach(w => {
@@ -6737,6 +6744,8 @@ usePreset(PRESETS.some(p => p.id === hp) ? hp : "classic");
 if (!PRESETS.some(p => p.id === hp) && !qs.get("mat") && savedStyle && typeof savedStyle === "object" && !Array.isArray(savedStyle)) {
   for (const k in S) delete S[k];
   Object.assign(S, fillStyle(savedStyle));
+  // 橫排的位置以前跟直排共用：第一次分開時沿用原本調好的
+  if (!("hzTop" in savedStyle)) { S.hzEdge = S.sideEdge; S.hzTop = S.sideTop; }
   // 12-10、12-11 的版本會把舊樣式的展開方式補成雙欄；雙欄只配捲動歌詞，其他動畫的改回單欄（只修一次）
   if (!store.get("stageFix", false)) { if (S.expandMode === "stage" && S.anim !== "roll") S.expandMode = "stack"; store.set("stageFix", true); }
   // 兩側的字體以前沒作用，看到的一直是思源黑體；修好後保持原本看到的樣子（只換一次）
