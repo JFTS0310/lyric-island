@@ -87,6 +87,15 @@ def idle_seconds():
     return ((kernel32.GetTickCount() - li.dwTime) & 0xFFFFFFFF) / 1000
 
 
+def presenting():
+    """Windows 說現在不該跳通知：全螢幕程式（2）、全螢幕遊戲（3）、簡報模式（4）。"""
+    state = ctypes.c_int(0)
+    try:
+        return ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) == 0 and state.value in (2, 3, 4)
+    except (AttributeError, OSError):
+        return False
+
+
 def mouse_down():
     return any(user32.GetAsyncKeyState(k) & 0x8000 for k in (1, 2, 4))
 

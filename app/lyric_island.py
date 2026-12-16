@@ -364,6 +364,10 @@ class Api:
         """多久沒有動電腦（秒）。提早提醒等人在電腦前再跳，不然 8 秒就過了沒看到。"""
         return winutil.idle_seconds()
 
+    def busy(self):
+        """正在全螢幕簡報、遊戲：提醒先不要跳。"""
+        return winutil.presenting()
+
     def gcal_paste(self):
         """把剪貼簿裡的 iCal 網址加進設定檔。網址由程式直接讀剪貼簿，不經過網頁。回傳 ok／same／bad。"""
         return self._gcal.add(winutil.clipboard_text())
@@ -379,6 +383,35 @@ class Api:
     def gcal_reload(self):
         self._gcal.reload()
 
+    def gcal_remove(self, cal_id):
+        """只中斷其中一個日曆。"""
+        return self._gcal.remove(str(cal_id))
+
+    def gcal_watch(self):
+        """打開 Google 日曆的設定頁，接下來幾分鐘複製到 iCal 私人網址就自動連上。"""
+        self._prev = None
+        self._gcal.watch(winutil.clipboard_text)
+        open_external("https://calendar.google.com/calendar/r/settings")
+
+    def gcal_watching(self, stop=False):
+        return self._gcal.watching(bool(stop))
+
+    def prefs(self):
+        """系統匣選單裡的三個開關，設定視窗也能調。不能用的回 None（沒打包的程式不能設開機啟動）。"""
+        return {"glass": cfg["glass"], "hideIdle": cfg["hideIdle"], "autostart": winutil.autostart_enabled() if FROZEN else None}
+
+    def set_pref(self, key, on):
+        on = bool(on)
+        if key == "autostart":
+            if FROZEN:
+                winutil.set_autostart(on)
+        elif key in ("glass", "hideIdle"):
+            cfg[key] = on
+            save_cfg()
+            self._refresh()
+        if self._tray:
+            self._tray.update_menu()
+        return self.prefs()
 
     def lang(self, code):
         """網頁的介面語言換了：系統匣選單跟著換。"""
@@ -479,7 +512,7 @@ def main():
         winutil.user32.SetForegroundWindow(w.hwnd)
 
     def goto(section):
-        return f"setTimeout(() => document.getElementById('{section}')?.scrollIntoView({{block:'start'}}), 300)" if section else ""
+        return f"setTimeout(() => window.goSection ? goSection('{section}') : document.getElementById('{section}')?.scrollIntoView({{block:'start'}}), 300)" if section else ""
 
     api._open_settings = lambda section="": host.call(show_settings, section)
 

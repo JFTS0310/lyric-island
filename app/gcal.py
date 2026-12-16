@@ -89,13 +89,39 @@ def _occurrences(cal, a, b):
         return out
 
 
+def _fix_yearly(cal):
+    """「每年、5 號」沒寫月份：Google 當成開始那個月，照 iCal 標準卻是每個月 5 號（8/5 的生日會跑到 1/5）。補上月份。"""
+    for ev in cal.walk("VEVENT"):
+        rule = ev.get("RRULE")
+        if isinstance(rule, dict) and str((rule.get("FREQ") or [""])[0]).upper() == "YEARLY" and rule.get("BYMONTHDAY") \
+                and not any(rule.get(k) for k in ("BYMONTH", "BYWEEKNO", "BYYEARDAY")) and ev.get("DTSTART"):
+            rule["BYMONTH"] = [ev["DTSTART"].dt.month]
+
+
+def _few(ev):
+    """只重複幾次的（7 次以內，或兩週內就結束）。"""
+    rule = ev.get("RRULE")
+    if not rule:
+        return False
+    try:
+        if rule.get("COUNT"):
+            return int(rule["COUNT"][0]) <= 7
+        until, start = (rule.get("UNTIL") or [None])[0], ev["DTSTART"].dt
+        day = lambda x: x.date() if isinstance(x, dt.datetime) else x
+        return bool(until) and (day(until) - day(start)).days < 14
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
 def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
     """把一份 .ics 展開成 today 起 days 天內的行程（重複的活動、跨日的活動都拆成一天一筆）；
     之後到第 far 天只留單次活動。跨日的每一筆都有 to（真正的最後一天，可能超過讀的範圍）。"""
     cal = icalendar.Calendar.from_ical(text)
+    _fix_yearly(cal)
     since = today - dt.timedelta(days=back)
     last, end_far = today + dt.timedelta(days=days - 1), today + dt.timedelta(days=max(far, days) - 1)
     repeats = {str(ev.get("UID")) for ev in cal.walk("VEVENT") if ev.get("RRULE") or ev.get("RDATE") or ev.get("RECURRENCE-ID")}
+    repeats -= {str(ev.get("UID")) for ev in cal.walk("VEVENT") if _few(ev)}   # 「連兩天的口試」不是每週的課
     out = []
     # 前後多抓一天：活動的時區跟這台電腦不同時，換算後可能落在隔壁那天
     for ev in _occurrences(cal, since - dt.timedelta(days=1), end_far + dt.timedelta(days=2)):
@@ -155,14 +181,14 @@ def _calname(text, owner):
 
 
 def _merge(lists):
-    """好幾個日曆合在一起；別的日曆已經有同一天、同時間、同名稱的就不重複列。"""
+    """好幾個日曆合在一起（c：第幾個日曆）；別的日曆已經有同一天、同時間、同名稱的就不重複列。"""
     out, seen = [], {}
     for i, events in enumerate(lists):
         for e in events:
             sig = (e["date"], e["time"], e["end"], e["title"].casefold())
             first = seen.setdefault(sig, (i, len(out)))
             if first[0] == i:
-                out.append(e)
+                out.append({**e, "c": i})
             elif e.get("ah") and not out[first[1]].get("ah"):
                 out[first[1]] = {**out[first[1]], "ah": e["ah"]}
     return sorted(out, key=lambda e: (e["date"], e["time"] or "99:99", e["title"]))
@@ -176,8 +202,11 @@ class Calendar:
     def __init__(self, folder):
         self.path = os.path.join(folder, "gcal.txt")
         self._cache_path = os.path.join(folder, "gcal_cache.json")   # 上次抓到的內容，沒網路時照樣有行程
+        self._agenda_path = os.path.join(folder, "agenda.json")      # 整理好的行程，給這台電腦上的 Claude Code 看（不含網址）
+        self._poke_path = os.path.join(folder, "gcal_poke")          # 別的程式動過這個檔就馬上重讀（Claude Code 加完行程用）
         self._lock = threading.Lock()
         self._wake = threading.Event()
+        self._watch, self._watch_id = "off", 0
         self._parsed = {}      # 網址 → (內容指紋＋日期, 行程)，內容沒變就不重算
         self._snap = {"v": 0, "state": "none", "events": [], "cals": 0, "at": "", "list": []}
         self._texts = {}
@@ -213,6 +242,58 @@ class Calendar:
         self.reload()
         return "ok"
 
+    def remove(self, cal_id):
+        """只拿掉一個日曆（cal_id 是日曆 ID，不是網址）。回傳有沒有拿掉。"""
+        old = self._read_file()
+        keep = []
+        for line in old.splitlines():
+            urls, _ = read_urls(line)
+            if not (urls and urllib.parse.unquote(URL_OK.fullmatch(urls[0])[1]) == cal_id):
+                keep.append(line)
+        if len(keep) == len(old.splitlines()):
+            return False
+        with open(self.path, "w", encoding="utf-8") as f:
+            f.write("\n".join(keep) + "\n")
+        self.reload()
+        return True
+
+    def watch(self, read, seconds=240, every=1.0):
+        """使用者按了「打開 Google 日曆」之後的幾分鐘，複製到 iCal 私人網址就自動加進來。
+        read：讀剪貼簿的函式。只認得 Google 的 iCal 網址，其他內容看過就丟，不存也不記。"""
+        with self._lock:
+            self._watch_id += 1
+            me, self._watch = self._watch_id, "wait"
+
+        def run():
+            end, first = time.time() + seconds, None
+            while time.time() < end and self._watch_id == me:
+                got = "bad"
+                try:
+                    text = read()
+                    first = hash(text) if first is None else first
+                    got = self.add(text)
+                    if got == "same" and hash(text) == first:
+                        got = "bad"   # 剪貼簿裡本來就放著上一個日曆的網址，繼續等新的
+                except Exception as e:  # noqa: BLE001
+                    log.warning("watch: %s", type(e).__name__)
+                if got != "bad":
+                    break
+                time.sleep(every)
+            else:
+                got = "off"
+            with self._lock:
+                if self._watch_id == me:
+                    self._watch = got
+        threading.Thread(target=run, name="gcal-watch", daemon=True).start()
+
+    def watching(self, stop=False):
+        """wait＝還在等、ok＝加好了、same＝本來就有、off＝沒有在等。"""
+        with self._lock:
+            if stop:
+                self._watch_id += 1
+                self._watch = "off"
+            return self._watch
+
     def open_file(self):
         """用記事本打開設定檔自己貼，沒有就先放一份寫好說明的。存檔後幾秒內會讀到。"""
         if not os.path.exists(self.path):
@@ -222,7 +303,7 @@ class Calendar:
 
     def clear(self):
         """中斷連動：網址和上次抓到的內容都刪掉。"""
-        for p in (self.path, self._cache_path):
+        for p in (self.path, self._cache_path, self._agenda_path):
             try:
                 os.remove(p)
             except OSError:
@@ -236,14 +317,20 @@ class Calendar:
         except OSError:
             return ""
 
+    def _poked(self):
+        try:
+            return os.stat(self._poke_path).st_mtime_ns
+        except OSError:
+            return 0
+
     def _run(self):
-        text, due = None, 0.0
+        text, due, poke = None, 0.0, self._poked()
         while True:
             try:
-                now = self._read_file()
-                if now != text or time.time() >= due or self._wake.is_set():
+                now, pk = self._read_file(), self._poked()
+                if now != text or pk != poke or time.time() >= due or self._wake.is_set():
                     self._wake.clear()
-                    text = now
+                    text, poke = now, pk
                     due = time.time() + (EVERY if self.refresh(text) else RETRY)
             except Exception as e:  # noqa: BLE001
                 # 錯誤訊息裡可能有網址，只記種類
@@ -289,7 +376,7 @@ class Calendar:
                     log.warning("calendar %s: parse %s", k, type(e).__name__)
                     st = "parse" if st == "ok" else st
             per.append(mine)
-            info.append({"name": _calname(self._texts.get(k, ""), owner), "state": st, "n": len({e["k"] for e in mine})})
+            info.append({"id": owner, "name": _calname(self._texts.get(k, ""), owner), "state": st, "n": len({e["k"] for e in mine})})
             if st != "ok" and error != "gone":
                 error = st if st == "gone" else error or st
         if dirty:
@@ -302,7 +389,15 @@ class Calendar:
             new = {"state": state, "events": events, "cals": len(urls), "at": at, "list": info}
             if any(s[k] != v for k, v in new.items()):
                 self._snap = {"v": s["v"] + 1, **new}
+        self._save_agenda(info, events, today)
         return not error
+
+    def _save_agenda(self, info, events, today):
+        keep = ("date", "time", "end", "et", "to", "d0", "title", "note", "ah", "r", "c")
+        day = today.isoformat()
+        data = {"at": dt.datetime.now().isoformat(timespec="seconds"), "cals": info,
+                "events": [{k: e[k] for k in keep if e.get(k) not in (None, "")} for e in events if e["date"] >= day]}
+        self._write(self._agenda_path, data)
 
     @staticmethod
     def _key(url):
@@ -315,9 +410,13 @@ class Calendar:
         return self._parsed[k][1]
 
     def _save(self):
+        self._write(self._cache_path, self._texts)
+
+    @staticmethod
+    def _write(path, data):
         try:
-            with open(self._cache_path + ".tmp", "w", encoding="utf-8") as f:
-                json.dump(self._texts, f, ensure_ascii=False)
-            os.replace(self._cache_path + ".tmp", self._cache_path)
+            with open(path + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False)
+            os.replace(path + ".tmp", path)
         except OSError:
             pass

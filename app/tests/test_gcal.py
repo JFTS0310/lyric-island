@@ -93,6 +93,16 @@ class Parse(unittest.TestCase):
                 ["DTSTART;TZID=Asia/Taipei:20261207T090000", "DTEND;TZID=Asia/Taipei:20261207T100000", "RRULE:FREQ=WEEKLY", "SUMMARY:課"])
         self.assertEqual([x for x in r if x[3] != "壞"], [("12-14", "09:00", "10:00", "課"), ("12-15", "09:00", "10:00", "好"), ("12-21", "09:00", "10:00", "課")])
 
+    def test_yearly_without_month_stays_in_its_month(self):
+        bday = ["DTSTART;VALUE=DATE:20220805", "DTEND;VALUE=DATE:20220807", "RRULE:FREQ=YEARLY;WKST=SU;INTERVAL=1;BYMONTHDAY=5", "SUMMARY:生日"]
+        self.assertEqual(run(bday, today=dt.date(2026, 12, 30)), [])
+        self.assertEqual(run(bday, today=dt.date(2027, 8, 1)), [("08-05", "", "", "生日"), ("08-06", "", "", "生日")])
+
+    def test_few_repeats_are_not_a_weekly_class(self):
+        with_rule = lambda rule: {e["r"] for e in gcal.parse(ics(["DTSTART;TZID=Asia/Taipei:20261215T090000", "DTEND;TZID=Asia/Taipei:20261215T100000", "RRULE:" + rule, "SUMMARY:口試"]), dt.date(2026, 12, 14), tz=TPE)}
+        self.assertEqual([with_rule(x) for x in ("FREQ=DAILY;COUNT=2", "FREQ=DAILY;UNTIL=20261217T160000Z", "FREQ=WEEKLY;COUNT=18", "FREQ=WEEKLY", "FREQ=WEEKLY;UNTIL=20270131T000000Z")],
+                         [{False}, {False}, {True}, {True}, {True}])
+
     def test_back_reaches_last_monday(self):
         self.assertEqual([(d := dt.date(2026, 12, 14 + i)) - dt.timedelta(days=gcal._back(d)) for i in range(7)], [dt.date(2026, 12, 7)] * 7)
 
@@ -144,6 +154,17 @@ class Refresh(unittest.TestCase):
         s = self.cal.get()
         self.assertEqual((s["state"], len(s["events"]), [(c["name"], c["state"]) for c in s["list"]]), ("wifi", 1, [("me@example.com", "ok"), ("you@example.com", "wifi")]))
 
+    def test_agenda_for_claude_has_no_url(self):
+        self.cal.refresh(URL, lambda u: self.text)
+        with open(os.path.join(self.dir.name, "agenda.json"), encoding="utf-8") as f:
+            s = f.read()
+        a = gcal.json.loads(s)
+        self.assertEqual((a["cals"][0]["id"], a["cals"][0]["state"], a["events"][0]["title"], a["events"][0]["c"]), ("me@example.com", "ok", "今天", 0))
+        self.assertNotIn("private-", s)
+        self.assertNotIn("basic.ics", s)
+        self.cal.clear()
+        self.assertFalse(os.path.exists(os.path.join(self.dir.name, "agenda.json")))
+
     def test_bad_line(self):
         self.cal.refresh("https://calendar.google.com/calendar/u/0/r")
         self.assertEqual(self.cal.get()["state"], "bad")
@@ -190,6 +211,28 @@ class TwoCalendars(unittest.TestCase):
 
 
 class AddAndClear(unittest.TestCase):
+    def test_remove_one(self):
+        with tempfile.TemporaryDirectory() as d:
+            c, two = gcal.Calendar(d), URL.replace("me%40", "you%40")
+            c.add(URL), c.add(two)
+            self.assertFalse(c.remove("nobody@example.com"))
+            self.assertTrue(c.remove("me@example.com"))
+            self.assertEqual(gcal.read_urls(c._read_file()), ([two], 0))
+
+    def test_watch_clipboard_adds_when_copied(self):
+        with tempfile.TemporaryDirectory() as d:
+            c, clip = gcal.Calendar(d), iter(["", "密碼 hunter2", f" {URL}\n"])
+            c.watch(lambda: next(clip), seconds=5, every=.01)
+            for _ in range(300):
+                if c.watching() != "wait":
+                    break
+                gcal.time.sleep(.01)
+            self.assertEqual(c.watching(), "ok")
+            self.assertNotIn("hunter2", c._read_file())
+            self.assertEqual(len(gcal.read_urls(c._read_file())[0]), 1)
+            c.watch(lambda: "", seconds=5, every=.01)
+            self.assertEqual((c.watching(), c.watching(stop=True)), ("wait", "off"))
+
     def test_add_same_bad_clear(self):
         with tempfile.TemporaryDirectory() as d:
             c = gcal.Calendar(d)
