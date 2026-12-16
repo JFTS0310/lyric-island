@@ -120,13 +120,13 @@
     position: absolute; left: 0; right: 0; top: calc(var(--peek, 0px) * -1); bottom: calc(var(--peek, 0px) * -1);
   }
   /* 露出前後句時最外緣淡出；左右各放寬 18px，目前這句的光暈才不會被遮罩切出一條直線 */
-  .peek .roll, .x-lyric .roll {
+  .near .roll, .x-lyric .roll {
     --fade: min(var(--peek, 0px) * .3, 9px);
     left: -18px; right: -18px;
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%);
     mask-image: linear-gradient(180deg, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%);
   }
-  .peek .roll .rl, .x-lyric .roll .rl { left: 18px; right: 18px; }
+  .near .roll .rl, .x-lyric .roll .rl { left: 18px; right: 18px; }
   /* 展開時歌詞上下就是歌名和進度條，只在自己的範圍裡淡出，不蓋過去 */
   .x-lyric .roll { --fade: calc(var(--size) * .75); top: 0; bottom: 0; }
   .rl {
@@ -570,6 +570,14 @@
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), inset 0 1px 1px rgba(255,255,255,.4);
   }
   .preset b { display: block; font-size: 14px; margin-bottom: 3px; }
+  /* 展開樣子：畫出兩種排法，點圖就換 */
+  .xpick { margin: 0 0 22px; } .xpick > p { margin: 8px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
+  .xp-in { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 560px; }
+  .xp-in button { padding: 10px 10px 12px; border: 1px solid #d3d8e1; border-radius: 12px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .xp-in button:hover { border-color: #8a98ad; } .xp-in button:disabled { opacity: .45; cursor: default; }
+  .xp-in button[aria-pressed="true"] { border-color: var(--acc, #44597a); box-shadow: inset 0 0 0 1px var(--acc, #44597a); } .xp-in button[aria-pressed="true"] b::after { content: "✓"; float: right; color: var(--acc, #44597a); }
+  .xp-in b { display: block; margin-top: 8px; font-size: 14px; } .xp-in span { display: block; margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .xp-in svg { display: block; width: 100%; height: auto; border-radius: 9px; background: linear-gradient(125deg, #3d4a60, #7c8798); }
   .preset span { display: block; font-size: 12px; line-height: 1.55; color: var(--muted); }
 
   .desk-hint { transition: opacity .2s ease; }
@@ -587,6 +595,7 @@
   html.appset .setnav { display: flex; align-items: center; gap: 2px; position: sticky; top: 200px; z-index: 6; padding: 8px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
   html:lang(en).appset .setnav [data-p] { padding-inline: 9px; }
   html.appset .setnav { padding-inline: max(20px, calc((100% - 752px) / 2)); }
+  html.appset .desk:has(.island.open) { overflow: visible; z-index: 7; }   /* 滑鼠移到預覽上：展開的島可以超出預覽，不要被切掉 */
   html.appset .desk { height: 96px; } html.appset .setnav { top: 96px; }
   html.appset.home .desk { height: 88px; } html.appset.home .setnav { top: 88px; }
   html.appset.nopv .setnav { top: 0; }
@@ -743,28 +752,28 @@
   @keyframes ntPulse { 50% { box-shadow: 0 0 0 7px rgba(255,107,94,0); } }
   .nt-time { flex: none; color: #ffb4ab; font-weight: 600; font-variant-numeric: tabular-nums; }
   .island.notice .notel .nt-time { color: color-mix(in srgb, #ff6b5e 70%, var(--hi)); }
-  /* 重要的提醒（ntbig）：整個島變大、變橘色，按一下才收（最多留 1 分鐘） */
-  .nt-ok { display: none; }
-  .island.ntbig .notel { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; grid-template-rows: 22px auto; align-content: center; align-items: center; column-gap: 16px; padding: 0 16px 0 24px; border-radius: inherit; background: #ffb340; cursor: pointer; }
+  /* 重要的提醒（ntbig）：整個島變大、變橘色，按了才收。按鈕：等一下／做完了／知道了；按「等一下」換成選時間 */
+  .nt-act { display: none; }
+  .nt-act button { flex: none; padding: 8px 16px; border: 0; border-radius: 999px; background: #1d1200; color: #fff; font: 600 14px/1.2 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; white-space: nowrap; cursor: pointer; }
+  .nt-act button:not([data-nt="ok"]) { background: transparent; color: #1d1200; box-shadow: inset 0 0 0 1.5px rgba(29,18,0,.55); }
+  .nt-act button:not([data-nt="ok"]):hover { background: rgba(29,18,0,.1); }
+  .nt-act button[hidden], .island:not(.ntlater) .nt-act .lt, .island.ntlater .nt-act button:not(.lt) { display: none; }
+  .island.ntbig .notel { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; grid-template-rows: 22px auto; align-content: center; align-items: center; column-gap: 16px; padding: 0 16px 0 24px; border-radius: inherit; background: #ffb340; cursor: pointer; }
   .island.ntbig .nt-dot { grid-row: 1 / 3; width: 12px; height: 12px; background: #c2260f; box-shadow: 0 0 0 6px rgba(194,38,15,.28); }
   .island.ntbig.notice .notel .nt-time { grid-column: 2; grid-row: 1; font-size: 15px; font-weight: 700; color: #8a1c08; }
   .island.ntbig .nt-text { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 27px; font-weight: 700; color: #1d1200; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .island.ntbig .nt-ok { display: block; grid-column: 4; grid-row: 1 / 3; padding: 8px 16px; border: 0; border-radius: 999px; background: #1d1200; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-  .island.ntbig .nt-done { grid-column: 3; margin-right: -8px; background: transparent; color: #1d1200; box-shadow: inset 0 0 0 1.5px rgba(29,18,0,.55); }
-  .island.ntbig .nt-done:hover { background: rgba(29,18,0,.1); }
-  .island.ntbig.ntcol .notel { grid-template-rows: 22px auto 46px; padding-bottom: 4px; } .island.ntbig.ntcol .nt-text, .island.ntbig.notice.ntcol .notel .nt-time { grid-column: 2 / 5; } .island.ntbig.ntcol .nt-ok { grid-row: 3; align-self: end; }
+  .island.ntbig .nt-act { display: flex; gap: 8px; } .island.ntbig .notel .nt-act { grid-column: 3; grid-row: 1 / 3; }
+  .island.ntbig.ntcol .notel { grid-template-rows: 22px auto 46px; padding-bottom: 4px; } .island.ntbig.ntcol .nt-text, .island.ntbig.notice.ntcol .notel .nt-time { grid-column: 2 / 4; } .island.ntbig.ntcol .notel .nt-act { grid-column: 1 / 4; grid-row: 3; align-self: end; justify-content: flex-end; gap: 6px; } .island.ntbig.ntcol .notel .nt-act button { padding: 8px 12px; }
   .island.open.ntbig .x-notice { background: #ffb340; color: #1d1200; font-size: 16px; }
   .island.open.ntbig .x-notice b { color: #8a1c08; }
   .x-notice { position: absolute; z-index: 5; left: 8px; right: 8px; top: 8px; height: 60px; padding: 0 20px; border-radius: min(22px, calc(var(--radius) - 6px)); display: flex; align-items: center; gap: 11px;
     font: 600 14px/1 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; color: #fff; background: rgba(24,25,30,.96); box-shadow: 0 4px 14px rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,255,255,.12);
     opacity: 0; visibility: hidden; transform: translateY(-10px); pointer-events: none; transition: opacity .2s ease, transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s linear .3s; }
   .island.open.notice .x-notice { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .3s cubic-bezier(.2,.9,.3,1); }
-  .x-notice button { display: none; flex: none; margin-left: auto; padding: 7px 14px; border: 0; border-radius: 999px; background: #1d1200; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
-  .island.open.ntbig .x-notice button { display: block; pointer-events: auto; }
-  .island.open.ntbig .x-notice { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; height: auto; min-height: 60px; padding: 10px 14px 10px 18px; }
-  .island.open.ntbig .x-notice .nt-dot, .island.open.ntbig .x-notice button { grid-row: 1 / 3; } .island.open.ntbig .x-notice button { grid-column: 3; }
+  .island.open.ntbig .x-notice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; height: auto; min-height: 60px; padding: 10px 14px 10px 18px; }
+  .island.open.ntbig .x-notice .nt-dot { grid-row: 1 / 3; } .x-notice .nt-act { grid-column: 1 / 3; grid-row: 3; justify-content: flex-end; margin-top: 6px; pointer-events: auto; } .x-notice .nt-act button { padding: 7px 14px; font-size: 13px; }
   .island.open.ntbig .x-notice b { font-size: 13px; line-height: 1.4; }
-  .island.open.ntbig .x-notice #xnText { grid-column: 2; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; line-height: 1.5; font-size: 14.5px; }
+  .island.open.ntbig .x-notice #xnText { grid-column: 2; white-space: pre-wrap; overflow-wrap: anywhere; max-height: max(44px, calc(var(--openH, 230px) - 102px)); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(29,18,0,.4) transparent; line-height: 1.5; font-size: 14.5px; }
   .x-notice b { flex: none; color: #ffb4ab; font-variant-numeric: tabular-nums; }
   .x-notice #xnText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
   .nt-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--hi); font-weight: 600; }
@@ -1261,7 +1270,7 @@
 
   /* Lyricify 雙欄舞台展開版型（左欄大封面＋歌名＋細進度條＋控制；右欄多行階層捲動歌詞；頂端中央妙控條） */
   /* 只有網頁的模擬桌面要變高；電腦版的桌面是整個螢幕，限制高度會讓島拉不到下半部 */
-  html:not(.app) .desk:has(.island.stage-mode) { height: clamp(340px, 48vh, 390px); }
+  html:not(.app, .appset) .desk:has(.island.stage-mode) { height: clamp(340px, 48vh, 390px); }
   .island.stage-mode.open { border-radius: min(var(--radius), 24px); }
   .island.stage-mode .layer.expanded.music {
     display: grid;
@@ -1403,7 +1412,7 @@
     </div>
     <!-- 行程提醒：時間到時蓋過收合的島幾秒 -->
     <div class="layer compact notel">
-      <span class="nt-dot"></span><span class="nt-time" id="ntTime"></span><span class="nt-text" id="ntText" data-dyn></span><button class="nt-ok nt-done" id="ntDone" type="button" hidden>做完了</button><button class="nt-ok" type="button">知道了</button>
+      <span class="nt-dot"></span><span class="nt-time" id="ntTime"></span><span class="nt-text" id="ntText" data-dyn></span><span class="nt-act"><button type="button" data-nt="later">等一下</button><button type="button" data-nt="done" hidden>做完了</button><button type="button" data-nt="ok">知道了</button><button type="button" class="lt" data-nt="10">10 分鐘後</button><button type="button" class="lt" data-nt="60">1 小時後</button><button type="button" class="lt" data-nt="eve" data-dyn></button></span>
     </div>
     <!-- 電腦版：展開時右下角兩顆小按鈕 -->
     <div class="x-tools">
@@ -1411,7 +1420,7 @@
       <button id="tGear" type="button" aria-label="設定" title="設定"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg></button>
     </div>
     <!-- 展開時提醒（還有「需要 Premium」這類訊息）放在島的最上面一條 -->
-    <div class="x-notice" role="status"><span class="nt-dot"></span><b id="xnTime" data-dyn></b><span id="xnText" data-dyn></span><button id="xnOk" type="button">知道了</button></div>
+    <div class="x-notice" role="status"><span class="nt-dot"></span><b id="xnTime" data-dyn></b><span id="xnText" data-dyn></span><span class="nt-act"><button type="button" data-nt="later">等一下</button><button type="button" data-nt="done" hidden>做完了</button><button type="button" data-nt="ok">知道了</button><button type="button" class="lt" data-nt="10">10 分鐘後</button><button type="button" class="lt" data-nt="60">1 小時後</button><button type="button" class="lt" data-nt="eve" data-dyn></button></span></div>
     <!-- 第一次開電腦版：島先出現 10 秒，說開好了、設定在哪 -->
     <div class="layer compact wel">
       <svg class="ic-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
@@ -1460,6 +1469,8 @@
   <p class="lead" data-en="Pick a style, then fine-tune it below. The text color adapts to the wallpaper behind the island so it stays readable; switch wallpapers at the top to test. When nothing is playing, expand the island to pick an album. The two bubbles next to the island are your schedule and shortcuts; turn them off under “New features” if you don't need them. Connect Spotify to see the song you're actually playing; otherwise the demo songs (with original lyrics) play in a simulation. Questions or ideas? Post them on &lt;a href=&quot;https://github.com/JFTS0310/lyric-island/issues&quot;&gt;GitHub Issues&lt;/a&gt;.">先選一個樣式，再用下面的選項微調。文字顏色會依照島後面的桌布自動換成看得清楚的顏色，上方可以換桌布測試。沒播歌時展開島可以選專輯；島旁邊的兩顆小圓是行程和捷徑，用不到可以在「新功能」關掉。連動 Spotify 就會顯示你正在播的歌，沒連的話播的是模擬的示範歌曲（歌詞是自己寫的）。有問題或建議請到 <a href="https://github.com/JFTS0310/lyric-island/issues">GitHub Issues</a> 回報。</p>
 
   <div id="styleTop"></div>
+  <h2>展開樣子</h2>
+  <div><div class="xpick" id="xpStyle"></div></div>
   <div id="mineBox" hidden><h2>我的樣式</h2>
   <div class="presets" id="presetsMine" data-dyn></div></div>
   <h2>特色背景</h2>
@@ -1534,11 +1545,6 @@
         </select><span></span></div>
       <div class="row" data-for="fixed"><label for="width">固定寬度</label><input type="range" id="width" min="200" max="640" step="10"><output for="width"></output></div>
       <div class="row"><label for="height">島的高度</label><input type="range" id="height" min="36" max="130" step="2"><output for="height"></output></div>
-      <div class="row" data-for="notSide"><label for="expandMode">展開版型</label>
-        <select id="expandMode">
-          <option value="stack">標準單欄</option>
-          <option value="stage">Lyricify 雙欄舞台（左封面右歌詞）</option>
-        </select><span></span></div>
       <p class="readout" id="tierInfo" data-dyn></p>
       <div class="row" data-for="notSide"><label for="lineBounce">換句彈性</label><input type="range" id="lineBounce" min="0" max="100" step="5"><output for="lineBounce"></output></div>
       <div class="row"><label for="springBounce">展開彈性</label><input type="range" id="springBounce" min="0" max="70"><output for="springBounce"></output></div>
@@ -1669,6 +1675,7 @@
     <div class="group" id="calSettings">
       <h3>顯示與提醒</h3>
       <label class="check"><input type="checkbox" id="calRemind"> 時間到時島會跳出來提醒</label>
+      <label class="check"><input type="checkbox" id="calHold"> 重要的提醒留在島上，按了才收</label>
       <label class="check"><input type="checkbox" id="calEarly"> 提前 10 分鐘也提醒</label>
       <label class="check"><input type="checkbox" id="calAuto"> 重要的自動提早提醒</label>
       <p class="note">考試、口試、要準備資料的 2 週前，報名、繳交 1 週前，繳費、報到 3 天前，放榜、公告前 1 天。單一件可以按鈴鐺改。</p>
@@ -1847,7 +1854,10 @@ const EN = {
   "特色背景": "Special backgrounds",
   "Lyricify 舞台": "Lyricify stage", "Lyricify 柔霧": "Lyricify satin", "雙欄舞台": "2-col stage",
   "Lyricify 柔霧舞台（絨霧封面流光）": "Lyricify satin mesh (soft cover stage)",
-  "展開版型": "Expanded layout", "標準單欄": "Standard single-column", "Lyricify 雙欄舞台（左封面右歌詞）": "Lyricify 2-column stage (cover left, lyrics right)",
+  "展開樣子": "Expanded layout", "標準": "Standard", "封面、歌詞、播放鍵由上往下排。": "Cover, lyrics and controls stacked top to bottom.", "Lyricify 雙欄": "Lyricify 2-column", "左邊大封面，右邊一次看到前後好幾句歌詞。": "Big cover on the left, several lines of lyrics on the right.",
+  "放歌時，滑鼠移到島上就會展開。雙欄會把換句動畫改成「往上捲動」，換回標準就還原。": "Hover the island while music plays to expand it. Two columns switches the line animation to rolling; going back restores yours.", "「螢幕兩側」樣式的歌詞不在島上，用不到雙欄。": "Side lyrics aren't on the island, so two columns doesn't apply.",
+  "滑鼠移到最上面的預覽就看得到。雙欄會把換句動畫改成「往上捲動」，換回標準就還原。": "Hover the preview at the top to see it. Two columns switches the line animation to rolling; going back restores yours.",
+  "等一下": "Later", "10 分鐘後": "In 10 min", "1 小時後": "In 1 hour", "今晚 8 點": "8 PM", "明早 9 點": "9 AM", "後面還有 {n} 則": "{n} more", "已經截止": "Deadline passed", "重要的提醒留在島上，按了才收": "Keep important reminders on the island until I press them",
   "逐字發光（電腦版找得到逐字時間的歌才有）": "Word-by-word glow (desktop app, songs with word timing)",
   "封面顏色的柔霧底，展開時左邊大封面、右邊多行歌詞。": "A soft mist in the cover's colors; expands to a big cover on the left and several lines of lyrics on the right.",
   "邊緣像透鏡，把後面的畫面彎曲放大。": "The edge bends and magnifies what's behind it, like a lens.",
@@ -2176,6 +2186,7 @@ if (APPSET) {
       <div class="conn" id="cnCal" hidden><h3>Google 日曆</h3><p class="st" id="cnCalSt" data-dyn></p><p id="cnCalTx" data-dyn></p><button class="sound-btn" id="cnCalGo" type="button" data-dyn></button></div>
     </div>
     <h2>最常調的</h2><div class="group" id="quick"><div class="row"><label>樣式</label><button class="sound-btn q-style" id="qStyle" type="button" data-dyn></button><span></span></div></div>
+    <h2 style="margin-top:20px">展開樣子</h2><div class="xpick" id="xpHome"></div>
     <div id="prefBox"><h2 style="margin-top:20px">程式</h2><div class="group">
       <label class="check" hidden><input type="checkbox" data-pref="autostart"> 開機自動啟動</label>
       <label class="check" hidden><input type="checkbox" data-pref="hideIdle"> 沒在播放時隱藏島</label>
@@ -2505,6 +2516,7 @@ function autoColor() {
 }
 
 function apply() {
+  syncXpick();
   if (S.material === "frost") S.material = "glass";   // 磨砂玻璃拿掉了（跟玻璃看起來一樣）
   if (APP_HOST) S.feather = 0;   // 電腦版沒有羽化（透明視窗後面沒有東西可以模糊），設定裡也藏起來
   if (RHYTHM_OFF) FX_KEYS.forEach(k => { S[k] = false; });
@@ -2534,7 +2546,7 @@ function apply() {
   ["glass", "solid", "darkglass"].forEach(m => desk.classList.toggle("mat-" + m, island.classList.contains(m)));
   island.classList.toggle("stage-mode", S.expandMode === "stage" && S.anim !== "side");   // 兩側模式島上沒有歌詞，套雙欄會把播放鍵擠掉
   island.classList.toggle("hollow", S.hollow);
-  island.classList.toggle("peek", S.peek && S.anim === "roll");
+  island.classList.toggle("near", S.peek && S.anim === "roll");   // 不能叫 peek：那是行程預覽小卡的名稱，島會跟著被藏起來
   island.style.setProperty("--rg", S.glow ? .45 : .22);
   island.dataset.anim = S.anim;
   // 歌詞在螢幕兩側：網頁的假桌面換成 16:9；兩欄讓開的方式；尺寸照螢幕高度
@@ -3857,7 +3869,37 @@ function renderMine() {
 // 兩側歌詞的大小、位置、出現和讓開的方式是照自己的螢幕調的，不算樣式的一部分：換樣式時留著，調一次就好
 const SIDE_KEEP = ["sideSize", "sideEdge", "sideTop", "sideFx", "sideAvoid"];
 const sidePrefs = () => Object.fromEntries(SIDE_KEEP.filter(k => k in S).map(k => [k, S[k]]));
+// 展開樣子（滑鼠移上去、島變大以後的排法）：標準，或 Lyricify 的左封面右歌詞。雙欄右邊要一次看到好幾句，只有「往上捲動」做得到，選了就一起換；換回標準時還原
+const XP = [["stack", "標準", "封面、歌詞、播放鍵由上往下排。", '<rect x="52" y="10" width="136" height="70" rx="12" fill="#12161f"/><rect x="62" y="18" width="14" height="14" rx="3" fill="#9fb0c8"/><rect x="82" y="20" width="44" height="4" rx="2" fill="#dfe5ee"/><rect x="82" y="27" width="28" height="3" rx="1.5" fill="#76839a"/><rect x="76" y="42" width="88" height="6" rx="3" fill="#fff"/><rect x="64" y="57" width="112" height="2.500" rx="1.200" fill="#59657a"/><circle cx="108" cy="70" r="3" fill="#dfe5ee"/><circle cx="120" cy="70" r="4" fill="#fff"/><circle cx="132" cy="70" r="3" fill="#dfe5ee"/>'],
+  ["stage", "Lyricify 雙欄", "左邊大封面，右邊一次看到前後好幾句歌詞。", '<rect x="32" y="6" width="176" height="78" rx="12" fill="#12161f"/><rect x="42" y="14" width="42" height="42" rx="6" fill="#9fb0c8"/><rect x="42" y="61" width="42" height="2.500" rx="1.200" fill="#59657a"/><circle cx="53" cy="73" r="3" fill="#dfe5ee"/><circle cx="63" cy="73" r="4" fill="#fff"/><circle cx="73" cy="73" r="3" fill="#dfe5ee"/><rect x="98" y="17" width="70" height="4" rx="2" fill="#59657a"/><rect x="98" y="30" width="94" height="7" rx="3.500" fill="#fff"/><rect x="98" y="46" width="80" height="5" rx="2.500" fill="#8794aa"/><rect x="98" y="58" width="64" height="4" rx="2" fill="#59657a"/><rect x="98" y="69" width="74" height="3.500" rx="1.700" fill="#3f4a5c"/>']];
+function setExpand(v) {
+  if (v === "stage" && S.anim !== "roll" && S.anim !== "side") { store.set("animBefore", S.anim); S.anim = "roll"; }
+  if (v === "stack" && S.expandMode === "stage") { const a = store.get("animBefore", ""); if (S.anim === "roll" && a && [...$("anim").options].some(o => o.value === a)) S.anim = a; store.set("animBefore", ""); }
+  S.expandMode = v; apply(); store.set("myStyle", S); renderMine(); markPreset(); syncMatBar();
+  if (cur >= 0) showLine(cur);
+  if (APPSET) store.set("peekOpen", Date.now()); else peekOpen();
+}
+// 選了就展開 4 秒給你看（沒在播歌時排法看不出差別，就不展開）
+let peekTimer = 0;
+function peekOpen() {
+  if (idle || appHidden || pinned || noticeOn || document.querySelector(".panel.on")) return;
+  setOpen(true); clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => { if (!pinned && !island.matches(":hover")) setOpen(false); }, 4000);
+}
+function syncXpick() {
+  document.querySelectorAll(".xpick").forEach(p => {
+    if (!p.firstChild) {
+      p.dataset.dyn = "";
+      p.innerHTML = `<div class="xp-in">${XP.map(([id, , , pic]) => `<button type="button" data-x="${id}"><svg viewBox="0 0 240 90" aria-hidden="true">${pic}</svg><b></b><span></span></button>`).join("")}</div><p></p>`;
+      p.addEventListener("click", e => { const b = e.target.closest("[data-x]"); if (b && !b.disabled) setExpand(b.dataset.x); });
+    }
+    const side = S.anim === "side";
+    p.querySelectorAll("[data-x]").forEach((b, i) => { b.setAttribute("aria-pressed", (side ? "stack" : S.expandMode || "stack") === b.dataset.x); b.disabled = side && i === 1; b.querySelector("b").textContent = T(XP[i][1]); b.querySelector("span").textContent = T(XP[i][2]); });
+    p.lastChild.textContent = T(side ? "「螢幕兩側」樣式的歌詞不在島上，用不到雙欄。" : APPSET ? "滑鼠移到最上面的預覽就看得到。雙欄會把換句動畫改成「往上捲動」，換回標準就還原。" : "放歌時，滑鼠移到島上就會展開。雙欄會把換句動畫改成「往上捲動」，換回標準就還原。");
+  });
+}
 function usePreset(id) {
+  store.set("animBefore", "");
   const keep = sidePrefs();
   for (const k in S) delete S[k];
   Object.assign(S, BASE, PRESETS.find(p => p.id === id).s, keep);
@@ -3867,7 +3909,7 @@ function usePreset(id) {
 }
 
 ["font", "weight", "size", "anim", "jump", "tilt", "colorMode", "hi", "fg", "material", "bg", "alpha", "blur", "radius",
- "typeSpeed", "showNext", "cover", "eq", "stroke", "glow", "wordShine", "expandMode",
+ "typeSpeed", "showNext", "cover", "eq", "stroke", "glow", "wordShine",
  "feather", "hollow", "fxParticles", "widthMode", "width", "height", "peek", "sideAvoid", "sideSize", "sideFx", "sideEdge", "sideTop", "springBounce", "lineBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
   const el = $(k);
   el.addEventListener("input", () => {
@@ -3875,7 +3917,7 @@ function usePreset(id) {
     apply();
     if (!SIDE_KEEP.includes(k)) store.set("myStyle", S);   // 只調兩側的大小、位置，不要蓋掉「我的樣式」
     renderMine(); markPreset();
-    if (["anim", "jump", "tilt", "peek", "sideSize", "sideFx", "sideTop", "expandMode"].includes(k)) showLine(cur);
+    if (["anim", "jump", "tilt", "peek", "sideSize", "sideFx", "sideTop"].includes(k)) showLine(cur);
   });
 });
 
@@ -3912,7 +3954,7 @@ const M = {};
 const APP_SATS = APP && !!window.pywebview?.api?.regions;
 if (APP_SATS) document.documentElement.classList.add("app-sats");
 function loadMods() {
-  Object.assign(M, { modAlbums: true, modCal: true, modLinks: true, calRemind: true, calEarly: true, calAuto: true }, store.get("mods", {}));
+  Object.assign(M, { modAlbums: true, modCal: true, modLinks: true, calRemind: true, calEarly: true, calAuto: true, calHold: true }, store.get("mods", {}));
   // 程式跟著電腦上的播放器走，不能選示範專輯
   if (APP) M.modAlbums = false;
   if (APP && !APP_SATS) M.modCal = M.modLinks = false;
@@ -4011,9 +4053,12 @@ function fitAlt() {
   const big = ntc && island.classList.contains("ntbig"), lines = big ? $("ntText").textContent.split("\n") : [];
   if (big) {
     const F = `"Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`, width = (t, f) => { meas.style.font = `${f} ${F}`; meas.textContent = t; return Math.ceil(meas.getBoundingClientRect().width); };
-    const col = maxC < 440 && !!noticeEv, lw = lines.map(t => width(t, "700 18px")), side = col ? 24 + 12 + 16 + 16 + 4 : 24 + 12 + 16 + 16 + width(T("知道了"), "600 14px") + 32 + 16 + 4 + (noticeEv ? width(T("做完了"), "600 14px") + 32 + 8 : 16);
+    // 右邊按鈕多寬：看得到的按鈕加起來
+    const btns = [...island.querySelectorAll(".notel .nt-act button")].filter(b => !b.hidden && b.classList.contains("lt") === island.classList.contains("ntlater"));
+    const act = btns.reduce((s, b) => s + width(b.textContent, "600 14px") + 40, -8);
+    const col = maxC < 560, lw = lines.map(t => width(t, "700 18px")), side = 24 + 12 + 16 + 16 + 4 + (col ? 0 : 16 + act);
     island.classList.toggle("ntcol", col); colH = col ? 58 : 0;
-    w = Math.max(width($("ntTime").textContent, "700 15px"), ...lw, col ? 200 : 0) + side;
+    w = Math.max(width($("ntTime").textContent, "700 15px"), ...lw, col ? act - 28 : 0) + side;
     const room = Math.min(w, maxC) - side;   // 太長的名稱換行，不要切掉
     meas.style.cssText += ";white-space:pre-wrap;overflow-wrap:anywhere;width:" + room + "px;line-height:27px;font:700 18px/27px \"Inter\", \"Noto Sans TC\", \"Noto Sans SC\", \"Microsoft JhengHei\"";
     meas.textContent = $("ntText").textContent; rows = Math.round(meas.getBoundingClientRect().height / 27);
@@ -4217,7 +4262,7 @@ let aheadBusy = false;
 async function checkAhead() {
   // 這裡都是重要的，島「先藏起來」時也要跳（12-15 使用者的報名截止就是因為藏著沒提醒到）
   if (aheadBusy || !M.modCal || !M.calRemind || noticeOn || noticeQ.length || quiet() || new Date().getHours() < 8) return;
-  const saw = aheadSaw(), wait = (k, m) => saw[k] === m || (later30.get(k + m)?.t || 0) > Date.now();
+  const saw = aheadSaw(), wait = (k, m) => saw[k] === m || laterHit(k) || (later30.get(k + m)?.t || 0) > Date.now();
   const due = aheadDue().filter(e => !wait(aheadKey(e), aheadMark(e)));
   const hit = clashes().map(([a, b]) => [a, b, ["撞" + [aheadKey(a), aheadKey(b)].sort().join(), `${a.date}|${[a.time, b.time].sort()}`]]).filter(x => !wait(...x[2]));
   if (!due.length && !hit.length) return;
@@ -4229,12 +4274,12 @@ async function checkAhead() {
       if (was > 60) { checkReminders(); if (noticeOn) return; }
     }
     // 寫到幾點；今天的一件一件說，之後的同時好幾件就合成一則。口試、考試快到了就把地點也寫出來
-    const when = e => tonight(e) ? T("今晚 24:00 前") : inDays(daysTo(e.date)) + (e.time || hasDue(e) ? " " + spanText(e) : ""), one = e => showNotice(when(e), e.title + (isExam(e) && e.note && daysTo(e.date) <= 1 && !/^https?:/.test(e.note) ? "\n" + e.note.slice(0, 24) : ""), true, e.id, marksOf([e]));
+    const when = e => goneBy(e) ? pastText(e) : tonight(e) ? T("今晚 24:00 前") : inDays(daysTo(e.date)) + (e.time || hasDue(e) ? " " + spanText(e) : ""), one = e => showNotice(() => when(e), e.title + (isExam(e) && e.note && daysTo(e.date) <= 1 && !/^https?:/.test(e.note) ? "\n" + e.note.slice(0, 24) : ""), true, e.id, () => marksOf([e]));
     hit.forEach(([a, b, m]) => showNotice(T("{d} 撞期", { d: md(a.date) }), `${a.time} ${a.title}\n${b.time} ${b.title}`, true, "", [m]));
     if (due.length === 1) one(due[0]);
     else if (due.length) {   // 一件一行，最近的 5 件；輪到跳的時候才列，已經打勾的不念
-      const left = () => { const ids = new Set(allEvents().filter(e => !e.done).map(e => e.id)); return due.filter(e => ids.has(e.id)); };
-      showNotice(() => T("{n} 件快到了", { n: left().length }), () => { const l = left(); return l.slice(0, 5).map(e => `${when(e)} ${e.title}`).join("\n") + (l.length > 5 ? "\n" + T("還有 {n} 件，點日曆小圓看", { n: l.length - 5 }) : ""); }, true, "", marksOf(due));
+      const left = () => { const ids = new Set(allEvents().filter(e => !e.done).map(e => e.id)); return due.filter(e => ids.has(e.id) && daysTo(e.date) >= 0); };
+      showNotice(() => T("{n} 件快到了", { n: left().length }), () => { const l = left(); return l.slice(0, 5).map(e => `${when(e)} ${e.title}`).join("\n") + (l.length > 5 ? "\n" + T("還有 {n} 件，點日曆小圓看", { n: l.length - 5 }) : ""); }, true, "", () => marksOf(due));
     }
   } finally { aheadBusy = false; }
 }
@@ -4625,71 +4670,144 @@ const noticeQ = [];
 let noticeEv = "";        // 這則提醒是哪一筆（可以按「做完了」的才有）
 let noticeMarks = [];    // 按了「知道了」才記成說過的
 let noticeImp = false;   // 重要的提醒：島「先藏起來」時也先露出來，說完再藏回去
-function showNotice(when, text, imp = false, ev = "", marks = []) {
-  // 上一則還在：排隊，一則一則放
-  if (noticeOn) { if (!noticeQ.some(q => q[0] === when && q[1] === text)) noticeQ.push([when, text, imp, ev, marks]); return; }
-  if (typeof when === "function") when = when();   // 排隊時打勾的、剩幾分鐘，跳的時候再算
-  if (typeof text === "function") text = text();
-  if (!text) { nextNotice(); return; }
-  noticeMarks = marks;
-  const evt = ev && allEvents().find(e => e.id === ev);
-  noticeEv = imp && evt && CAN_DONE.test(evt.title) ? ev : ""; $("ntDone").hidden = !noticeEv;
-  $("ntTime").textContent = $("xnTime").textContent = when; $("ntText").textContent = text; $("xnText").textContent = text;
+// 一則提醒＝[時間, 內容, 重不重要, 哪一筆, 按了要記的, 之前跳過]。時間、內容、要記的都可以是函式：留在島上的時候每 5 秒重算，「還剩幾分鐘」才不會停住
+let noticeCur = null, noticeAt = 0, noticeTimed = false;
+const valOf = x => typeof x === "function" ? x() : x;
+const evOf = id => id && allEvents().find(e => e.id === id);
+const pushNotice = q => { const i = q[5] ? -1 : noticeQ.findIndex(x => x[5]); i < 0 ? noticeQ.push(q) : noticeQ.splice(i, 0, q); };   // 被插隊的排最後
+function showNotice(when, text, imp = false, ev = "", marks = [], again = false) {
+  let q = [when, text, imp, ev, marks, again];
+  if (noticeOn) {
+    // 同一件事到了下一個時間（剩 1 小時、剩 10 分鐘）：換掉舊的，不要排兩則
+    const join = o => [when, text, imp, ev, () => [...valOf(o[4]), ...valOf(marks)], false];
+    if (imp && ev && noticeImp && noticeCur[3] === ev) { noticeCur = join(noticeCur); noticeMarks = noticeCur[4]; noticeAt = performance.now(); island.classList.remove("ntlater"); armNotice(); refreshNotice(); bounceNotice(); return; }
+    const i = imp && ev ? noticeQ.findIndex(x => x[2] && x[3] === ev) : -1;
+    if (i >= 0) q = join(noticeQ.splice(i, 1)[0]);
+    // 上一則還在：排隊，一則一則放。重要的一直留著時新的先說，說完再換回來
+    if (!(noticeImp && !noticeTimed && performance.now() - noticeAt > 3000)) { if (!noticeQ.some(x => x[0] === when && x[1] === text)) pushNotice(q); refreshNotice(); return; }
+    noticeCur[5] = true; noticeQ.push(noticeCur); noticeOn = false;
+  }
+  if (!valOf(text)) { noticeCur = null; nextNotice(); return; }
+  noticeCur = q; noticeMarks = q[4]; noticeAt = performance.now();
+  const evt = evOf(ev);
+  noticeEv = imp && evt && CAN_DONE.test(evt.title) ? ev : "";
+  island.querySelectorAll('[data-nt="done"]').forEach(b => { b.hidden = !noticeEv; });
   if (imp && !APP && !APPSET && !$("calInput").value && document.querySelector(".panel.on")) closePanels();   // 網頁版的面板會蓋住提醒；正在打字就不關
-  noticeOn = true; noticeImp = imp; island.classList.add("notice"); island.classList.toggle("ntbig", imp);
+  noticeOn = true; noticeImp = imp; island.classList.remove("ntlater"); island.classList.add("notice"); island.classList.toggle("ntbig", imp);
+  refreshNotice(false);
   if (APP) appHide();
   if (!island.classList.contains("open")) { useSpring("open"); fit(); setTimeout(() => spawnRipple(.9), 260); }
-  clearTimeout(noticeTimer);
-  // 重要的等你按「知道了」，沒按留 1 分鐘（展開著的只蓋 20 秒，不然擋到按鈕）
-  noticeTimer = setTimeout(missNotice, !imp ? 8000 : island.classList.contains("open") ? 20000 : 60000);
-  // 跳三下引起注意；放大不超過視窗留的邊（16px），不然兩側會被切平
-  if (imp && !island.classList.contains("open") && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+  armNotice();
+  if (!again) bounceNotice();
+}
+// 跳三下引起注意；放大不超過視窗留的邊（16px），不然兩側會被切平
+function bounceNotice() {
+  if (noticeImp && !island.classList.contains("open") && !matchMedia("(prefers-reduced-motion: reduce)").matches)
     island.animate([{ scale: 1 }, { scale: 1 + Math.min(.07, 24 / (parseFloat(island.style.width) || 400)) }, { scale: 1 }], { duration: 600, iterations: 3, delay: 350, easing: "ease-in-out" });
 }
-// 按了＝知道了；時間到自己收掉的＝可能沒看到，等一下再說
-function missNotice() { const m = noticeMarks; noticeMarks = []; if (m.length) notSeen(m); endNotice(); }
-function endNotice() {
+// 重要的一直留到按了為止；設定關掉、或全螢幕（簡報、遊戲）時只留 1 分鐘，不要一直擋著
+function armNotice() {
   clearTimeout(noticeTimer);
-  if (noticeMarks.length) { markSeen(noticeMarks); noticeMarks = []; }
+  noticeTimed = !noticeImp || !M.calHold || !!quiet();
+  if (noticeTimed) noticeTimer = setTimeout(!noticeImp ? endNotice : M.calHold ? parkNotice : missNotice, !noticeImp ? 8000 : island.classList.contains("open") ? 20000 : 60000);
+}
+// 全螢幕時先收起來，結束後接著留
+function parkNotice() { const q = noticeCur; noticeMarks = []; if (q) { q[5] = true; noticeQ.push(q); } endNotice(); }
+// 留著的這段時間：更新剩幾分鐘、還有幾則；打勾、刪掉、已經過去的自己收
+function refreshNotice(redo = true) {
+  if (!noticeOn || !noticeCur) return;
+  const [when, text, imp, ev] = noticeCur, e = evOf(ev), x = valOf(text), n = noticeQ.filter(q => q[2]).length;
+  if (redo && (!x || (imp && ev && (!e || e.done || (daysTo(e.date) < 0 && !isCut(e) && !isSpan(e)))))) { noticeMarks = []; endNotice(); return; }
+  const w = valOf(when) + (imp && n ? "　" + T("後面還有 {n} 則", { n }) : "");
+  if ($("ntTime").textContent === w && $("ntText").textContent === x) return;
+  $("ntTime").textContent = $("xnTime").textContent = w; $("ntText").textContent = $("xnText").textContent = x;
+  if (redo) fit();
+}
+function tickNotice() {
+  if (!noticeOn) { if (noticeQ.length) nextNotice(); return; }
+  refreshNotice();
+  if (noticeOn && noticeImp && noticeTimed !== (!M.calHold || !!quiet())) armNotice();
+}
+// 「等一下」：這幾件事先不說，時間到照當時的情況再說一次。期限前 10 分鐘的那次照樣會跳
+const laterMap = () => { const v = store.get("later", {}); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; };
+const laterHit = (k, mk = "", urgent = false) => { const v = laterMap()[k]; return !!v && v[0] > Date.now() && !(urgent && v[1] !== mk); };
+function laterNotice(until, qs = [noticeCur]) {
+  const v = laterMap(), now = Date.now();
+  for (const k in v) if (!(v[k][0] > now)) delete v[k];
+  qs.filter(Boolean).forEach(q => {
+    const m = valOf(q[4]) || [];
+    m.forEach(([k, mk]) => { v[k] = [until, mk]; });
+    if (!m.length && q[2]) setTimeout(() => { const e = evOf(q[3]); if (!q[3] || (e && !e.done)) showNotice(...q.slice(0, 5)); }, until - now);   // 沒有記號的（開始了、測試）直接等
+  });
+  store.set("later", v);
+}
+const eveTime = () => { const x = new Date(), late = x.getHours() * 60 + x.getMinutes() >= 1170; x.setHours(late ? 33 : 20, 0, 0, 0); return [+x, T(late ? "明早 9 點" : "今晚 8 點")]; };
+let laterTimer = 0;
+island.addEventListener("click", e => {
+  const b = e.target.closest("[data-nt]");
+  if (!b) return;
+  e.stopPropagation();
+  const k = b.dataset.nt;
+  if (k === "later") {
+    // 等到那時候就來不及的不列（還剩 40 分鐘就不給「1 小時後」）
+    const [eve, name] = eveTime(), ev = evOf(noticeCur && noticeCur[3]), at = ev && (hasDue(ev) ? dueAt(ev) : ev.time);
+    const n = new Date(), left = at ? daysTo(ev.date) * 1440 + toMin(at) - n.getHours() * 60 - n.getMinutes() : 0, late = m => left > 0 && m >= left;
+    island.querySelectorAll('[data-nt="eve"]').forEach(x => { x.textContent = name; x.hidden = late((eve - Date.now()) / 6e4); });
+    island.querySelectorAll('[data-nt="60"]').forEach(x => { x.hidden = late(60); });
+    island.classList.add("ntlater"); fit();
+    clearTimeout(laterTimer); laterTimer = setTimeout(() => { island.classList.remove("ntlater"); if (noticeOn) fit(); }, 10000);   // 沒選就換回來
+    return;
+  }
+  if (k === "done" && noticeEv) setDone(noticeEv, true);
+  if (b.classList.contains("lt")) { laterNotice(k === "eve" ? eveTime()[0] : Date.now() + k * 6e4); noticeMarks = []; }
+  endNotice();
+}, true);
+// 按了＝知道了；時間到自己收掉的＝可能沒看到，等一下再說
+function missNotice() { const m = valOf(noticeMarks); noticeMarks = []; if (m.length) notSeen(m); endNotice(); }
+function endNotice() {
+  clearTimeout(noticeTimer); clearTimeout(laterTimer);
+  const m = valOf(noticeMarks); noticeMarks = [];
+  if (m.length) markSeen(m);
   if (APP && appHidden && noticeImp) { noticeImp = false; appHide(); noticeTimer = setTimeout(endNotice, 350); return; }   // 先淡出，再換回平常的內容
-  noticeImp = false;
-  noticeOn = false; island.classList.remove("notice", "ntbig");
+  noticeImp = false; noticeCur = null;
+  noticeOn = false; island.classList.remove("notice", "ntbig", "ntlater");
   if (!island.classList.contains("open")) useSpring("close");
   fit();
   if (APP) appHide();
   if (noticeQ.length) setTimeout(nextNotice, 500);
 }
-const pending = k => noticeMarks.concat(...noticeQ.map(q => q[4] || [])).some(x => x[0] === k);
+const pending = (k, mk) => [noticeMarks, ...noticeQ.map(q => q[4])].some(m => valOf(m).some(x => x[0] === k && x[1] === mk));
 // 排隊的時候已經打勾或刪掉的就不用說了
 function nextNotice() {
+  if (noticeOn || (quiet() && noticeQ.every(q => q[5]))) return;
   while (noticeQ.length) {
     const q = noticeQ.shift(), ev = q[3] && allEvents().find(e => e.id === q[3]);
     if (!q[3] || (ev && !ev.done)) { showNotice(...q); return; }
   }
 }
-$("xnOk").addEventListener("click", e => { e.stopPropagation(); endNotice(); });
-$("ntDone").addEventListener("click", e => { e.stopPropagation(); if (noticeEv) setDone(noticeEv, true); endNotice(); });
 const notified = new Set();
 // 截止最後 3 小時、1 小時、10 分鐘各說一次。按「知道了」才記（跟提早提醒同一套），沒按的 30 分鐘後再說
 let idleSec = 0;
 if (APP && window.pywebview?.api?.away) setInterval(async () => { idleSec = await appCall("away") || 0; }, 5000);
+const goneBy = e => hasDue(e) ? minsLeft(e) + (vague(e) ? toMin(e.end) - toMin(e.time) : 0) <= 0 : daysTo(e.date) < 0;
+const pastText = e => { const n = daysTo(e.date), t = hasDue(e) ? vague(e) ? e.end : dueAt(e) : ""; return (n === 0 ? "" : (n === -1 ? T("昨天") : md(e.date)) + " ") + (t ? T("{t} 已經截止", { t }) : T("已經截止")); };
 function checkCut(e) {
   let m = minsLeft(e), end = false;
-  const ck = "倒" + aheadKey(e), seenAt = k => { const o = String(aheadSaw()[k] || "").split("|"); return o[0] === e.date ? +o[1] : 999; }, wait = (k, mk) => pending(k) || (later30.get(k + mk)?.t || 0) > Date.now();
+  const ck = "倒" + aheadKey(e), seenAt = k => { const o = String(aheadSaw()[k] || "").split("|"); return o[0] === e.date ? +o[1] : 999; }, wait = (k, mk) => pending(k, mk) || laterHit(k, mk, true) || (later30.get(k + mk)?.t || 0) > Date.now();
   // 期限不明的（17:00～18:00），過了開始時間還沒結束：結束前 10 分鐘再說一次；前面都沒看到的馬上說
   if (m <= 0 && vague(e) && daysTo(e.date) === 0 && m + toMin(e.end) - toMin(e.time) > 0) { m += toMin(e.end) - toMin(e.time); end = true; if (m > 10 && seenAt(ck) <= 10) return; }
   // 剛過期限、最後一次倒數沒看到的：回到電腦時說一次（12 小時內）
   if (m <= 0) {
     const k = "過" + aheadKey(e), mark = `${e.date}|0`;
     if (m < -720 || quiet() || idleSec > 60 || seenAt(ck) <= 10 || seenAt(ck + "末") <= 10 || seenAt(k) === 0 || wait(k, mark)) return;
-    return showNotice((e.date === todayStr() ? "" : T("昨天") + " ") + T("{t} 已經截止", { t: vague(e) ? e.end : dueAt(e) }), e.title, true, e.id, [[k, mark]]);
+    return showNotice(() => pastText(e), e.title, true, e.id, [[k, mark]]);
   }
   if (m > 180 || (quiet() && m > 60) || (idleSec > 60 && m > 10)) return;
   const st = [10, 60, 180].find(x => m <= x), k = ck + (end ? "末" : ""), mark = `${e.date}|${st}`;
   if (st === 10 && !M.calEarly && seenAt(k) < 999) return;
-  if (seenAt(k) <= st || wait(k, mark)) return;
-  const left = () => Math.max(1, end ? toMin(e.end) - toMin(hm(new Date())) : minsLeft(e));
-  showNotice(() => `${timeText(e)}${UI_LANG === "en" ? ", " : "，"}${leftText(left())}`, e.title, true, e.id, [[k, mark], ...(daysTo(e.date) === 0 ? marksOf([e]) : [])]);
+  if (seenAt(k) <= st || pending(k, mark) || laterHit(k, mark, st === 10) || (later30.get(k + mark)?.t || 0) > Date.now()) return;
+  const left = () => end ? daysTo(e.date) * 1440 + toMin(e.end) - toMin(hm(new Date())) : minsLeft(e);
+  showNotice(() => left() > 0 ? `${timeText(e)}${UI_LANG === "en" ? ", " : "，"}${leftText(left())}` : goneBy(e) ? pastText(e) : timeText(e), e.title, true, e.id, [[k, mark], ...(daysTo(e.date) === 0 ? marksOf([e]) : [])]);
 }
 function checkReminders() {
   if (!M.modCal || !M.calRemind) return;
@@ -4706,9 +4824,9 @@ function checkReminders() {
       notified.add(e.id + "@0"); notified.add(e.id + "@10");
       if (imp) markSeen(marksOf([e]));   // 當天的說過了，不用再跳一次「今天」
       const t = imp || hasDue(e) ? spanText(e) : e.time;
-      showNotice(em === mins ? t : T("{t}（剛剛）", { t }), e.title, imp, e.id);
+      const at0 = Date.now(); showNotice(() => em === mins || Date.now() - at0 > 6e5 ? t : T("{t}（剛剛）", { t }), e.title, imp, e.id);
     } else if (M.calEarly && !e.r && em > mins && em - mins <= 10 && !notified.has(e.id + "@10")) {   // 每週固定的課只在時間到說一次
-      notified.add(e.id + "@10"); showNotice(() => { const x = new Date(); return T("{n} 分鐘後", { n: Math.max(1, em - x.getHours() * 60 - x.getMinutes()) }); }, e.title, imp, e.id);
+      notified.add(e.id + "@10"); showNotice(() => { const x = new Date(), n = em - x.getHours() * 60 - x.getMinutes(); return n > 0 && n <= 10 ? T("{n} 分鐘後", { n }) : imp || hasDue(e) ? spanText(e) : e.time; }, e.title, imp, e.id);
     }
   }
 }
@@ -4720,7 +4838,7 @@ function testNotice() {
 $("testNotice").addEventListener("click", () => APPSET ? store.set("testNotice", Date.now()) : testNotice());
 let lastMinute = "", lastDay = todayStr();
 setInterval(() => {
-  if (!APPSET) { checkReminders(); checkAhead(); }   // 設定視窗也載入這頁、共用「已提醒」的紀錄，讓它跑會把島的提醒用掉
+  if (!APPSET) { tickNotice(); checkReminders(); checkAhead(); }   // 設定視窗也載入這頁、共用「已提醒」的紀錄，讓它跑會把島的提醒用掉
   const now = new Date(), mk = hm(now);
   if (mk === lastMinute) return;
   lastMinute = mk;
@@ -4934,14 +5052,14 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
 }));
 
 // ---------- 功能開關 ----------
-const MOD_KEYS = ["modAlbums", "modCal", "modLinks", "calRemind", "calEarly", "calAuto"];
+const MOD_KEYS = ["modAlbums", "modCal", "modLinks", "calRemind", "calHold", "calEarly", "calAuto"];
 function applyMods() {
   $("satCal").hidden = !M.modCal;
   $("satLinks").hidden = !M.modLinks;
   if (!M.modCal || !M.modLinks) closePanels();
   MOD_KEYS.forEach(k => { $(k).checked = M[k]; });
-  $("calRemind").disabled = !M.modCal; $("calEarly").disabled = $("calAuto").disabled = !M.modCal || !M.calRemind;
-  if (APPSET) ["calRemind", "calEarly", "calAuto"].forEach(id => { $(id).closest(".check").style.opacity = $(id).disabled ? .45 : ""; });
+  $("calRemind").disabled = !M.modCal; $("calHold").disabled = $("calEarly").disabled = $("calAuto").disabled = !M.modCal || !M.calRemind;
+  if (APPSET) ["calRemind", "calHold", "calEarly", "calAuto"].forEach(id => { $(id).closest(".check").style.opacity = $(id).disabled ? .45 : ""; });
   applyPos();
   renderNext();
   if (idle) { renderIdle(); fit(); }
@@ -5016,6 +5134,7 @@ const SYNC = {
   lang: () => { UI_LANG = store.get("lang", UI_LANG); applyUILang(); if (APP) appCall("lang", UI_LANG); },
   appNow: () => { renderNow(); if (APPSET) syncQuick(); },
   testNotice: () => { if (APP) testNotice(); },
+  peekOpen: () => { if (APP) setTimeout(peekOpen, 1200); },   // 等樣式先換好
   appGlass: () => { if (APPSET) apply(); },
 };
 // ---------- Google 日曆（電腦版）----------
@@ -5043,7 +5162,7 @@ async function syncGcal() {
 // 日曆讀不到＝提醒全部停掉，主動說一次（一天最多一次）
 function gcalSick() {
   const bad = gSnap && (gSnap.state === "gone" ? "gone" : gSnap.stale ? "stale" : ""), mark = bad + todayStr();
-  if (!bad && noticeOn && $("ntTime").textContent === T("Google 日曆讀不到了")) endNotice();   // 連回來了就收掉
+  if (!bad) { const x = T("Google 日曆讀不到了"), i = noticeQ.findIndex(q => q[0] === x); if (i >= 0) noticeQ.splice(i, 1); if (noticeOn && noticeCur && noticeCur[0] === x) endNotice(); }   // 連回來了就收掉
   if (!bad || APPSET || !M.modCal || !M.calRemind || new Date().getHours() < 8 || store.get("gcalSick", "") === mark) return;
   store.set("gcalSick", mark);
   showNotice(T("Google 日曆讀不到了"), bad === "gone" ? T("新的截止不會提醒。到「設定 → 行程」重新連一次") : T("現在的行程是 {t} 讀到的，檢查一下網路", { t: gSnap.at }), true);
@@ -6129,16 +6248,16 @@ function syncQuick() {
 // 找設定：用平常的說法也找得到
 const FIND_MORE = { font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 language english", lkReset: "重設 還原", size: "字級 大小 放大 縮小 文字 太小 太大 看不清楚 size", sideSize: "大小 放大 縮小", weight: "粗體 細", anim: "動畫 效果 換行", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚", blur: "霧 看不清楚",
   radius: "圓 方", colorMode: "顏色 文字顏色", width: "長度 寬", height: "大小 高", posSel: "移動 搬 上面 下面 靠左 靠右 左 右 角落", lyrOff: "太快 太慢 慢 快 延遲 對不上 同步 提早", toTrad: "簡體 繁體 翻譯", cover: "圖片 封面", eq: "跳動 音樂",
-  calRemind: "通知 提醒", calEarly: "通知 提醒 10分鐘 十分鐘", calAuto: "通知 提醒 提前", modCal: "行事曆 關掉 小圓", modLinks: "小圓 關掉", gcalBox: "行事曆 綁定 連動 連接 同步 google calendar 帳號", cnSp: "spotify 綁定 連動 連接 登入 帳號 音樂", lkAdd: "連結 網址 網站 捷徑", localFonts: "離線 沒網路" };
+  xpStyle: "展開樣式 展開版型 展開 lyricify 雙欄 大封面 舞台 播放器 expand", xpHome: "", calHold: "通知 提醒 一直 停留 消失 自動收 太快不見", calRemind: "通知 提醒", calEarly: "通知 提醒 10分鐘 十分鐘", calAuto: "通知 提醒 提前", modCal: "行事曆 關掉 小圓", modLinks: "小圓 關掉", gcalBox: "行事曆 綁定 連動 連接 同步 google calendar 帳號", cnSp: "spotify 綁定 連動 連接 登入 帳號 音樂", lkAdd: "連結 網址 網站 捷徑", localFonts: "離線 沒網路" };
 const PG_NAME = p => $("setnav").querySelector(`[data-p="${p}"]`).textContent;
 function findSet(q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [], all = words.join("");
   if (!words.length) return out;
   const seen = new Set();
-  document.querySelectorAll("main [data-pg] :is(.row, .check, .pos-row, .preset, .conn, #gcalBox, #lkAdd, #lkReset, #testNotice, #gcalClear)").forEach(el => {
+  document.querySelectorAll("main [data-pg] :is(.row, .check, .pos-row, .preset, .conn, #xpStyle, #gcalBox, #lkAdd, #lkReset, #testNotice, #gcalClear)").forEach(el => {
     if (el.closest("#quick, [hidden]:not(.row):not(.gc-more)") || el.matches("#cnCal") || getComputedStyle(el).display === "none" && !el.classList.contains("off") && el.offsetParent === null && !el.closest(".pg-off")) return;
     const c = el.matches("button:not(.preset)") ? el : el.querySelector("input, select"), id = (el.id || (c && (c.id || c.dataset.pref)) || "");
-    const name = (el.matches(".preset") ? el.querySelector("b") : el.matches(".conn, #gcalBox") ? el.querySelector("h3") : el.matches(".check") ? el : el.matches("button") ? el : el.querySelector("label") || el).textContent.trim();
+    const name = (el.matches(".xpick") ? { textContent: T("展開樣子") } : el.matches(".preset") ? el.querySelector("b") : el.matches(".conn, #gcalBox") ? el.querySelector("h3") : el.matches(".check") ? el : el.matches("button") ? el : el.querySelector("label") || el).textContent.trim();
     const more = (FIND_MORE[id] || "") + " " + (c && c.tagName === "SELECT" ? [...c.options].map(o => o.textContent).join(" ") : "") + " " + (el.matches(".preset") ? el.textContent : "");
     const hay = (name + " " + more).toLowerCase();
     // 打的字都有＝找到；整句找不到時，句子裡有這個設定的關鍵詞（「歌詞太慢」裡的「太慢」）也算
@@ -6183,6 +6302,7 @@ buildQuick();
 // 先藏起來：說一下怎麼叫回來，2.5 秒後整個淡出
 $("tHide").addEventListener("click", () => {
   if (hideMsg) return;
+  laterNotice(Date.now() + 30 * 6e4, [noticeCur, ...noticeQ].filter(q => q && q[2]));   // 還沒按的 30 分鐘後再說，不然馬上又跳出來
   noticeQ.length = 0; noticeMarks = []; if (noticeOn) endNotice();
   closePanels(); setPinned(false, false); setOpen(false);
   hideMsg = true; appHidden = true; appCall("hide", true);
@@ -6239,9 +6359,7 @@ function buildMatBar() {
   const stBtn = document.createElement("button");
   stBtn.type = "button"; stBtn.dataset.stage = "1"; stBtn.textContent = "★ " + T("雙欄舞台");
   stBtn.addEventListener("click", () => {
-    S.expandMode = S.expandMode === "stage" ? "stack" : "stage";
-    if (S.expandMode === "stage" && S.anim !== "roll") S.anim = "roll";
-    apply(); if (cur >= 0) showLine(cur);
+    setExpand(S.expandMode === "stage" ? "stack" : "stage");
     setPinned(true, false); setOpen(true);
   });
   bar.appendChild(stBtn);
