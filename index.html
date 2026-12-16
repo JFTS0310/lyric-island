@@ -622,6 +622,49 @@
   .setnav button { flex: none; font: inherit; font-size: 13px; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
   .setnav button:hover { background: rgba(0,0,0,.06); }
   .setnav button[aria-current="true"] { background: var(--ink); color: #fff; }
+  /* 設定視窗的外觀：卡片裡一列一項，名稱在左、開關在右，中間一條細線 */
+  html.appset { --panel: #f3f4f6; --line: #e1e4ea; --acc: #44597a; accent-color: var(--acc); }
+  html.appset { scrollbar-gutter: stable; }
+  html.appset.sub main .top { display: none; }
+  html.appset main > h2, html.appset .conns, html.appset #homePage h2 { letter-spacing: .01em; }
+  html.appset h2 { font-size: 14px; margin: 0 0 10px; }
+  html.appset .group, html.appset .conn { border-radius: 12px; box-shadow: 0 1px 2px rgba(20,28,45,.04); }
+  html.appset .group { padding: 4px 18px; margin-bottom: 14px; }
+  html.appset .tune { gap: 0; }
+  html.appset .group > h3, html.appset #gcalBox > h3 { margin: 14px 0 6px; font-size: 14px; }
+  html.appset .group > .row, html.appset .group > .check, html.appset .app-only > .check, html.appset .pos-row { min-height: 46px; margin: 0; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  html.appset .group > :is(.row, .check):first-child, html.appset .group > h3 + :is(.row, .check, .pos-row, .now) { border-top: 0; }
+  html.appset .row label, html.appset .pos-row label { color: var(--ink); }
+  html.appset .row, html.appset .pos-row { display: grid; grid-template-columns: minmax(7em, 1fr) minmax(0, 340px) 4em; gap: 14px; }
+  html.appset .pos-row { align-items: center; }
+  html.appset #quick .q-style { justify-self: stretch; text-align: left; }
+  html.appset select, html.appset .q-style { height: 32px; padding: 0 10px; border: 1px solid #d3d8e1; border-radius: 8px; background-color: #fff; font-size: 13.5px; }
+  html.appset select:hover, html.appset .sound-btn:hover { border-color: #9aa6ba; }
+  html.appset .row output { color: var(--muted); text-align: right; }
+  html.appset .check { flex-direction: row-reverse; justify-content: space-between; gap: 18px; line-height: 1.55; }
+  html.appset .check input { appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: #c6ccd7; cursor: pointer; transition: background .16s ease; }
+  html.appset .check input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .16s ease; }
+  html.appset .check input:checked { background: var(--acc); } html.appset .check input:checked::after { transform: translateX(16px); }
+  html.appset .check input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  html.appset .group .note, html.appset .group .readout { margin: 2px 0 12px; text-wrap: pretty; }
+  html.appset .lead { max-width: none; margin-bottom: 16px; font-size: 13.5px; text-wrap: pretty; }
+  html.appset .row:not(:has(output)) :is(select, .q-style), html.appset .pos-row select { grid-column: 2 / 4; }
+  html.appset .row:has(select) > span:empty, html.appset #quick .q-style + span { display: none; }
+  html.appset #posHead { margin-top: 14px !important; }
+  html.appset .sound-btn { border-radius: 8px; } html.appset .btns { margin: 8px 0 4px; }
+  html.appset .setnav button[aria-current="true"] { background: var(--acc); }
+  html.appset .go-btn { background: var(--acc) !important; border-color: var(--acc) !important; }
+  html.appset .presets, html.appset #presetsSpecial, html.appset #presetsRoll { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+  html.appset .preset { border-radius: 12px; padding: 10px 10px 12px; }
+  html.appset .preset .swatch { height: 34px; border-radius: 17px; }
+  html.appset .preset[aria-pressed="true"] { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+  html.appset .preset[aria-pressed="true"] b::after { content: "✓"; float: right; color: var(--acc); }
+  html.appset .now { margin: 0 0 6px; padding: 8px 0; border: 0; background: none; }
+  @media (max-width: 640px) {
+    html.appset .presets, html.appset #presetsSpecial, html.appset #presetsRoll { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    html.appset .setnav { flex-wrap: wrap; } html.appset .setfind { max-width: none; flex-basis: 100%; }
+    html.appset .row, html.appset .pos-row { grid-template-columns: 6em minmax(0, 1fr) 3.4em; }
+  }
   /* 設定視窗：現在的樣式用不到的選項直接收起來，不留一排灰的 */
   html.appset .row.off, html.appset .check.off, .row[data-for="side"].off { display: none; }
   [hidden] { display: none !important; }   /* .row、.check 的 display 會蓋過 hidden，藏起來的設定還看得到 */
@@ -1863,7 +1906,7 @@ Object.assign(EN, {
   "沒有（用 Spotify 播歌就會顯示）": "Nothing (shows up when Spotify plays a song)", "找到了": "found",
   "歌詞網站（LRCLIB）沒有這首": "the lyrics site (LRCLIB) doesn't have this song",
   "歌詞、位置與其他功能": "Lyrics, position and more",
-  "選一個樣式再用下面的選項微調，螢幕上的島大約一秒內跟著換。上面的預覽放的是示範歌詞；島上的歌跟著 Spotify 電腦版，不用登入。": "Pick a style and fine-tune it below; the island on your screen follows within a second. The preview above plays demo lyrics. The island shows whatever your computer is playing, no Spotify login needed.",
+  "點一個樣式，螢幕上的島大約一秒內跟著換。字體、顏色可以在旁邊的分頁再調。": "Pick a style and fine-tune it below; the island on your screen follows within a second. The preview above plays demo lyrics. The island shows whatever your computer is playing, no Spotify login needed.",
   "歌詞比唱的晚出現就往右拉（提早），比唱的早就往左拉（延後）。每首歌都會套用。": "If lyrics show up after the singing, slide right (earlier); if before, slide left (later). Applies to every song.",
   "系統匣的「毛玻璃」關著，現在是固定的深色底，底色濃度和模糊用不到。": "Frosted glass is off in the tray menu, so the island has a fixed dark background; tint and blur have no effect.",
   "還沒填網址，捷徑選單裡不會出現": "No link yet, so it won't show in the menu", "不能放電腦裡的檔案，請填網址": "Files on this computer can't be used. Enter a web address.",
@@ -2086,8 +2129,8 @@ if (APPSET) {
   document.documentElement.classList.add("appset");
   document.querySelector("main h1").textContent = "歌詞靈動島 設定";
   const lead = document.querySelector("main .lead");
-  lead.textContent = "選一個樣式再用下面的選項微調，螢幕上的島大約一秒內跟著換。上面的預覽放的是示範歌詞；島上的歌跟著 Spotify 電腦版，不用登入。";
-  lead.dataset.en = "Pick a style and fine-tune it below; the island on your screen follows within a second. The preview above plays demo lyrics. The island follows the Spotify desktop app, no login needed.";
+  lead.textContent = "點一個樣式，螢幕上的島大約一秒內跟著換。字體、顏色可以在旁邊的分頁再調。";
+  lead.dataset.en = "Pick a style and the island on your screen follows within a second. Fine-tune fonts and colors in the next tabs.";
   const now = document.createElement("div");
   now.className = "now"; now.id = "appNow"; now.setAttribute("role", "status"); now.dataset.dyn = "";
   const cap = document.createElement("p");
@@ -2144,6 +2187,7 @@ function showPage(p) {
   PAGES.forEach(e => e.classList.toggle("pg-off", e.dataset.pg !== p));
   $("setnav").querySelectorAll("[data-p]").forEach(b => b.setAttribute("aria-current", b.dataset.p === p));
   // 這幾頁用不到預覽，空間留給選項（螢幕上的島一秒內就會跟著變）
+  document.documentElement.classList.toggle("sub", p !== "home");
   document.documentElement.classList.toggle("nopv", ["home", "pos", "links", "cal"].includes(p));
   scrollTo({ top: 0, behavior: "instant" });
   if (p === "home") syncQuick();
