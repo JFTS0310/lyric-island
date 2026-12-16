@@ -1042,7 +1042,7 @@
   html.app:not(.app-sats) .sat, html.app:not(.app-sats) .panel { display: none !important; }
   /* 大提醒蓋在行程面板上面，「知道了」才按得到 */
   html.app .desk:has(.ntbig) { z-index: 31; pointer-events: none; }
-  html.app .island.ntbig { pointer-events: auto; }
+  html.app .island.ntbig, html.app .desk:has(.ntbig) .island:not(.open, .app-hide) ~ .sat { pointer-events: auto; }
   html.app .desk { position: fixed; inset: 0; height: auto; background: none; box-shadow: none; overflow: visible; }
   html.app .desk::after { display: none; }
   html.app .island.app-hide, html.app .island.app-hide ~ .sat { opacity: 0; pointer-events: none; }
@@ -4968,7 +4968,9 @@ function togglePanel(pid, sat) {
 }
 // 面板（和預覽小卡）放在小圓下面，空間不夠就往上開。行程的一週課表比較寬
 function placePanel(pn, sat) {
-  const r = sat.getBoundingClientRect(), vh = window.innerHeight;
+  const r0 = sat.getBoundingClientRect(), vh = window.innerHeight, r = { left: r0.left, width: r0.width, top: r0.top, bottom: r0.bottom };
+  // 大提醒還留著：從提醒的外側打開，提醒和面板都看得到、都按得到
+  if (APP && island.classList.contains("ntbig") && !island.classList.contains("open")) { const n = island.getBoundingClientRect(); r.top = Math.min(r.top, n.top); r.bottom = Math.max(r.bottom, n.bottom); }
   const W = Math.min(pn.id === "calPeek" ? 280 : pn.id === "pnCal" && calView === "week" ? 760 : 360, window.innerWidth - 16);
   pn.style.width = W + "px";
   const left = Math.max(8, Math.min(window.innerWidth - W - 8, r.left + r.width / 2 - W / 2));
