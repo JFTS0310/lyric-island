@@ -854,8 +854,7 @@
   .cal-tabs button { font: inherit; font-size: 12px; padding: 2px 10px; border: 0; border-radius: 999px; background: transparent; color: #a9adb8; cursor: pointer; }
   .cal-tabs button[aria-pressed="true"] { background: rgba(255,255,255,.18); color: #fff; }
   .cal-tabs + .pn-btn { margin-left: 0; }
-  /* 彈過頭變得比較窄的那幾格，標題列不可以被擠成兩行 */
-  .panel.morph { overflow: hidden; } .panel.morph > * { min-width: var(--inmin); } .panel.morph > #calWeek, .panel.morph > #calList { width: var(--inw); }
+  .panel.morph { overflow: hidden; } .panel.morph > #calWeek, .panel.morph > #calList { width: var(--inw); }
   #pnCal.week #calList, #pnCal:not(.week) #calWeek { display: none; }
   /* 面板本身不捲，裡面的課表、清單、捷徑自己捲：面板捲的話，毛玻璃底色蓋不到捲軸那一條，會露出桌面 */
   #pnCal, #pnLinks { display: flex; flex-direction: column; overflow: hidden; }
@@ -5070,17 +5069,15 @@ function togglePanel(pid, sat) {
   if (APP_SATS) queueMicrotask(appPanel);
   if (pid === "pnCal") askSync(true);
 }
-// 一週、清單換來換去：面板用跟島展開一樣的動畫變寬變窄。裡面的內容先照最後的寬度排好，不會邊變邊重排
+// 一週、清單換來換去：面板平滑地變寬變窄，時間跟島展開一樣長，但不彈（彈過頭會把標題列擠成兩行）。裡面的內容先照最後的寬度排好，不會邊變邊重排
 function morphPanel(pn, change) {
   const w0 = pn.offsetWidth, h0 = pn.offsetHeight, l0 = pn.offsetLeft;
   pn._mo?.cancel();
   change();
   const w1 = pn.offsetWidth, h1 = pn.offsetHeight, l1 = pn.offsetLeft, t1 = pn.offsetTop;
   if (!pn.classList.contains("on") || (w0 === w1 && h0 === h1) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  if (!springs) buildSprings();
-  const { d, e } = springs[w1 < w0 ? "close" : "open"].w, ms = parseFloat(d) * 1000, mh = Math.max(h0, h1) + "px", fromB = pn.style.top === "auto";
-  const inw = $("calQuick").offsetWidth;
-  pn.style.setProperty("--inw", inw + "px"); pn.style.setProperty("--inmin", inw - Math.max(0, w1 - w0) + "px"); pn.classList.add("morph");
+  const { d, e } = springEase((S.springDur || 560) / 1000, 0), ms = parseFloat(d) * 1000, mh = Math.max(h0, h1) + "px", fromB = pn.style.top === "auto";
+  pn.style.setProperty("--inw", $("calQuick").offsetWidth + "px"); pn.classList.add("morph");
   // 動畫中毛玻璃和收滑鼠的範圍固定用前後兩個大小合起來的，不用每格重算
   pn._mr = [Math.min(l0, l1), fromB ? t1 + h1 - Math.max(h0, h1) : t1, Math.max(l0 + w0, l1 + w1), fromB ? t1 + h1 : t1 + Math.max(h0, h1)];
   const a = pn._mo = pn.animate([{ width: w0 + "px", height: h0 + "px", left: l0 + "px", maxHeight: mh }, { width: w1 + "px", height: h1 + "px", left: l1 + "px", maxHeight: mh }], { duration: ms, easing: e });
