@@ -101,7 +101,14 @@ class Parse(unittest.TestCase):
     def test_deadline_end_is_sure_only_when_written(self):
         at = lambda a, b, desc="": ["DTSTART;TZID=Asia/Taipei:20261215T%s00" % a, "DTEND;TZID=Asia/Taipei:20261215T%s00" % b, "SUMMARY:報名截止"] + (["DESCRIPTION:" + desc] if desc else [])
         sure = lambda *a: gcal.parse(ics(at(*a)), MON, tz=TPE)[0].get("sure", 0)
-        self.assertEqual([sure("1700", "1800"), sure("1600", "1700", "提前提醒：7 天"), sure("2300", "2359"), sure("1600", "1700", "期限 17:00"), sure("0800", "0900", "期限 19:00")], [0, 1, 1, 1, 0])
+        self.assertEqual([sure("1700", "1800"), sure("1600", "1700", "提前提醒：7 天"), sure("2300", "2359"), sure("1600", "1700", "期限 17:00"), sure("0800", "0900", "期限 19:00"), sure("0900", "1700"), sure("1700", "1800", "承辦時間 13:00-18:00")], [0, 0, 1, 1, 0, 1, 0])
+
+    def test_deadline_crossing_midnight(self):
+        def days(a, b):
+            e = gcal.parse(ics(["DTSTART;TZID=Asia/Taipei:202612" + a, "DTEND;TZID=Asia/Taipei:202612" + b, "SUMMARY:報名截止"]), MON, tz=TPE)
+            return [(x["date"][8:], x["time"], x["end"], x.get("to", "")[8:], x.get("et", "")) for x in e]
+        self.assertEqual(days("15T235900", "16T005900"), [("15", "23:59", "24:00", "16", "00:59"), ("16", "00:00", "00:59", "", "")])
+        self.assertEqual(days("15T090000", "18T000000")[-1], ("17", "", "", "17", "24:00"))
 
     def test_last_day_of_a_period_has_its_end(self):
         e = gcal.parse(ics(["DTSTART;TZID=Asia/Taipei:20261215T090000", "DTEND;TZID=Asia/Taipei:20261217T170000", "SUMMARY:繳費期間"]), MON, tz=TPE)
@@ -214,9 +221,25 @@ class TwoCalendars(unittest.TestCase):
 
             def bad(u):
                 raise urllib.error.HTTPError(u, 404 if u == a else 500, "x", {}, None)
-            c.refresh(f"{a}\n{b}", bad)
+            c.refresh(f"{a}\n{b}", bad)   # 偶爾一次 404：行程先留著
+            self.assertEqual((len(c.get()["events"]), c.get()["state"]), (2, "offline"))
+            c.refresh(f"{a}\n{b}", bad), c.refresh(f"{a}\n{b}", bad)
             self.assertEqual([e["title"] for e in c.get()["events"]], ["乙"])
             self.assertEqual(c.get()["state"], "gone")
+
+    def test_old_data_says_how_old(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = gcal.Calendar(d)
+            c.refresh(URL, lambda u: ics([f"DTSTART;VALUE=DATE:{dt.date.today():%Y%m%d}", "SUMMARY:甲"]))
+            self.assertEqual((len(c.get()["at"]), c.get()["stale"]), (5, False))
+            c._good -= 3 * 86400
+            c._save()
+            c = gcal.Calendar(d)   # 重開程式也記得
+
+            def off(u):
+                raise OSError
+            c.refresh(URL, off)
+            self.assertEqual((len(c.get()["at"]), c.get()["stale"], len(c.get()["events"])), (11, True, 1))
 
 
 class AddAndClear(unittest.TestCase):
@@ -227,6 +250,18 @@ class AddAndClear(unittest.TestCase):
             self.assertFalse(c.remove("nobody@example.com"))
             self.assertTrue(c.remove("me@example.com"))
             self.assertEqual(gcal.read_urls(c._read_file()), ([two], 0))
+
+    def test_locked_file_is_not_overwritten(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = gcal.Calendar(d)
+            c.add(URL)
+
+            def locked():
+                raise PermissionError
+            real, c._read_file = c._read_file, locked
+            self.assertEqual(c.add(URL.replace("me%40", "you%40")), "bad")
+            c._read_file = real
+            self.assertEqual(gcal.read_urls(c._read_file()), ([URL], 0))
 
     def test_watch_clipboard_adds_when_copied(self):
         with tempfile.TemporaryDirectory() as d:

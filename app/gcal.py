@@ -146,26 +146,29 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
         m = AHEAD.search(str(ev.get("DESCRIPTION") or ""))
         if m:
             base["ah"] = min(int(m[1]), 60)
-        # sure：「16:00～17:00 截止」真正的期限是結束時間。Claude 加的（有提前提醒）、說明寫了那個時間、或 xx:59 才算；
-        # 自己在 Google 加的 17:00 截止會被拉成 17:00～18:00，不能當成 18:00
-        if timed and (m or end.minute == 59 or re.search(rf"(?<!\d)0?{end.hour}[:：]{end.minute:02d}(?!\d)", str(ev.get("DESCRIPTION") or ""))):
+        # sure：「16:00～17:00 截止」真正的期限是結束時間。說明寫了「期限 17:00」「17:00 前」、xx:59、或長度是自己拉的才算；
+        # 自己在 Google 加的 17:00 截止會被自動拉成 17:00～18:00，不能當成 18:00
+        clock = rf"(?<!\d)0?{end.hour}[:：]{end.minute:02d}(?!\d)" if timed else ""
+        if timed and (end.minute == 59 or end - start not in (dt.timedelta(minutes=30), dt.timedelta(hours=1))
+                      or re.search(rf"(?:期限|截止|due)[^\d\n]{{0,6}}{clock}|{clock}\s*(?:前|截止|止)", str(ev.get("DESCRIPTION") or ""), re.I)):
             base["sure"] = 1
         day = max(d0, since)
         # 跨日的有時間活動：第一天畫到 24:00，et／to 記真正在哪天幾點結束；最後一天清晨（6 點前）就結束的，
         # 當成 00:00 開始的一段（跨夜），其他中間的日子算整天
-        late_end = timed and d1 > d0 and end.time() <= dt.time(6, 0)
+        late_end = timed and (d1 - d0).days == 1 and dt.time(0) < end.time() <= dt.time(6, 0)
+        et = ("24:00" if end.time() == dt.time(0) else end.strftime("%H:%M")) if timed else ""
         while day <= min(d1, until):
             first = timed and day == d0
             e = {**base, "date": day.isoformat(), "time": start.strftime("%H:%M") if first else "",
                  "end": ("" if not first else "24:00" if d1 > d0 or end.date() > d0 else end.strftime("%H:%M"))}
             if first and d1 > d0:
-                e.update(et=end.strftime("%H:%M"), to=d1.isoformat())
+                e.update(et=et, to=d1.isoformat())
             elif late_end and day == d1:
                 e.update(time="00:00", end=end.strftime("%H:%M"))
             elif d1 > d0:
                 e["to"] = d1.isoformat()
                 if timed and day == d1:
-                    e["et"] = end.strftime("%H:%M")
+                    e["et"] = et
             out.append(e)
             day += dt.timedelta(days=1)
     return sorted(out, key=lambda e: (e["date"], e["time"] or "99:99", e["title"]))
@@ -214,11 +217,12 @@ class Calendar:
         self._wake = threading.Event()
         self._watch, self._watch_id, self._gone = "off", 0, set()
         self._parsed = {}      # 網址 → (內容指紋＋日期, 行程)，內容沒變就不重算
-        self._snap = {"v": 0, "state": "none", "events": [], "cals": 0, "at": "", "list": []}
-        self._texts = {}
+        self._snap = {"v": 0, "state": "", "events": [], "cals": 0, "at": "", "list": []}
+        self._texts, self._bad, self._good, self._saved = {}, {}, 0.0, 0.0   # _bad：連續幾次說網址不能用；_good：上次抓到的時間
         try:
             with open(self._cache_path, encoding="utf-8") as f:
                 self._texts = {str(k): str(v) for k, v in json.load(f).items()}
+            self._good = float(self._texts.pop("_at", 0))
         except (OSError, ValueError, AttributeError):
             pass
 
@@ -226,9 +230,9 @@ class Calendar:
         threading.Thread(target=self._run, name="gcal", daemon=True).start()
 
     def get(self, have=None):
-        """have：網頁手上的版本，沒變就回 None。"""
+        """have：網頁手上的版本，沒變（或還沒讀完第一次）就回 None。"""
         with self._lock:
-            return None if have == self._snap["v"] else dict(self._snap)
+            return None if self._snap["v"] in (have, 0) else dict(self._snap)
 
     def reload(self):
         self._wake.set()
@@ -238,13 +242,15 @@ class Calendar:
         new, _ = read_urls(str(text or "")[:5000])
         if not new:
             return "bad"
-        old = self._read_file() or TEMPLATE
+        try:
+            old = self._read_file() or TEMPLATE
+        except OSError:
+            return "bad"   # 檔案正被鎖著：不能當成空的，不然會蓋掉原本的網址
         have, _ = read_urls(old)
         new = [u for u in new if u not in have]
         if not new:
             return "same"
-        with open(self.path, "w", encoding="utf-8") as f:
-            f.write(old.rstrip("\n") + "\n" + "\n".join(new) + "\n")
+        self._write_file(old.rstrip("\n") + "\n" + "\n".join(new) + "\n")
         self.reload()
         return "ok"
 
@@ -260,8 +266,7 @@ class Calendar:
                 self._gone.add(urls[0])
         if len(keep) == len(old.splitlines()):
             return False
-        with open(self.path, "w", encoding="utf-8") as f:
-            f.write("\n".join(keep) + "\n")
+        self._write_file("\n".join(keep) + "\n")
         self.reload()
         return True
 
@@ -319,11 +324,16 @@ class Calendar:
                 pass
         self.reload()
 
+    def _write_file(self, text):
+        with open(self.path + ".tmp", "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(self.path + ".tmp", self.path)
+
     def _read_file(self):
         try:
             with open(self.path, encoding="utf-8-sig", errors="replace") as f:
                 return f.read()
-        except OSError:
+        except FileNotFoundError:
             return ""
 
     def _poked(self):
@@ -360,6 +370,7 @@ class Calendar:
             try:
                 new = fetch(url)
                 got += 1
+                self._bad.pop(k, None)
                 # DTSTAMP 每次抓都不一樣，不算有改
                 new = re.sub(r"(?m)^DTSTAMP.*\r?\n", "", new)
                 if new != self._texts.get(k):
@@ -368,6 +379,8 @@ class Calendar:
             except urllib.error.HTTPError as e:
                 log.warning("calendar %s: http %s", k, e.code)
                 gone = e.code in (401, 403, 404, 410)   # 只看這一個網址，不能用累積的 error，不然會誤刪別的日曆
+                self._bad[k] = self._bad.get(k, 0) + 1 if gone else 0
+                gone = gone and (k not in self._texts or self._bad[k] >= 3)   # 原本讀得到的，連續 3 次才算真的不能用
                 st = "gone" if gone else "offline"
                 if gone and self._texts.pop(k, None) is not None:
                     dirty = True   # 網址已經重設或不能看了，舊的行程也不要留著
@@ -388,15 +401,19 @@ class Calendar:
             info.append({"id": owner, "name": _calname(self._texts.get(k, ""), owner), "state": st, "n": len({e["k"] for e in mine})})
             if st != "ok" and error != "gone":
                 error = st if st == "gone" else error or st
-        if dirty:
+        if got == len(urls) > 0:
+            self._good = time.time()
+        if dirty or (got and time.time() - self._saved > 1800):
             self._save()
         state = error or ("bad" if bad else "ok" if urls else "none")
         events = _merge(per)[:1500]
         with self._lock:
             s = self._snap
-            at = time.strftime("%H:%M") if got else s["at"] if urls else ""
-            new = {"state": state, "events": events, "cals": len(urls), "at": at, "list": info}
-            if any(s[k] != v for k, v in new.items()):
+            good = time.localtime(self._good)
+            at = "" if not (urls and self._good) else time.strftime("%H:%M" if good[:3] == time.localtime()[:3] else "%m/%d %H:%M", good)
+            # stale：超過一天沒抓到，網頁會主動說一次
+            new = {"state": state, "events": events, "cals": len(urls), "at": at, "list": info, "stale": bool(urls and self._good and time.time() - self._good > 86400)}
+            if any(s.get(k) != v for k, v in new.items()):
                 self._snap = {"v": s["v"] + 1, **new}
         self._save_agenda(info, events, today)
         return not error
@@ -419,7 +436,8 @@ class Calendar:
         return self._parsed[k][1]
 
     def _save(self):
-        self._write(self._cache_path, self._texts)
+        self._saved = time.time()
+        self._write(self._cache_path, {**self._texts, "_at": str(self._good)})
 
     @staticmethod
     def _write(path, data):
