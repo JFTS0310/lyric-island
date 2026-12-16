@@ -35,6 +35,8 @@ class _MONITORINFO(ctypes.Structure):
 
 user32.MonitorFromPoint.argtypes = [wt.POINT, wt.DWORD]
 user32.MonitorFromPoint.restype = wt.HMONITOR
+user32.MonitorFromRect.argtypes = [ctypes.POINTER(wt.RECT), wt.DWORD]
+user32.MonitorFromRect.restype = wt.HMONITOR
 user32.GetMonitorInfoW.argtypes = [wt.HMONITOR, ctypes.c_void_p]
 
 
@@ -133,6 +135,28 @@ def open_event(name):
 
 def set_event(h):
     kernel32.SetEvent(h)
+
+
+def wants_motion():
+    """使用者自己的 Windows 設定有沒有開動畫。用遠端桌面連進來時系統會暫時關掉，網頁就以為使用者不想看，所以要看登錄檔裡他自己的設定。"""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\Desktop") as k:
+            return bool(winreg.QueryValueEx(k, "UserPreferencesMask")[0][4] & 2)
+    except (OSError, IndexError, TypeError):
+        return False
+
+
+def bring_back(hwnd):
+    """視窗的標題列不在任何一個螢幕上（拔掉螢幕、遠端桌面換解析度之後會這樣），就搬回主螢幕中間。"""
+    r, area = wt.RECT(), wt.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(r))
+    bar = wt.RECT(r.left + 60, r.top, r.right - 60, r.top + 30)
+    if user32.IsIconic(hwnd) or user32.MonitorFromRect(ctypes.byref(bar), 0):
+        return False
+    user32.SystemParametersInfoW(0x30, 0, ctypes.byref(area), 0)   # SPI_GETWORKAREA
+    w, h = min(r.right - r.left, area.right - area.left), min(r.bottom - r.top, area.bottom - area.top)
+    user32.SetWindowPos(hwnd, None, (area.left + area.right - w) // 2, (area.top + area.bottom - h) // 2, w, h, 0x4 | 0x10)
+    return True
 
 
 def wait_event(h):
