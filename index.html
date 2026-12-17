@@ -1763,6 +1763,7 @@
 
 <script>
 // 存在這個瀏覽器的 localStorage；可能被停用，所以每次都包 try/catch
+const syncRaw = {};   // 上次看到的內容，給 syncStores 比對
 const store = {
   get(k, d) { try { const v = localStorage.getItem("lyricIsland." + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("lyricIsland." + k, JSON.stringify(v)); } catch {} },
@@ -4594,7 +4595,7 @@ function evInfo(e) {
   const place = !e.note ? "" : /^https:\/\/\S+$/.test(e.note) ? link(e.note, T("打開連結")) : e.g ? link("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(e.note), esc(e.note)) : `<small>${esc(e.note)}</small>`;
   const t = e.time ? clockText(e) : to ? T("整天，到 {d}", { d: md(to) }) : T("整天");
   const due = hasDue(e) && dueAt(e) !== e.time ? `　<span class="wk-due">${T("期限 {t}", { t: dueAt(e) })}</span>` : "";
-  return `${dayLabel(e.date)} ${t}${due}　<b>${esc(e.title)}</b>${place ? "　" + place : ""}${e.g ? "　" + link(gcalDay(e), T("在 Google 日曆改")) : `<span class="wk-act"><button type="button" class="wk-link" data-edit="${esc(e.id)}">${T("改")}</button><button type="button" class="wk-link" data-del="${esc(e.id)}">${T("刪除")}</button>${gSnap && gSnap.cals && !e.done && e.date >= todayStr() ? link(gcalNew(e), T("加到 Google 日曆")) : ""}</span>`}`;
+  return `${isSpan(e) && e.d0 && e.d0 < e.date ? md(e.d0) + "～" : ""}${dayLabel(e.date)} ${t}${due}　<b>${esc(e.title)}</b>${place ? "　" + place : ""}${e.g ? "　" + link(gcalDay(e), T("在 Google 日曆改")) : `<span class="wk-act"><button type="button" class="wk-link" data-edit="${esc(e.id)}">${T("改")}</button><button type="button" class="wk-link" data-del="${esc(e.id)}">${T("刪除")}</button>${gSnap && gSnap.cals && !e.done && e.date >= todayStr() ? link(gcalNew(e), T("加到 Google 日曆")) : ""}</span>`}`;
 }
 // 一週課表：星期一到日；沒時間的放在那天日期正下方（跨好幾天的拉成一條），有時間的照時間畫色塊
 function renderWeek() {
@@ -4647,7 +4648,7 @@ function renderWeek() {
 }
 let wkJump = true, wkSel = null, wkMore = false;
 function showWkInfo(id) {
-  const ev = allEvents().find(x => x.id === id);
+  const ev = evOf(id);
   if (!ev) return;
   wkSel = { id, k: aheadKey(ev) };
   document.querySelectorAll("#calWeek [data-ev]").forEach(b => b.classList.toggle("sel", b.dataset.ev === id));
@@ -4667,7 +4668,7 @@ function renderNext() {
   island.classList.toggle("has-next", !!e);
   if (had !== !!e && !idle) fit();
 }
-function saveEvents() { store.set("events", events); renderCal(); }
+function saveEvents() { store.set("events", events); syncRaw.events = localStorage.getItem("lyricIsland.events") || ""; renderCal(); }
 // 自己剛打的、剛改的：現在這一次的提早提醒不用再跳，人就在看；之後幾天、當天的照常
 const justSet = ev => { if (ev && isDl(ev) && daysTo(ev.date) <= aheadDays(ev)) markSeen(marksOf([ev])); };
 // 加完、改完：課表換到那一週並選起來，清單捲到那一列
@@ -4696,7 +4697,7 @@ function dayLabel(ds) {
 function renderCal() {
   const td = todayStr();
   // 備註裡的網址換成「打開連結」
-  const noteOf = e => { const u = (String(e.note || "").match(/https:\/\/\S+/) || [])[0], x = String(e.note || "").replace(u || "\0", "").trim();
+  const noteOf = e => { const u = (String(e.note || "").match(/https:\/\/[^\s\u3000-\u303f\u4e00-\u9fff\uff00-\uffef<>"]+/) || [])[0], x = String(e.note || "").replace(u || "\0", "").trim();
     return (x ? `<small>${esc(x)}</small>` : "") + (u ? `<small><button type="button" class="wk-link" data-open="${esc(u)}">${T("打開連結")}</button></small>` : ""); };
   const row0 = e => e.g ? `<div class="ev g${e.done ? " done" : ""}">${e.tick ? `<i class="g" title="${T("Google 日曆")}"></i>` : `<input type="checkbox" class="g" data-id="${esc(e.id)}" title="${T("做完了就打勾，不再提醒")}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`}<span class="t">${e.tl || (hasDue(e) && !vague(e) ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time) || T("整天")}</span><span class="x"><button type="button" class="ed" data-open="${esc(gcalDay(e))}" title="${T("在 Google 日曆改")}">${T("改")}</button><b>${esc(e.title)}</b>${noteOf(e)}</span></div>`
     : `<div class="ev${e.done ? " done" : ""}"><input type="checkbox" data-id="${esc(e.id)}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`
@@ -4783,16 +4784,16 @@ function parseQuick(str, flip = false) {
   s = " " + s.replace(/(?<![週周期拜])[零〇一二兩三四五六七八九十]+(?=\s*(點|時(?!間|候|段)|天|號|日|月|分|個?(禮拜|星期|週|周|月)))/g, zhToNum) + " ";
   // 民國年、「2027年1月5日」「明年1/5」都換成 2027/1/5
   s = s.replace(/明年\s*(?=\d{1,2}\s*[月\/]\s*\d)/, new Date().getFullYear() + 1 + "年").replace(/(20\d{2})年\s*(\d{1,2})\/(\d{1,2})/, "$1/$2/$3").replace(/(?<!\d)(1\d{2}|20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*[日號]?/g, (_, y, a, b) => `${+y < 200 ? +y + 1911 : y}/${a}/${b}`)
-    .replace(/(?<![\d/.])(1\d{2})([/.])(\d{1,2})\2(\d{1,2})(?!\d)/, (_, y, __, a, b) => `${+y + 1911}/${a}/${b}`);
+    .replace(/(?<![\d/.])(20\d{2})([-.])(\d{1,2})\2(\d{1,2})(?!\d)/g, "$1/$3/$4").replace(/(?<![\d/.])(1\d{2})([/.])(\d{1,2})\2(\d{1,2})(?!\d)/g, (_, y, __, a, b) => `${+y + 1911}/${a}/${b}`);
   // 「12/22～12/29 報名」「12月22日上午9時起至12月29日下午5時止」：報名、繳交這種要記的是最後一天，提醒才不會只提醒到第一天
-  const DL = /報名|繳|上傳|收件|截止|期限|交件|投稿|申請|補件|登記/;
+  const DL = /報名|繳|上傳|收件|截止|期限|交件|投稿|申請|補件|登記|\b(?:application|apply|registration|register|submission|submit|deadline|due)\b/i;
   let from = "";
   if (DL.test(s)) {
     const D = "(?:20\\d{2}[/.-])?(\\d{1,2})(?:\\s*月\\s*|\\/)(\\d{1,2})\\s*[日號]?(?:\\s*[（(](?:週|周|星期)?[一二三四五六日][)）])?";
     const H = "(?:\\s*(?:凌晨|早上|上午|中午|下午|晚上)?\\s*\\d{1,2}(?::\\d{2}|\\s*[點時](?:\\s*(?:半|\\d{1,2}\\s*分))?))?", TO = "\\s*起?\\s*(?:至|到|~|-|–|—)\\s*";
-    const a = s.match(new RegExp("(?<![\\d/.])" + D + H + TO + "(?=(?:20\\d{2}[/.-])?\\d{1,2}\\s*(?:月\\s*\\d|\\/\\s*\\d))")), b = !a && s.match(new RegExp("(?<![\\d/.])" + D + TO + "(\\d{1,2})\\s*(?:[日號]|(?=\\s|[（(]|止))"));
+    const a = s.match(new RegExp("(?<![\\d/.])" + D + H + TO + "(?=(?:20\\d{2}[/.-])?\\d{1,2}\\s*(?:月\\s*\\d|\\/\\s*\\d))")), b = !a && s.match(new RegExp("(?<![\\d/.])" + D + "(?:\\s*起?\\s*(?:~|-|–|—)\\s*(\\d{1,2})\\s*(?:[日號]|(?=\\s|[（(]|止))|\\s*起?\\s*(?:至|到)\\s*(\\d{1,2})\\s*(?:[日號](?!\\s*(?:窗|教室|櫃|館|樓|會議|出口|月台))|(?=\\s*$|止|\\s*[（(](?:週|周|星期)?[一二三四五六日][)）])))"));
     if (a) { from = `${+a[1]}/${+a[2]}`; s = s.replace(a[0], " "); }
-    else if (b) { from = `${+b[1]}/${+b[2]}`; s = s.replace(b[0], ` ${b[1]}/${b[3]} `); }
+    else if (b && +(b[3] || b[4]) > +b[2]) { from = `${+b[1]}/${+b[2]}`; s = s.replace(b[0], ` ${b[1]}/${b[3] || b[4]} `); }
   }
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const add = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d; };
@@ -4842,7 +4843,7 @@ function parseQuick(str, flip = false) {
   if (m && date) {   // 日期後面的「（二）」「-12/29」「前」也一起拿掉
     const i = s.indexOf(m[0]);
     let rest = s.slice(i + m[0].length).replace(/^\s*[（(]?(?:週|星期)?[一二三四五六日][)）]/, " ");
-    const span = rest.match(/^\s*(?:起\s*)?(?:[~-]|到|至)\s*\d{1,2}(?:\/\d{1,2}|\s*月\s*\d{1,2}\s*[日號]?|\s*[日號]|(?=\s|$|[（(]))(?:\s*[（(](?:週|星期)?[一二三四五六日][)）])?/);
+    const span = rest.match(/^\s*(?:起\s*)?(?:(?:[~-]|到|至)\s*\d{1,2}(?:\/\d{1,2}|\s*月\s*\d{1,2}\s*[日號]?|\s*[日號](?!\s*(?:窗|教室|櫃|館|樓|會議|出口|月台)))|[~-]\s*\d{1,2}(?=\s|$|[（(])|(?:到|至)\s*\d{1,2}(?=\s*$))(?:\s*[（(](?:週|星期)?[一二三四五六日][)）])?/);
     if (span) { rest = rest.slice(span[0].length); odd = "一次只能加一天，先加第一天。"; }
     s = s.slice(0, i) + " " + rest.replace(/^\s*(?:以前|之前|前(?![測端往面天輩言]))/, " ");
   }
@@ -4891,9 +4892,12 @@ function parseQuick(str, flip = false) {
     if (h < 24 && mi < 60) { time = tm.late ? "23:59" : pad2(h) + ":" + pad2(mi); if (tm[5]) setEnd(tm[5], mi2, tm[4] || ""); cut(tm[0]); s = s.replace(/(^|\s)(?:以前|之前|前(?![測端往面天輩言]))/, " "); }
   }
   if (DL.test(s)) {   // 「報名時間：」「起」「止」「至」這些字留著沒有意義
-    s = " " + s.replace(/(報名|收件|申請|上傳|繳交|繳費|補件|登記)(?:時間|日期|期間)\s*[:：]?/g, "$1 ").replace(/(^|\s)(?:時間|日期|期間)\s*[:：]/g, " ").replace(/(^|[\s:：])(?:起至|起|前?止|至|到|於|自|即日)(?=\s|$)/g, " ").replace(/(報名|收件|申請|上傳|繳交|繳費|補件|登記|截止)(?:至|到|於|自)(?=\s|$)/g, "$1") + " ";
-    if (from && s.trim() && !/截止|期限|繳/.test(s)) s = s.trimEnd() + (/[a-z]$/i.test(s.trim()) ? " " : "") + "截止";
+    s = " " + s.replace(/(報名|收件|申請|上傳|繳交|繳費|補件|登記)(?:時間|日期|期間)\s*[:：]?/g, "$1 ").replace(/(^|\s)(?:時間|日期|期間)\s*[:：]/g, " ").replace(/(^|[\s:：])(?:(?:即日)?起至|即日起?|起|前?止|至|到|於|自)(?=\s|$)/g, " ").replace(/[（(]\s*(?:截止|止|前|到期)?\s*[）)]/g, " ").replace(/(報名|收件|申請|上傳|繳交|繳費|補件|登記|截止)(?:至|到|於|自)(?=\s|$)/g, "$1") + " ";
+    if (from && s.trim() && !/截止|期限|繳|deadline|due/i.test(s)) s = s.trimEnd() + (/[a-z]$/i.test(s.trim()) ? " deadline" : "截止");
   }
+  // 「晚上7點半 聚餐 到 10點」：結束時間寫在最後面
+  const tail = time && !end && s.match(/\s(?:到|至)\s*(凌晨|早上|上午|中午|下午|晚上)?\s*(\d{1,2})(?::(\d{2})|\s*點(?:\s*(半|\d{1,2}\s*分?))?)\s*$/);
+  if (tail) { setEnd(tail[2], tail[4] === "半" ? 30 : parseInt(tail[3] || tail[4] || 0, 10), tail[1] || ""); if (end) s = s.replace(tail[0], " "); }
   if (end && pm === "（早上）" && !flip) pm = "";   // 9點到5點、9:00-17:00 看得出來，不用標
   const title = s.replace(/\s+/g, " ").trim().replace(/^[，,、:：\-~]+|[，,、:：\-~]+$/g, "").trim().replace(/^(at|on)\s+|\s+(at|on)$/i, "").trim();
   if (!odd && !date && /\d{1,2}[\/.\-]\d{1,2}|[週周][一二三四五六日]/.test(title)) odd = "日期好像沒讀到，會加在今天。";
@@ -4903,7 +4907,7 @@ function parseQuick(str, flip = false) {
   if (!odd && endOdd) odd = "結束比開始早，只記開始時間。";
   if (!odd && title && !time && part) odd = "沒寫幾點，會當整天。";
   if (!odd && time && ymd(date || t0) === ymd(t0) && !(end && end < time) && (end || time) < hm(new Date())) odd = "這個時間已經過了。";
-  return { date: ymd(date || t0), time, ...endOf(time, end), title: title.slice(0, 60), ...(odd ? { odd } : {}), ...(pm ? { pm } : {}), ...(from ? { from } : {}) };
+  return { date: ymd(date || t0), time, ...endOf(time, end), title: title.slice(0, 60), ...(odd ? { odd } : {}), ...(pm ? { pm, tw: tm[2] + ":" + (tm[3] || "") } : {}), ...(from ? { from } : {}) };
 }
 const quickLine = q => !q ? "" : q.bad ? T(q.bad) : (q.odd ? T(q.odd) + "　" : "") + `→ ${dayLabel(q.date)}　${clockText(q)}${q.pm ? T(q.pm) : ""}　${q.title || T("（還要寫要做什麼）")}${q.from ? T("（{d} 開始）", { d: q.from }) : ""}`;
 // 改自己打的行程：原本的字放回輸入框，改完按「改好」。名稱裡有像日期、時間的字（frag）時，沒動到的那一半照原本的，不重新猜
@@ -4912,28 +4916,29 @@ const inputBtns = () => { $("calGo").hidden = !!editing; $("calOk").hidden = !ed
 function startEdit(id) {
   const ev = events.find(x => x.id === id);
   if (!ev) return;
-  apFlip = false;
-  const draft = editing ? editing.draft : $("calInput").value, [y, m, dd] = ev.date.split("-").map(Number), short = `${m}/${dd}`;
+  const flip = editing ? editing.flip : apFlip, draft = editing ? editing.draft : $("calInput").value, [y, m, dd] = ev.date.split("-").map(Number), short = `${m}/${dd}`;
   const pre = (parseQuick(short + " x").date === ev.date ? short : `${y}/${short}`) + (ev.time ? " " + ev.time + (ev.end ? "-" + ev.end : "") : "") + " ", q = parseQuick(pre + ev.title);
-  editing = { id, pre, title: ev.title, draft, frag: ["date", "time", "end", "title"].some(k => (q[k] || "") !== (ev[k] || "")) };
-  $("calInput").value = pre + ev.title; inputBtns();
+  editing = { id, pre, title: ev.title, draft, flip, frag: ["date", "time", "end", "title"].some(k => (q[k] || "") !== (ev[k] || "")) };
+  apFlip = ""; $("calInput").value = pre + ev.title; inputBtns();
   $("calInput").focus({ preventScroll: true });
   if (ev.time) { const a = pre.indexOf(" ") + 1; $("calInput").setSelectionRange(a, pre.length - 1); }   // 最常改的是時間，先選起來，直接打就換掉
   calSay(T("正在改「{t}」", { t: ev.title }), T("取消"), stopEdit);
 }
-function stopEdit() { if (!editing) return; $("calInput").value = editing.draft; editing = null; inputBtns(); calSay(""); $("calInput").focus({ preventScroll: true }); }
+function stopEdit() { if (!editing) return; $("calInput").value = editing.draft; apFlip = editing.flip || ""; editing = null; inputBtns(); previewQuick(); $("calInput").focus({ preventScroll: true }); }
 function readQuick() {
+  const read = x => { const q = parseQuick(x); return q && q.pm && q.tw === apFlip ? parseQuick(x, true) : q; };
   const v = $("calInput").value, ev = editing && editing.frag && events.find(x => x.id === editing.id);
   if (ev && v.startsWith(editing.pre)) return { date: ev.date, time: ev.time, ...endOf(ev.time, ev.end), title: v.slice(editing.pre.length).trim().slice(0, 60) };
-  if (ev && v.endsWith(" " + editing.title)) { const q = parseQuick(v.slice(0, -editing.title.length) + " x"); return q.bad ? q : { ...q, title: editing.title }; }
-  if (!v.trim()) apFlip = false;
-  return parseQuick(v, apFlip);
+  if (ev && v.endsWith(" " + editing.title)) { const q = read(v.slice(0, -editing.title.length) + " x"); return q.bad ? q : { ...q, title: editing.title }; }
+  return read(v);
 }
 // 打字時那一行預覽。沒寫上午下午的放一顆按鈕，猜錯了按一下就換
-let apFlip = false;
+let apFlip = "";   // 換過的是哪個時間字樣（「3:」），那幾個字改了就不算
 function previewQuick() {
-  const q = readQuick(), h = q && q.pm ? (+q.time.slice(0, 2) + 12) % 24 : 0;
-  const acts = q && q.pm ? [T(h < 12 ? "改成早上" : h < 18 ? "改成下午" : "改成晚上"), () => { apFlip = !apFlip; previewQuick(); }] : [];
+  const q = readQuick();
+  if (!q || q.tw !== apFlip) apFlip = "";
+  const h = q && q.pm ? (+q.time.slice(0, 2) + 12) % 24 : 0;
+  const acts = q && q.pm ? [T(h < 12 ? "改成早上" : h < 18 ? "改成下午" : "改成晚上"), () => { apFlip = apFlip === q.tw ? "" : q.tw; previewQuick(); }] : [];
   calSay(quickLine(q), ...acts, ...(editing ? [T("取消"), stopEdit] : []));
   $("calParse").classList.toggle("warn", !!(q && q.odd));
 }
@@ -4961,9 +4966,10 @@ $("calQuick").addEventListener("submit", e => {
   e.preventDefault();
   const q = readQuick();
   if (!q || q.bad || !q.title) { $("calParse").textContent = q ? quickLine(q) : ""; return; }
-  apFlip = false;
   if (editing && saveEdit(q)) return;
-  const same = events.find(x => x.date === q.date && x.time === q.time && x.title === q.title && !x.done);
+  apFlip = "";
+  const same = events.find(x => x.date === q.date && x.time === q.time && x.title === q.title && !x.done && (!q.end || !x.end || x.end === q.end));
+  if (same && q.end && !same.end) { editing = { id: same.id }; saveEdit(q); return; }   // 同一件，這次多寫了結束時間：補上去
   if (same) { $("calInput").value = ""; const x = T("這件已經在裡面了"); calSay(x); revealEv(same); setTimeout(() => { if ($("calParse").textContent === x) calSay(""); }, 5000); return; }
   const ev = { id: uid(), date: q.date, time: q.time, ...endOf(q.time, q.end), title: q.title, note: "", done: false };
   events.push(ev); justSet(ev);
@@ -5116,7 +5122,7 @@ island.addEventListener("click", e => {
     island.querySelectorAll('[data-nt="eve"]').forEach(x => { x.textContent = name; x.hidden = late((eve - Date.now()) / 6e4); });
     island.querySelectorAll('[data-nt="60"]').forEach(x => { x.hidden = late(60); });
     island.classList.add("ntlater"); fit(); seatPanel();
-    clearTimeout(laterTimer); laterTimer = setTimeout(() => { island.classList.remove("ntlater"); if (noticeOn) fit(); }, 10000);   // 沒選就換回來
+    clearTimeout(laterTimer); laterTimer = setTimeout(() => { island.classList.remove("ntlater"); if (noticeOn) { fit(); seatPanel(); } }, 10000);   // 沒選就換回來
     return;
   }
   if (k === "done" && noticeEv) { undoNotice(noticeEv); return; }
@@ -5426,8 +5432,13 @@ function showPeek() {
 function hidePeek() { clearTimeout(peekT); if (!$("calPeek").classList.contains("on")) return; $("calPeek").classList.remove("on"); if (APP) appRegion(); }
 function openWeek() {
   hidePeek(); if (island.classList.contains("open") && !pinned) setOpen(false);
-  setCalView("week"); wkOff = 0; wkJump = true; wkSel = null; renderCal();
-  if (!$("pnCal").classList.contains("on")) togglePanel("pnCal", $("satCal"));
+  wkOff = 0; wkJump = true; wkSel = null;
+  if ($("pnCal").classList.contains("on")) {   // 本來就開著（可能是比較窄的清單）：跟按分頁一樣，變寬時重新定位
+    if (calView !== "week") document.querySelector('.cal-tabs [data-view="week"]').click();
+    return;
+  }
+  setCalView("week"); renderCal();
+  togglePanel("pnCal", $("satCal"));
   renderWeek();   // 面板定位好（高度定了）再排一次課表的高度
 }
 $("satCal").addEventListener("pointerenter", () => { clearTimeout(peekT); peekT = setTimeout(showPeek, 300); });
@@ -5685,7 +5696,6 @@ if (GCAL) {
   renderGcal(); setTimeout(syncGcal); setInterval(syncGcal, 3000);   // appCall 在後面才宣告，等整段跑完再叫
 }
 
-const syncRaw = {};
 function syncStores(first) {
   for (const k in SYNC) {
     const raw = localStorage.getItem("lyricIsland." + k) || "";

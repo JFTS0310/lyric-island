@@ -38,7 +38,7 @@ SITE = "https://jfts0310.github.io/lyric-island/"
 DATA = os.environ.get("LYRIC_DATA") or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
 os.makedirs(DATA, exist_ok=True)
 CFG_PATH = os.path.join(DATA, "config.json")
-APP_VERSION = 10   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
+APP_VERSION = 11   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
 FROZEN = getattr(sys, "frozen", False)
 RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -524,9 +524,11 @@ def main():
     threading.Thread(target=wait_again, daemon=True).start()
 
     def stay_on_top():
+        n = 0   # 連續幾次：有些系統畫面蓋不過去，試 5 次就先停 30 秒。全螢幕的遊戲、影片、簡報不去搶
         while True:
-            time.sleep(1)
-            if winutil.keep_on_top(island.hwnd):
+            time.sleep(30 if n >= 5 else 1)
+            n = n + 1 if not winutil.presenting() and winutil.keep_on_top(island.hwnd) else 0
+            if n == 1:
                 log.info("back on top")
     threading.Thread(target=stay_on_top, name="top", daemon=True).start()
 
