@@ -6994,7 +6994,12 @@ if (altStyle && typeof altStyle === "object") {
   if (Object.keys(def).some(k => k !== "wordShine" && k in altStyle && altStyle[k] !== def[k])) savedStyle = altStyle;
 }
 try { localStorage.removeItem("lyricIsland.styleAlt"); } catch {}
-if (!savedStyle) ["stageFix", "sideFontFix", "typeSpeed15", "wordShineOn"].forEach(k => store.set(k, true));   // 下面那些是修舊存檔的，新的人不用（不然展開方式下次打開會被改掉）
+if (!savedStyle) {
+  ["stageFix", "sideFontFix", "typeSpeed15", "wordShineOn"].forEach(k => store.set(k, true));   // 下面那些是修舊存檔的，新的人不用（不然展開方式下次打開會被改掉）
+  // 使用者自己的：歌詞提早 0.2 秒、字體存到電腦（只有程式會存，網頁不會）
+  if (store.get("lyricOffset", null) == null) { store.set("lyricOffset", .2); lyrOffset = .2; renderOffset(); }
+  if (store.get("localFonts", null) == null) store.set("localFonts", true);
+}
 usePreset(PRESETS.some(p => p.id === hp) ? hp : savedStyle || (!APP_HOST && innerWidth < 700) ? "classic" : FIRST_STYLE);   // 手機的網頁兩側放不下大字
 // 上次調好的樣式存在這個瀏覽器裡，重新整理後接著用（網址有指定樣式時除外）
 if (!PRESETS.some(p => p.id === hp) && !qs.get("mat") && savedStyle && typeof savedStyle === "object" && !Array.isArray(savedStyle)) {
