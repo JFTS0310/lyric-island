@@ -46,7 +46,7 @@ logging.basicConfig(filename=os.path.join(DATA, "log.txt"), level=logging.INFO, 
                     format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
 
-cfg = {"hideIdle": True, "glass": True}
+cfg = {"hideIdle": False, "glass": True}
 try:
     with open(CFG_PATH, encoding="utf-8") as f:
         cfg.update(json.load(f))

@@ -404,17 +404,19 @@
   /* 橫排：左邊那句貼左上、右邊那句貼右下（上一句在左上、下一句在右下，輪流），每行往右錯開一階 */
   .sb-l .scol.hz, .sb-r .scol.hz { writing-mode: horizontal-tb; max-height: none; line-height: 1.34; }
   .sb-r .scol.hz { top: auto; bottom: 0; }
-  .scol.hz .sc:not(.sp) { padding-inline: .06em; }
+  .scol.hz > .sline > .sc:not(.sp), .scol.hz .sw { padding-inline: .06em; }
+  .sw { display: inline-block; white-space: nowrap; margin-block-end: .1em; }
+  .scol.hz .sw { margin-block-end: 0; }
   .sb-r .scol.hz .sline { margin-inline-start: auto; }
   .sc { display: inline-block; transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--r, 0deg)) scale(var(--k, 1)); margin-block-end: var(--gp, 0); }
   .sc.sp { display: inline-block; white-space: pre; inline-size: .45em; }
   .scol.in .sc { animation: scIn .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
   @keyframes scIn { from { opacity: 0; filter: blur(4px); translate: 0 -.35em; } }
-  /* 跳字歸位：輪到它時整句的字一起從亂數的位置冒出來（由淡變深、由小變大），再落回原位，唱的時候微微晃；唱完一起往下掉。
+  /* 跳字歸位：輪到它時整句的字一起在亂數的位置出現，一出現就是大的，再縮小落回原位，唱的時候微微晃；唱完像下雨一樣，各自隨機先後往下掉。
      --hx、--hy、--hr、--hk 是每個字跳到哪、轉多少、多大（sideHopSet 給），--sgn：--hx 正的在兩邊都是往螢幕中間 */
   .sb-l { --sgn: 1; } .sb-r { --sgn: -1; }
-  /* 移動和「由小變大、由淡變深」分成兩個同時跑的動畫：一冒出來就邊長大邊往原位走，中間不停（使用者 12-12） */
-  .scol.hop .sc:not(.sp) { animation: sdHop var(--hd, 1s) cubic-bezier(.2, 1.12, .4, 1) both, sdPop var(--hd, 1s) linear both, sdBoil .5s steps(1) infinite;
+  /* 移動和縮小分成兩個同時跑的動畫：一出現就是大的（只有很快的淡入，看不到放大），邊走邊縮回原本大小（使用者 12-17） */
+  .scol.hop .sc:not(.sp) { animation: sdHop var(--hd, 1s) cubic-bezier(.4, .35, .2, 1) both, sdPop var(--hd, 1s) linear both, sdBoil .5s steps(1) infinite;
     animation-delay: var(--hl, 0s), var(--hl, 0s), calc(var(--hl, 0s) + var(--hd, 1s)); }
   /* 跳的距離用 translate、rotate（套在最外層），不會跟著 sdPop 的 scale 縮放，不然字小的時候走得近、長大才走遠，看起來像先往外再折回來 */
   @keyframes sdHop {
@@ -422,8 +424,8 @@
     to { translate: 0 0; rotate: 0deg; }
   }
   @keyframes sdPop {
-    0% { opacity: 0; scale: .2; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
-    35% { opacity: .85; scale: var(--hk, 1.2); animation-timing-function: ease-in-out; }
+    0% { opacity: 0; scale: var(--hk, 1.8); }
+    14% { opacity: 1; scale: var(--hk, 1.8); animation-timing-function: cubic-bezier(.25, .55, .3, 1); }
     100% { opacity: 1; scale: 1; }
   }
   @keyframes sdBoil {
@@ -431,11 +433,10 @@
     33% { transform: translate(calc(var(--dx, 0em) + .02em), calc(var(--dy, 0em) + .015em)) rotate(calc(var(--r, 0deg) + var(--w, 0deg))) scale(var(--k, 1)); }
     66% { transform: translate(calc(var(--dx, 0em) - .02em), calc(var(--dy, 0em) - .015em)) rotate(calc(var(--r, 0deg) - var(--w, 0deg))) scale(var(--k, 1)); }
   }
-  .scol.drop .sc:not(.sp) { animation: sdDrop .5s ease-in both; }
+  .scol.drop .sc:not(.sp) { animation: sdDrop var(--rd, .6s) cubic-bezier(.45, 0, .85, .6) var(--rl, 0s) both; }
   /* 上一句還留著，稍微淡一點，看得出現在唱的是哪一句 */
   .scol.prev { opacity: .72; }
-  .scol.prev.out { opacity: 1; }
-  @keyframes sdDrop { to { transform: translate(var(--dx, 0), 1.8em) rotate(var(--hr, 0deg)) scale(var(--k, 1)); opacity: 0; } }
+  @keyframes sdDrop { 35% { opacity: .9; } to { transform: translate(var(--dx, 0), calc(var(--dy, 0em) + var(--ry, 2em))) rotate(var(--r, 0deg)) scale(var(--k, 1)); opacity: 0; } }
   .scol.out { animation: scOut .55s ease-in both; }
   .scol.out.drop { animation: none; }
   .sb-l .scol.out { --outX: -14px; } .sb-r .scol.out { --outX: 14px; }
@@ -1945,6 +1946,7 @@ const EN = {
   "Spotify 拒絕了這個帳號：確認帳號有加進 app 的 User Management，而且 app 擁有者有 Premium。": "Spotify refused this account. Make sure it's added under the app's User Management and that the app owner has Premium.",
 };
 Object.assign(EN, {
+  "螢幕兩側・文楷": "Screen sides, WenKai", "第一次打開就是這款：歌詞在螢幕兩側，霞鶩文楷、液態玻璃底；英文用麥克筆、日文用粗筆字體。": "The look you start with: lyrics at the sides of the screen in LXGW WenKai on liquid glass. English uses a marker font, Japanese a bold brush.",
   "經典膠囊": "Classic pill", "跟著字長伸縮，換句時往上滑。": "Stretches with each line; new lines slide up.",
   "兩行歌詞": "Two lines", "霞鶩文楷，同色系配色，下一句先預告。": "LXGW WenKai in a matching hue, with the next line previewed.",
   "KTV 字幕": "KTV subtitles", "特粗空心字，換句時由左往右一個字一個字填成實心白字。": "Heavy hollow type; each new line fills in white letter by letter from left to right.",
@@ -2083,6 +2085,7 @@ const ALBUMS = [
 const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass", bg: "#000000", alpha: 22, blur: 18, radius: 30,
   jump: 30, tilt: 40, typeSpeed: 15, showNext: false, cover: false, eq: false, stroke: false, glow: false, wordShine: true, expandMode: "stack",
   feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideSize: 100, sideFx: "hop", sideEdge: 2.5, sideTop: 16, hzEdge: 2.5, hzTop: 16, sideZh: "v", sideJa: "v", sideEn: "h", fontEn: "", fontJa: "", springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
+const FIRST_STYLE = "sideWen";   // 沒存過樣式的人看到的；已經在用的人照自己存的
 const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
 const PRESETS = [
   { id: "bgLyricify", group: "bt", name: "Lyricify 舞台", desc: "封面顏色的柔霧底，展開時左邊大封面、右邊多行歌詞。",
@@ -2126,6 +2129,10 @@ const PRESETS = [
     s: { font: "Noto Sans TC", weight: 900, size: 16, anim: "collage", radius: 10 } },
   { id: "side", special: true, name: "螢幕兩側", desc: "歌詞在螢幕左右兩邊輪流出現，中文日文直排、英文橫排（可以改）；島上只放歌名和控制。",
     s: { font: "Noto Sans TC", weight: 700, size: 15, anim: "side", cover: true, eq: true, sideAvoid: "fade", sideSize: 100, sideFx: "hop" } },
+  // 使用者自己用的設定（12-17 決定當預設）：第一次打開就是這張，見 FIRST_STYLE
+  { id: "sideWen", special: true, name: "螢幕兩側・文楷", desc: "第一次打開就是這款：歌詞在螢幕兩側，霞鶩文楷、液態玻璃底；英文用麥克筆、日文用粗筆字體。",
+    s: { material: "liquid", font: "LXGW WenKai Mono TC", weight: 400, size: 15, anim: "side", cover: true, eq: true, showNext: true, peek: true, expandMode: "stage",
+      jump: 29, springBounce: 36, springDur: 440, sideSize: 200, sideEdge: 16.5, sideTop: 19, hzEdge: 1.5, hzTop: 3, fontEn: "Permanent Marker", fontJa: "Potta One" } },
   { id: "brush", special: true, name: "毛筆書寫", desc: "霞鶩文楷，換句時一個字一個字從左上往右下寫出來，同色系配色。",
     s: { font: "LXGW WenKai TC", weight: 700, size: 18, anim: "brush", colorMode: "analog", radius: 16 } },
 
@@ -3273,7 +3280,7 @@ function sideClear() {
   });
   if (moved && !sideTurning && !island.dataset.lyr && cur >= 0 && !idle) { showSide(cur, false); lastSide = cur; }
 }
-// 一句排成一欄：中日文一個字一格、英文一個字（word）一格；每格沿著很緩的波浪左右偏一點，再加一點亂數的偏移、角度、大小、間距
+// 一句排成一欄：中日文一個字一格；英文一個字母一格（使用者 12-17），同一個單字包在 .sw 裡，換行時不切開；每格沿著很緩的波浪左右偏一點，再加一點亂數的偏移、角度、大小、間距
 function sideCol(text, idx) {
   const d = document.createElement("div"), r = rng(idx * 613 + 7), sp = a => (r() - .5) * 2 * a, ph = r() * 6;
   // 跳字歸位用另一組亂數，字平常的位置才不會因為選了跳字而改變。歪多少照「歪斜程度」；跳去哪裡在 sideHopSet
@@ -3284,9 +3291,16 @@ function sideCol(text, idx) {
   for (const c of [...text]) {
     // 橫排時標點跟著前後的英文字走，逗號才不會自己飄走
     const latin = /[\p{L}\p{N}'’-]/u.test(c) && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(c) || (hz && /[!-~‘’“”…–—]/.test(c));
-    if (latin && wd) { wd.textContent += c; continue; }
     const e = document.createElement("span");
     e.className = c === " " ? "sc sp" : "sc"; e.textContent = c;
+    if (latin) {
+      if (!wd) { wd = document.createElement("span"); wd.className = "sw"; d.appendChild(wd); n++; }
+      // 字母比中文字小，歪斜、上下偏移、大小差別都減半，單字才讀得出來
+      const q = a => ((hop ? r2 : r)() - .5) * 2 * a, off = (q(.09) * Math.max(.4, K)).toFixed(3) + "em", j = wd.childElementCount;
+      e.style.cssText = `--i:${(n - 1 + Math.min(.9, j * .12)).toFixed(2)};${hz ? "--dy" : "--dx"}:${off};--r:${q(5.5 * K).toFixed(1)}deg;--k:${(1 + q(.07)).toFixed(3)}` + (hop ? `;--w:${q(1.4 * K).toFixed(1)}deg` : "");
+      wd.appendChild(e);
+      continue;
+    }
     if (c !== " ") {
       const k = n++;
       // 波浪：每 11 個字左右擺一次，振幅 .24em；再加 ±.07em 的亂數偏移、±6° 的角度、88%～114% 的大小、0～.28em 的間距
@@ -3299,15 +3313,14 @@ function sideCol(text, idx) {
       }
       if (hop) e.style.setProperty("--w", ((r2() - .5) * 4 * K).toFixed(1) + "deg");
     }
-    wd = latin ? e : null;
+    wd = null;
     d.appendChild(e);
   }
-  // 橫排：偏移改成上下；一個英文字比一個中文字長很多，歪的角度、大小差別照長度縮小，才不會疊到隔壁
-  if (hz) d.querySelectorAll(".sc:not(.sp)").forEach(e => {
-    const st = e.style, g = k => parseFloat(st.getPropertyValue(k)) || 0, a = 1 / Math.max(1, [...e.textContent].length / 3);
+  // 橫排：中文字的偏移改成上下
+  if (hz) d.querySelectorAll(":scope > .sc:not(.sp)").forEach(e => {
+    const st = e.style, g = k => parseFloat(st.getPropertyValue(k)) || 0;
     st.setProperty("--dy", (g("--dx") * .5).toFixed(3) + "em"); st.setProperty("--dx", "0em");
-    st.setProperty("--r", (g("--r") * a).toFixed(1) + "deg"); st.setProperty("--k", (1 + (g("--k") - 1) * a * .8).toFixed(3)); st.setProperty("--gp", "0em");
-    if (g("--w")) st.setProperty("--w", (g("--w") * a).toFixed(1) + "deg");
+    st.setProperty("--k", (1 + (g("--k") - 1) * .8).toFixed(3)); st.setProperty("--gp", "0em");
   });
   return d;
 }
@@ -3322,7 +3335,7 @@ function sideHopSet(c) {
     st.setProperty("--hx", (x < -out ? -out * R() : x).toFixed(2) + "em");
     st.setProperty("--hy", ((R() - .5) * 12 * J).toFixed(2) + "em");
     st.setProperty("--hr", ((R() - .5) * 220 * J).toFixed(0) + "deg");
-    st.setProperty("--hk", (1 + R() * .8).toFixed(2));
+    st.setProperty("--hk", (1.5 + R() * .5).toFixed(2));
     st.setProperty("--hd", (.8 + R() * .4).toFixed(2) + "s");
     st.setProperty("--hl", (R() * .14).toFixed(2) + "s");
   });
@@ -3413,11 +3426,20 @@ function sideTone(lums) {
     if (L > .5) b.classList.add("ink-dark"); else if (L < .4) b.classList.remove("ink-dark");
   });
 }
-function sideLeave(c) {
-  const drop = S.sideFx !== "fade";
-  if (drop) c.parentElement._big = Math.max(c.parentElement._big || 0, performance.now() + 700);
+// room：離同一邊的下一句還有幾秒，雨要在那之前下完
+function sideLeave(c, room = SIDE_GAP) {
+  const drop = S.sideFx !== "fade", R = Math.random, all = drop ? Math.max(.5, Math.min(SIDE_GAP + .1, room + .1)) : .57;
+  if (drop) {
+    c.parentElement._big = Math.max(c.parentElement._big || 0, performance.now() + all * 1000 + 80);
+    if (c.classList.contains("prev")) c.style.opacity = .72;   // 已經變淡的照原本的淡掉，不要先亮回來
+    // 每個字什麼時候掉、掉多快、掉多遠都不一樣
+    c.querySelectorAll(".sc:not(.sp)").forEach(e => {
+      const t = all * (.42 + R() * .2), st = e.style;
+      st.setProperty("--rd", t.toFixed(2) + "s"); st.setProperty("--rl", (R() * (all - t)).toFixed(2) + "s"); st.setProperty("--ry", (1.6 + R() * 2.4).toFixed(2) + "em");
+    });
+  }
   c.classList.remove("cur", "prev", "in", "hop"); c.classList.add("out"); c.classList.toggle("drop", drop);
-  setTimeout(() => c.remove(), 650);
+  setTimeout(() => c.remove(), all * 1000 + 80);
 }
 function sidePut(box, k, animate) {
   const c = sideCol(LRC[k][1], k);
@@ -3427,9 +3449,9 @@ function sidePut(box, k, animate) {
 }
 // 第 i 句放在 i 的單雙數那一邊，唱到才跳出來。畫面上最多兩句：上一句留在另一邊，等同一邊的下一句（i+2）快出來前一點點
 // 才掉下去，馬上接上新的（使用者 12-11；不預告還沒唱到的）
-const SIDE_GAP = .4;   // 提早多久讓位（秒），差不多是字掉下去的時間
+const SIDE_GAP = 1.1;   // 提早多久讓位（秒），差不多是整句像雨一樣掉完的時間；要等另一邊那句開始唱了才掉
 function sideExpire(tl) {
-  document.querySelectorAll(".scol:not(.out)").forEach(c => { const nx = LRC[+c.dataset.k + 2]; if (nx && tl >= nx[0] - SIDE_GAP) sideLeave(c); });
+  document.querySelectorAll(".scol:not(.out)").forEach(c => { const k = +c.dataset.k, nx = LRC[k + 2]; if (nx && tl >= Math.max(nx[0] - SIDE_GAP, Math.min(LRC[k + 1][0] + .2, nx[0] - .4))) sideLeave(c, nx[0] - tl); });
 }
 // 整首要用的字先載入好；載入完字的寬度會變，重排一次
 let sdFontKey = "";
@@ -3447,7 +3469,7 @@ function showSide(i, animate) {
   // 一開始、跳很多句、換歌：兩邊清空重放
   if (!animate) { $("sideL").replaceChildren(); $("sideR").replaceChildren(); }
   let prev = null;
-  document.querySelectorAll(".scol:not(.out)").forEach(c => { if (+c.dataset.k === i - 1 && c.dataset.t === (LRC[i - 1] || [])[1]) prev = c; else sideLeave(c); });
+  document.querySelectorAll(".scol:not(.out)").forEach(c => { if (+c.dataset.k === i - 1 && c.dataset.t === (LRC[i - 1] || [])[1]) prev = c; else sideLeave(c, +c.dataset.k === i - 2 ? .4 : SIDE_GAP); });
   if (!prev && !animate && i > 0) prev = sidePut(sideOf(i - 1), i - 1, false);   // 跳著播、改設定時把上一句也補上
   if (prev) { prev.classList.remove("cur"); prev.classList.add("prev"); }
   const c = sidePut(cs, i, animate);
@@ -6241,8 +6263,10 @@ $("toTrad").addEventListener("change", () => {
 async function fetchWord(info) {
   try {
     const Z = /[\u4e00-\u9fff]/.test(info.name + info.first) ? await loadZhConv() : null;
-    const w = await appCall("word_lyrics", { title: info.name, artist: info.first, dur: info.dur,
+    let w = await appCall("word_lyrics", { title: info.name, artist: info.first, dur: info.dur,
       stitle: Z ? toSimp(info.name, Z) : "", sartist: Z ? toSimp(info.first, Z) : "" });
+    const kn = !w && spTrack === info && kanaTitles(info.name)[0];
+    if (kn) w = await appCall("word_lyrics", { title: kn, artist: info.first, dur: info.dur, stitle: "", sartist: "" });
     const lrc = w && w.lrc ? parseLRC(w.lrc) : null;
     if (lrc && lrc.length > 3) return { lrc, kind: lrc.some(l => l[2]) ? "word" : "line", src: w.source };
   } catch {}
@@ -6291,6 +6315,34 @@ function dropPairs(lrc) {
   const sure = own.filter(l => /[\u3040-\u30ff\uac00-\ud7af]/.test(l[1])).length >= own.length * .2 || likeRomaji([...dup].map(l => l[1]).join(" "));
   return sure && dup.size >= 5 && dup.size >= lrc.length * .25 ? lrc.filter(l => !dup.has(l)) : lrc;
 }
+// 歌名是日文羅馬字（Arigato…）時換回假名的寫法；不像羅馬字回空的。結尾的長音常被省略（arigato＝ありがとう）
+function kanaTitles(s) {
+  const name = cleanTitle(s);
+  let x = name.toLowerCase().replace(/[^a-zāīūēō]/g, ""), out = "";
+  if (x.length < 4 || /[^\x00-\x7fāīūēōĀĪŪĒŌ…’・～]/.test(name)) return [];
+  x = x.replace(/ā/g, "aa").replace(/ī/g, "ii").replace(/ū/g, "uu").replace(/ē/g, "ei").replace(/ō/g, "ou").replace(/m(?=[bp])/g, "n").replace(/tch/g, "cch");
+  const R = { "": "あいうえお", k: "かきくけこ", g: "がぎぐげご", s: "さしすせそ", z: "ざじずぜぞ", t: "たちつてと", d: "だぢづでど", n: "なにぬねの", h: "はひふへほ", b: "ばびぶべぼ", p: "ぱぴぷぺぽ", m: "まみむめも", r: "らりるれろ" };
+  const Y = { ky: "き", gy: "ぎ", sh: "し", sy: "し", j: "じ", jy: "じ", zy: "じ", ch: "ち", ty: "ち", ny: "に", hy: "ひ", by: "び", py: "ぴ", my: "み", ry: "り" };
+  while (x) {
+    const m = x.match(/^([kgszjtnhbpmr]y|[sc]h|ts|[kgsztdnhbpmrjfyw])?([aiueo])/);
+    if (m) {
+      const c = m[1] || "", v = "aiueo".indexOf(m[2]);
+      if (((c === "ts" || c === "f") && v !== 2) || (c === "y" && (v === 1 || v === 3)) || (c === "w" && v !== 0 && v !== 4) || (Y[c] && v === 3)) return [];
+      out += c === "ts" ? "つ" : c === "f" ? "ふ" : c === "y" ? "や ゆ よ"[v] : c === "w" ? (v ? "を" : "わ") : Y[c] ? Y[c] + (v === 1 ? "" : "ゃ ゅ ょ"[v]) : R[c][v];
+      x = x.slice(m[0].length);
+    } else if (/^([kstpcgzdbj])\1/.test(x)) { out += "っ"; x = x.slice(1); }
+    else if (x[0] === "n") { out += "ん"; x = x.slice(1); }
+    else return [];
+  }
+  const l = /[おこごそぞとどのほぼぽもよろょ]$/.test(out) ? [out + "う", out] : [out];
+  return [...l, [...l[0]].map(c => String.fromCharCode(c.charCodeAt(0) + 0x60)).join("")];
+}
+// 只用歌名找到的：歌手名字同一種文字卻完全不一樣，就是別人的歌。一邊中文一邊英文可能是譯名（薛之謙＝Joker Xue），照用
+function otherArtist(x, info) {
+  const w = s => String(s || "").toLowerCase().match(/[\p{L}\p{N}]+/gu) || [], latin = s => !/[^\x00-\u024f\u2000-\u206f]/.test(s);
+  const a = w(info.artist || info.first), b = w(x.artistName), A = a.join(""), B = b.join("");
+  return !!A && !!B && latin(A) === latin(B) && !A.includes(B) && !B.includes(A) && !a.some(k => k.length > 1 && b.includes(k));
+}
 // LRCLIB 的逐行歌詞
 async function fetchLine(info) {
   lrcFail = false;
@@ -6310,9 +6362,14 @@ async function fetchLine(info) {
   const Z = !j && /[\u4e00-\u9fff]/.test(info.name + info.first) ? await loadZhConv() : null;
   const simp = Z ? { name: toSimp(info.name, Z), artist: toSimp(info.first, Z), album: toSimp(info.album, Z) } : null;
   if (!j && simp && (simp.name !== info.name || simp.artist !== info.first)) j = await tryVariant(simp);
+  // 「Arigato...」在 LRCLIB 是「ありがとう…」：換回假名，歌手一樣、長度對得上才算
+  if (!j) for (const k of kanaTitles(info.name)) {
+    j = bestOf((await lrclib("search", { q: `${k} ${info.first}` }) || []).filter(x => normT(x.artistName).includes(normT(info.first)) && normT(x.trackName).startsWith(k)), info.dur);
+    if (j) break;
+  }
   // 最後只用歌名找：歌名要完全一樣、長度差 4 秒內，才不會抓到別首同名的歌（LRCLIB 常用歌手英文名，例如 薛之謙＝Joker Xue）
-  if (!j) j = bestOf((await lrclib("search", { q: cleanTitle(info.name) }) || []).filter(x => normT(x.trackName) === normT(info.name)), info.dur, 4);
-  if (!j && simp && simp.name !== info.name) j = bestOf((await lrclib("search", { q: cleanTitle(simp.name) }) || []).filter(x => normT(x.trackName) === normT(simp.name)), info.dur, 4);
+  if (!j) j = bestOf((await lrclib("search", { q: cleanTitle(info.name) }) || []).filter(x => normT(x.trackName) === normT(info.name) && !otherArtist(x, info)), info.dur, 4);
+  if (!j && simp && simp.name !== info.name) j = bestOf((await lrclib("search", { q: cleanTitle(simp.name) }) || []).filter(x => normT(x.trackName) === normT(simp.name) && !otherArtist(x, { artist: simp.artist })), info.dur, 4);
   if (j && !j.instrumental) j = await nativeLine(j, info) || j;
   let res = null;
   if (j && j.instrumental) res = { lrc: [[0, T("♪ 純音樂")]], kind: "inst" };
@@ -6937,7 +6994,8 @@ if (altStyle && typeof altStyle === "object") {
   if (Object.keys(def).some(k => k !== "wordShine" && k in altStyle && altStyle[k] !== def[k])) savedStyle = altStyle;
 }
 try { localStorage.removeItem("lyricIsland.styleAlt"); } catch {}
-usePreset(PRESETS.some(p => p.id === hp) ? hp : "classic");
+if (!savedStyle) ["stageFix", "sideFontFix", "typeSpeed15", "wordShineOn"].forEach(k => store.set(k, true));   // 下面那些是修舊存檔的，新的人不用（不然展開方式下次打開會被改掉）
+usePreset(PRESETS.some(p => p.id === hp) ? hp : savedStyle || (!APP_HOST && innerWidth < 700) ? "classic" : FIRST_STYLE);   // 手機的網頁兩側放不下大字
 // 上次調好的樣式存在這個瀏覽器裡，重新整理後接著用（網址有指定樣式時除外）
 if (!PRESETS.some(p => p.id === hp) && !qs.get("mat") && savedStyle && typeof savedStyle === "object" && !Array.isArray(savedStyle)) {
   for (const k in S) delete S[k];
