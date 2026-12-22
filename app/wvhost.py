@@ -102,7 +102,7 @@ class Host:
         CoreWebView2Environment.SetLoaderDllFolderPath(native if os.path.isdir(native) else lib)
         args = BROWSER_ARGS + (" --force-prefers-no-reduced-motion" if winutil.wants_motion() else "")
         self.env = self.wait(CoreWebView2Environment.CreateAsync(
-            None, data_dir, CoreWebView2EnvironmentOptions(args, "zh-TW", None, False)))
+            None, data_dir, CoreWebView2EnvironmentOptions(args, "zh-TW" if winutil.is_zh() else "en-US", None, False)))
 
     def wait(self, task):
         """在主執行緒等 .NET 的非同步工作做完，等的時候照樣處理視窗訊息。"""

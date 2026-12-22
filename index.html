@@ -37,6 +37,7 @@
   /* ---------- 模擬桌面 ---------- */
   /* 預覽區固定在頁面頂端，往下捲到設定時還看得到島 */
   html { scroll-padding-top: calc(clamp(260px, 42vh, 340px) + 12px); }
+  html:not(.app, .appset) .desk:has(.island.idle.open) { height: min(500px, 80vh); }
   .desk { position: sticky; top: 0; z-index: 5; height: clamp(260px, 42vh, 340px); overflow: hidden; background: #222; box-shadow: 0 6px 18px rgba(0,0,0,.22); }
   #wall { position: absolute; inset: 0; display: block; }
   .desk::after {
@@ -1810,6 +1811,7 @@
 <script>
 // 存在這個瀏覽器的 localStorage；可能被停用，所以每次都包 try/catch
 const syncRaw = {};   // 上次看到的內容，給 syncStores 比對
+let booting = true;   // 載入途中先套預設樣式再換回存檔，這段不要存，不然開設定時島上那句會重畫一次
 const store = {
   get(k, d) { try { const v = localStorage.getItem("lyricIsland." + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("lyricIsland." + k, JSON.stringify(v)); } catch {} },
@@ -2792,7 +2794,7 @@ function apply() {
     r.querySelectorAll("input,select").forEach(i => i.disabled = !ok);
   });
   $("json").textContent = JSON.stringify(S, null, 2);
-  store.set("style", S);
+  if (!booting) store.set("style", S);
   fit();
   autoColor();
   if (typeof syncMatBar === "function") syncMatBar();
@@ -3496,6 +3498,7 @@ function toneSpots() {
 let askSideTone = () => sideTone();
 function sideTone(lums, spots = toneSpots()) {
   const each = S.sideInk !== "line";
+  if (spots.some(s => each ? !s.el : !s.box)) return;   // 等亮度回來時剛好換了「黑字或白字」
   if (each) ["sideL", "sideR"].forEach(id => $(id).classList.remove("ink-dark")); else document.querySelectorAll(".sc.inkd").forEach(e => e.classList.remove("inkd"));
   const Ls = spots.map(({ r }, k) => {
     let L = lums && lums[k];
@@ -5463,7 +5466,7 @@ function renderLinkEditor() {
     + `<button type="button" data-rm="${i}" aria-label="${T("刪除第 {n} 個捷徑", { n: i + 1 })}">×</button></div>`).join("");
   $("lkEdit").querySelectorAll(".lk-row").forEach(r => linkMsg(r, true));
 }
-const saveLinks = () => { store.set("links", links); renderLinks(); };
+const saveLinks = () => { store.set("links", links); syncRaw.links = localStorage.getItem("lyricIsland.links") || ""; renderLinks(); };   // 先記住是自己改的，不然清單會重畫、「復原」不見
 $("lkEdit").addEventListener("input", e => {
   const row = e.target.closest(".lk-row");
   if (row && e.target.dataset.k) {
@@ -5913,8 +5916,8 @@ function applyPos() {
   let ax = POS.h === "l" ? POS.x : POS.h === "r" ? W - POS.x : POS.x * W;
   // 置中的島展開後最寬 640，錨點離邊緣至少要留半個島的寬度；畫面太窄時就乾脆放正中間
   if (POS.h === "c") ax = Math.min(Math.max(ax, Math.min(W / 2, half + 8)), Math.max(W / 2, W - half - 8));
-  else ax = Math.min(Math.max(ax, 8), W - 8);
-  const ay = Math.min(Math.max(POS.v === "t" ? POS.y : H - POS.y, 8), H - 8);
+  else { const w = Math.min(320, W / 2); ax = POS.h === "l" ? Math.min(Math.max(ax, 8), W - w) : Math.max(Math.min(ax, W - 8), w); }   // 換到小很多的螢幕時整座島還看得到
+  const ay = POS.v === "t" ? Math.min(Math.max(POS.y, 8), H - 54) : Math.max(Math.min(H - POS.y, H - 8), 54);
   const f = { l: 0, c: -.5, r: -1 }[POS.h], g = POS.v === "t" ? 0 : -1, ds = desk.style;
   ds.setProperty("--ax", ax + "px"); ds.setProperty("--ay", ay + "px");
   ds.setProperty("--tx", f * 100 + "%"); ds.setProperty("--ty", g * 100 + "%");
@@ -7265,6 +7268,7 @@ if (!PRESETS.some(p => p.id === hp) && !qs.get("mat") && savedStyle && typeof sa
   if (!store.get("myStyle", null) && matchPreset() === "mine") store.set("myStyle", S);
   markPreset();
 }
+booting = false; store.set("style", S);
 renderMine();
 if (qs.get("alb") !== null && ALBUMS[+qs.get("alb")]) { const keep = { ...S }; setTrack(+qs.get("alb")); Object.assign(S, keep); apply(); }
 if (qs.get("mat")) { S.material = qs.get("mat"); apply(); }

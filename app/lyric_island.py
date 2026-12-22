@@ -491,14 +491,20 @@ def main():
         island.map_folder(HOST, RES)
     island.load(island_url())
 
-    settings = {"win": None}
+    settings = {"win": None, "opening": False}
 
     def show_settings(section=""):
         # 在主執行緒跑
         w = settings["win"]
         if w is None:
-            w = settings["win"] = wvhost.Window(host, "歌詞靈動島 設定", (840, 640), api=api, trusted=origin,
-                                                on_external=open_external, on_closed=lambda: settings.update(win=None))
+            if settings["opening"]:
+                return   # 等 WebView2 準備時會先處理到下一次呼叫，不擋會開出兩個視窗
+            settings["opening"] = True
+            try:
+                w = settings["win"] = wvhost.Window(host, "歌詞靈動島 設定", (840, 640), api=api, trusted=origin,
+                                                    on_external=open_external, on_closed=lambda: settings.update(win=None))
+            finally:
+                settings["opening"] = False
             w.map_folder(FONT_HOST, FONT_DIR)
             # 第一次載入完再捲到指定的區塊
             first = [goto(section)]
