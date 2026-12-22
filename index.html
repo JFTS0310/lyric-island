@@ -252,7 +252,7 @@
   }
   /* 展開：小島內容先縮小模糊消失，展開內容跟著彈簧從 .8 倍放大，各區塊再依序浮出來 */
   .island .compact { display: flex; align-items: center; gap: 10px; padding: 0 14px;
-    transition: opacity .3s ease .14s, transform var(--dW, .5s) var(--eW, ease) .06s; }
+    transition: opacity var(--d3) ease .08s, transform var(--dW, .5s) var(--eW, ease) .06s; }
   .island .expanded {
     inset: auto; left: var(--oxp, 50%); top: var(--oyp, 0%); width: var(--openW, 100%); height: var(--openH, 100%);
     translate: var(--tx, -50%) var(--ty, 0%); transform-origin: var(--oxp, 50%) var(--oyp, 0%);
@@ -428,10 +428,10 @@
   .island.lrf:not(.lyrow, .xjoin) .x-tools #lrFind { display: inline-flex; align-items: center; align-self: center; width: auto; height: var(--btn-m); padding: 0 var(--btn-x); margin-right: 4px; border-radius: var(--r-pill); font: 500 13px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); white-space: nowrap; }
   .island.lrf:not(.lyrow, .xjoin) .x-tools #lrFind:hover { background: color-mix(in srgb, var(--hi) 24%, transparent); }
   html.app .island.lrf:not(.lyrow, .xjoin) .x-next { right: calc(120px + var(--lf, 84px)); }
-  html.app .x-tools { display: flex; gap: 2px; position: absolute; z-index: 3; right: 12px; bottom: 12px; opacity: 0; pointer-events: none; transition: opacity var(--d1) ease; }
-  html.app .island.open .x-tools { opacity: 1; pointer-events: auto; transition: opacity .3s ease .16s; }
+  html.app .x-tools { display: flex; gap: 2px; position: absolute; z-index: 3; --xb: 12px; right: calc((100% - var(--openW, 100%)) * (1 + var(--txn, -.5)) + 12px); bottom: calc((100% - var(--openH, 100%)) * (1 + var(--tyn, 0)) + var(--xb)); opacity: 0; pointer-events: none; transition: opacity var(--d1) ease; }
+  html.app .island.open .x-tools { opacity: 1; pointer-events: auto; transition: opacity var(--d3) ease .16s, bottom var(--dH, .5s) var(--eH, ease); }
   .x-tools button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--fg); cursor: pointer; display: grid; place-items: center; }
-  html.app .island.idle .x-tools { bottom: 17px; }   /* 沒播歌時跟左邊那顆「打開 Spotify」對齊中線 */
+  html.app .island.idle .x-tools { --xb: 17px; }   /* 沒播歌時跟左邊那顆「打開 Spotify」對齊中線 */
   .x-tools button:hover { color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); }
   .x-tools button:focus-visible { outline: 2px solid var(--hi); }
   .x-tools svg { width: var(--ic-l); height: var(--ic-l); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -617,6 +617,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     .island, .line, .ch, .layer, .expanded > * { animation: none !important; transition: none !important; }
+    .sat, .panel, .peek, .x-notice, .x-tools, .rl, .next-line, .pin-mark, .sidebox, .wn { transition: none !important; }
+    .notel > *, .nt-dot, .pin-mark, .nt-act .lt,.fold > .tune, .cal-sync svg { animation: none !important; }
     .line.leave { display: none; }
     .scol, .scol .sc { animation: none !important; } .scol.out { display: none; }
   }
@@ -833,7 +835,7 @@
   html.web { overflow-anchor: none; }   /* 示範縮小時瀏覽器會自己補捲動距離，把頁面拉回最上面 */
   html.web:not(.scr) .desk.desk { position: relative; height: var(--dkF) !important; margin-bottom: 0 !important; }
   html.web:not(.scr) .desk-hint { display: none; } html.web:not(.scr) .desk:not(.isl-bottom) .wallbar { bottom: 56px; }
-  html.web .wn { position: absolute; z-index: 1; left: 50%; top: calc(var(--dkF) * .19); translate: -50%; width: min(620px, 52%); border-radius: 12px; overflow: hidden; background: #fbfcfe; box-shadow: 0 16px 44px rgba(0,0,0,.34); transition: opacity .2s ease, visibility .2s; }
+  html.web .wn { opacity: var(--wo, 1); position: absolute; z-index: 1; left: 50%; top: calc(var(--dkF) * .19); translate: -50%; width: min(620px, 52%); border-radius: 12px; overflow: hidden; background: #fbfcfe; box-shadow: 0 16px 44px rgba(0,0,0,.34); transition: opacity .2s ease, visibility .2s; }
   html.web.scr .wn, html.web .desk:has(.island.open, .island:hover) .wn, html.web .desk.dragging .wn { opacity: 0; visibility: hidden; }   /* 島展開會疊到這裡，白字疊白底看不到 */
   html.web.scr .wn { transition: none; }
   .wn .bar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 6px 0 16px; background: #e9ecf2; font-size: 12px; color: #5d6270; }
@@ -842,7 +844,7 @@
   html.web .wn .dl { margin: 20px 0 0; } html.web .wn .dl a { padding: 11px 22px; font-size: 15px; } html.web .wn .dl > span { flex-basis: 100%; order: 3; }
   html:not(.web) .wn .bar { padding: 0; background: none; } html:not(.web) .wn .bar > span { visibility: hidden; }
   .fold { border-top: 1px solid var(--line); } .fold > summary { padding: 16px 2px; font-size: 15px; font-weight: 700; cursor: pointer; } .fold > summary:hover { color: var(--acc); }
-  .fold > summary small { margin-left: 10px; font-size: 13px; font-weight: 400; color: var(--muted); } .fold > .tune { padding-bottom: 24px; } .fold + .export { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
+  .fold > summary small { margin-left: 10px; font-size: 13px; font-weight: 400; color: var(--muted); } .fold > .tune { padding-bottom: 24px; } .fold[open] > .tune { animation: foldIn var(--d3) var(--e-out); } @keyframes foldIn { from { opacity: 0; } } .fold + .export { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
   @media (min-width: 861px) { html.web main .presets { grid-template-columns: repeat(4, 1fr) !important; } }
   @media (max-width: 860px) {
     .presets, #presetsSide, #presetsBeat { grid-template-columns: repeat(2, 1fr); }
@@ -852,7 +854,7 @@
   /* ---------- 沒播歌、提醒：和播歌時的內容互相蓋掉 ---------- */
   .island.idle .layer.music, .island:not(.idle) .layer.idlel,
   .island:not(.notice) .layer.notel, .island.open .layer.notel,
-  .island.notice:not(.open) .layer.compact:not(.notel) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+  .island.notice:not(.open) .layer.compact:not(.notel) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; transition: opacity var(--d1) ease, transform var(--d1) ease, visibility 0s linear var(--d1); }   /* 舊的淡出，不要同一格不見 */
   .island .idlel.compact, .island .notel { font-family: "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif; font-weight: var(--w-name); font-size: var(--t-l); line-height: var(--lh-name); white-space: nowrap; }
   .idlel.compact.ev .ic-ico { display: none; }
   .idlel.compact.ev::before { content: ""; flex: none; width: 4px; height: 16px; margin-left: 4px; border-radius: 2px; background: var(--kc, #8fa3c4); }
@@ -861,7 +863,7 @@
   .ic-time { flex: none; color: var(--fg); font-variant-numeric: tabular-nums; font-size: 13px; }
   .notel { justify-content: center; }
   /* 歡迎：蓋過沒播歌的內容；兩行字，第二行用次要色 */
-  .island:not(.welcome) .layer.wel, .island.welcome .layer:not(.wel) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+  .island:not(.welcome) .layer.wel, .island.welcome .layer:not(.wel) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; transition: opacity var(--d1) ease, transform var(--d1) ease, visibility 0s linear var(--d1); }
   .wel { gap: 10px; padding: 0 20px 0 16px; font-family: "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif; }
   .wl-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; white-space: nowrap; }
   .wl-text b { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--hi); overflow: hidden; text-overflow: ellipsis; }
@@ -902,7 +904,13 @@
   .nt-act button:not([data-nt="ok"]) { background: transparent; color: #1d1200; box-shadow: inset 0 0 0 1.5px rgba(29,18,0,.55); }
   .nt-act button:not([data-nt="ok"]):hover { background: rgba(29,18,0,.1); }
   .island:not(.ntundo) .nt-act [data-nt="undo"], .island.ntundo .nt-act button:not([data-nt="undo"]), .nt-act button[hidden], .island:not(.ntlater) .nt-act .lt, .island.ntlater .nt-act button:not(.lt) { display: none; }
+  .island.ntlater .nt-act .lt { animation: ltIn var(--d2) ease .1s backwards; } @keyframes ltIn { from { opacity: 0; } }
+  .island.ntbig.ntlater:not(.ntmul) .notel .nt-text { overflow: visible; }
   .island.ntbig .notel { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; grid-template-rows: 22px auto; align-content: center; align-items: center; gap: 2px 16px; padding: 0 16px 0 24px; border-radius: inherit; background: #ffb340; cursor: pointer; }
+  .island.ntbig:not(.open) .notel { transition: opacity var(--d1) ease; }   /* 橘色馬上鋪滿，字和按鈕等島變大一點才出現，不會擠在一起 */
+  .island.ntbig:not(.open) .notel > :not(.nt-dot) { animation: ntIn var(--d2) ease .1s backwards; } @keyframes ntIn { from { opacity: 0; } }
+  .island.notice.ntbig:not(.open) .layer.compact:not(.notel) { transition: none; }
+  .nt-out { position: absolute; z-index: 6; inset: 0; border-radius: inherit; background: #ffb340; pointer-events: none; }   /* 收掉時留下來淡出的橘色 */
   .island.ntbig .nt-dot { grid-row: 1 / 3; width: 12px; height: 12px; background: #c2260f; box-shadow: 0 0 0 6px rgba(194,38,15,.28); }
   .island.ntbig:not(.ntmul) .nt-text { white-space: pre; text-overflow: clip; overflow: clip; overflow-clip-margin: 16px; }   /* 量過放得下一行：島彈一下的途中不要折行、不要變「…」；16＝到按鈕的間距 */
   .island.ntbig.ntmul .notel .nt-dot { grid-row: 1; }   /* 好幾行：紅點跟第一行（時間）對齊 */
@@ -917,10 +925,10 @@
   .island.open.ntbig .x-notice { background: #ffb340; color: #1d1200; font-size: 16px; }
   .island.open.ntbig .x-notice b { color: #8a1c08; }
   .x-notice { position: absolute; z-index: 5; left: 8px; right: 8px; top: 8px; height: 60px; padding: 0 20px; border-radius: min(22px, calc(var(--radius) - 6px)); display: flex; align-items: center; gap: 12px;
-    font: 600 14px/1 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; color: #fff; background: rgba(24,25,30,.96); box-shadow: var(--sh-pn), inset 0 0 0 1px rgba(255,255,255,.1);
+    font: 600 14px/1 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; color: #fff; background: rgb(24,25,30); box-shadow: var(--sh-pn), inset 0 0 0 1px rgba(255,255,255,.1);
     opacity: 0; visibility: hidden; transform: translateY(-10px); pointer-events: none; transition: opacity var(--d2) ease, transform var(--d3) var(--e-out), visibility 0s linear var(--d3); }
   .island.open.notice .x-notice { opacity: 1; visibility: visible; transform: none; transition: opacity var(--d2) ease, transform var(--d3) var(--e-out); }
-  .island.ntbig:not(.open) .x-notice { transition: none; }   /* 橘色和排法只有展開時有：收合時不淡出，不然會閃一下黑的 */
+  .island.ntbig:not(.open) .x-notice { transition: none; opacity: 1; transform: none; }   /* 橘色和排法只有展開時有：收合時不淡出，不然會閃一下黑的 */
   .island.open.ntbig .x-notice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; height: auto; min-height: 60px; padding: 10px 14px 10px 18px; }
   .island.open.ntbig .x-notice .nt-dot { grid-row: 1; } .island.open.ntbig.ntrow .x-notice .nt-dot { grid-row: 1 / 3; } .x-notice .nt-act { grid-column: 1 / 3; grid-row: 3; justify-content: flex-end; margin-top: 6px; pointer-events: auto; } .x-notice .nt-act button { padding: 0 var(--btn-lx); }
   .island.open.ntbig .x-notice b { font-size: 13px; line-height: 1.4; }
@@ -1097,7 +1105,7 @@
     display: grid; place-items: center; color: var(--satHi, #fff); background: var(--satTint, rgba(0,0,0,.3));
     backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1px rgba(255,255,255,.35), 0 6px 18px rgba(0,0,0,.2);
-    transition: left var(--dW, .5s) var(--eW, ease), top var(--dH, .5s) var(--eH, ease), opacity var(--d2) ease, transform var(--d2) var(--e-pop);
+    transition: left var(--dW, .5s) var(--eW, ease), top var(--dH, .5s) var(--eH, ease), opacity var(--so, var(--d2) ease .14s), transform var(--d2) var(--e-pop);   /* 等島縮回來才出現 */
   }
   .desk.dragging .island { cursor: grabbing; }
   .desk.dragging .sat { transition: opacity var(--d2) ease, transform var(--d2) ease; }
@@ -1115,7 +1123,7 @@
     background: #ff5a4e; color: #fff; font: var(--w-main) var(--t-xs)/17px "Inter", sans-serif; font-style: normal; text-align: center; }
   .sat em:empty { display: none; }
   .sat[hidden] { display: none; }
-  .island.open ~ .sat { opacity: 0; transform: scale(.5); pointer-events: none; }
+  .island.open ~ .sat { --so: var(--d1) ease; opacity: 0; transform: scale(.5); pointer-events: none; }
   .desk.mat-solid .sat { backdrop-filter: none; -webkit-backdrop-filter: none; }
   .desk.mat-darkglass .sat { background: rgba(0,0,0,.88); }
 
@@ -1267,7 +1275,7 @@
   html.app .island.ntbig, html.app .desk:has(.ntbig) .island:not(.open, .app-hide) ~ .sat { pointer-events: auto; }
   html.app .desk { position: fixed; inset: 0; height: auto; background: none; box-shadow: none; overflow: visible; }
   html.app .desk::after { display: none; }
-  html.app .island.app-hide, html.app .island.app-hide ~ .sat { opacity: 0; pointer-events: none; }
+  html.app .island.app-hide, html.app .island.app-hide ~ .sat { --so: var(--d3) ease; opacity: 0; pointer-events: none; }
   /* 島藏起來時，今天或 3 天內有事的話日曆小圓淡淡留著，滑過去才變清楚 */
   html.app .island.app-hide ~ .sat.keep:not([hidden]) { opacity: .55; pointer-events: auto; }
   html.app .island.app-hide ~ .sat.keep:hover, html.app .island.app-hide ~ .sat.keep[aria-expanded="true"] { opacity: 1; }
@@ -2582,7 +2590,9 @@ if (!APP && !APPSET) {
     const web = !mq.matches, was = root.className;
     if (web !== root.classList.contains("web") || !wn.isConnected) { root.classList.toggle("web", web); web ? $("wall").after(wn) : main.prepend(wn); }
     const f0 = full; full = Math.max(Math.round(mid(560, innerHeight * .84, 660)), webMini()); root.style.setProperty("--dkF", full + "px");
-    root.classList.toggle("scr", web && scrollY > 0 && scrollY >= full - webMini());
+    const lim = full - webMini();
+    root.classList.toggle("scr", web && scrollY > 0 && scrollY >= lim);
+    wn.style.setProperty("--wo", web && lim > 0 ? mid(0, (1 - scrollY / lim) / .6, 1).toFixed(2) : 1);   // 捲到四成開始淡，到縮小那一下剛好沒了
     gap();
     return was !== root.className || f0 !== full;
   };
@@ -2672,6 +2682,7 @@ window.goSection = (x, flash) => {
   const el = typeof x === "string" ? $(x) : x, pg = el && el.closest("[data-pg]");
   if (!pg) return;
   showPage(pg.dataset.pg);
+  const box = el.closest("details"); if (box) box.open = true;
   if (!$("setFind").contains(el)) {   // 樣式頁的元素自己就有 data-pg，也要捲
     document.documentElement.style.scrollPaddingTop = (document.documentElement.classList.contains("nopv") ? 0 : desk.offsetHeight) + $("setnav").offsetHeight + 16 + "px";
     Element.prototype.scrollIntoView.call(el, { block: flash ? "center" : "start", behavior: "instant" });
@@ -4235,6 +4246,7 @@ function stepParticles(dt) {
   g.globalCompositeOperation = "source-over";
 }
 function spawnRipple(e) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const r = document.createElement("div");
   r.className = "ripple";
   const ir = island.getBoundingClientRect(), dr = desk.getBoundingClientRect(), x = ir.left - dr.left, y = ir.top - dr.top;
@@ -5328,7 +5340,7 @@ function zhToNum(w) {
   return (a ? ZH_DIGITS.indexOf(a) : 1) * 10 + (b ? ZH_DIGITS.indexOf(b) : 0);
 }
 function parseQuick(str, flip = false) {
-  let s = String(str || "").trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/：/g, ":").replace(/[～〜]/g, "~");
+  let s = String(str || "").trim().replace(/[０-９／]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/：/g, ":").replace(/[～〜]/g, "~");
   if (!s) return null;
   // 中文數字只在後面接時間、日期單位時才換（「一起吃飯」的一不換）；週一～週六的一～六不換
   s = " " + s.replace(/(?<![週周期拜])[零〇一二兩三四五六七八九十]+(?=\s*(點|時(?!間|候|段)|天|號|日|月|分|個?(禮拜|星期|週|周|月)))/g, zhToNum) + " ";
@@ -5525,6 +5537,17 @@ function delEvent(id) {
   if (gone) calSay(T("已刪除「{t}」", { t: gone.title }), T("復原"), () => { events.push(gone); saveEvents(); calSay(""); });
 }
 $("calInput").addEventListener("input", previewQuick);
+// 輸入框下面那行出現或不見時，下面的課表、清單滑過去，不要同一格跳
+{
+  let h0 = 0; const p = $("calParse"), pn = $("pnCal");
+  new ResizeObserver(() => {
+    const h = p.offsetHeight, was = h0; h0 = h;
+    if (!was === !h || !pn.classList.contains("on") || pn.classList.contains("morph") || pn.style.top === "auto" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const o = { duration: 200, easing: "cubic-bezier(.2, .9, .3, 1)" };
+    $(calView === "week" ? "calWeek" : "calList").animate([{ translate: `0 ${was - h}px` }, { translate: "0 0" }], o);
+    if (h) p.animate([{ opacity: 0 }, { opacity: 1 }], o);
+  }).observe(p);
+}
 $("calQuick").addEventListener("submit", e => {
   e.preventDefault();
   const v = $("calInput").value, pl = tmPlain, tm = !pl && !editing && !fromTodo && parseTimer(v, tmForce);
@@ -5754,9 +5777,17 @@ function endNotice() {
   if (APP && appHidden && noticeImp) { noticeImp = false; appHide(); noticeTimer = setTimeout(endNotice, 350); return; }   // 先淡出，再換回平常的內容
   noticeImp = false; noticeCur = null;
   const xn = document.querySelector(".x-notice"), cut = island.classList.contains("ntbig");
-  if (cut) xn.style.transition = "none";   // 重要的直接收掉，不淡出（橘色沒了會閃一下黑的）
+  const nl = island.querySelector(".notel");
+  if (cut) {   // 重要的：字直接收掉（樣式跟著 ntbig 走，淡出會閃一下黑的），原地留一塊同色的淡出
+    xn.style.transition = nl.style.transition = "none";
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const o = document.createElement("div"); o.className = "nt-out";
+      if (island.classList.contains("open")) o.style.cssText = `inset:auto;left:${xn.offsetLeft}px;top:${xn.offsetTop}px;width:${xn.offsetWidth}px;height:${xn.offsetHeight}px;border-radius:${getComputedStyle(xn).borderRadius}`;
+      island.append(o); o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease" }).onfinish = () => o.remove();
+    }
+  }
   noticeOn = false; undoId = ""; island.classList.remove("notice", "ntbig", "ntrow", "ntsm", "ntlater", "ntundo", "ntjoin");
-  if (cut) { xn.offsetWidth; getComputedStyle(xn).opacity; xn.style.transition = ""; }
+  if (cut) { xn.offsetWidth; getComputedStyle(xn).opacity; getComputedStyle(nl).opacity; xn.style.transition = nl.style.transition = ""; }
   if (!island.classList.contains("open")) useSpring("close");
   fit();
   if (APP) appHide();
@@ -5836,11 +5867,11 @@ setInterval(() => {
 // 長度後面要接空白、逗號、結尾或「後」；1～1440 分；後面又寫了日期或幾點就當行程。英文單字母 m、h 不收（3 m tape 是三公尺）
 function parseTimer(str, any) {   // any：名稱裡有日期也算計時（按了「改成計時」）
   const s = String(str || "").trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-    .replace(/[零〇一二兩三四五六七八九十]+(?=\s*(個半|個|小時|鐘頭|分))/g, zhToNum).replace(/(\d+)\s*個半\s*(?:小時|鐘頭)/, (_, n) => +n + .5 + "小時")
+    .replace(/[零〇一二兩三四五六七八九十]+(?=\s*(個半|個|小時|鐘頭|分))/g, zhToNum).replace(/(\d+)\s*(?:個半\s*(?:小時|鐘頭)|個?\s*(?:小時|鐘頭)半(?![價票折天]))/, (_, n) => +n + .5 + "小時")
     .replace(/^((?:計時|倒數)?\s*)半\s*(?:個)?\s*(?:小時|鐘頭)/, "$130分")
     .replace(/^((?:計時|倒數)?\s*(?:\d+\s*個?(?:小時|鐘頭)\s*)?)([一二兩三1-3])\s*刻鐘/, (_, a, k) => a + 15 * (+k || { 一: 1, 三: 3 }[k] || 2) + "分")
     // 時間後面直接接事情。「十分重要」「3分鐘熱度」「1小時的課」「90分以上」不是計時
-    .replace(/^((?:計時|倒數)?\s*(?=\d)(?:\d+(?:\.\d+)?\s*個?(?:小時|鐘頭)\s*)?(?:\d+(?:\.\d+)?\s*分鐘?)?)(?=[\u4e00-\u9fff])(?![\d\s]*[個小鐘分後之以內的熟線滿制起前左到埔半多]|熱度|等級|評)/, (a, b) => /^十分(?!鐘)/.test(String(str).trim()) ? a : b + " ");
+    .replace(/^((?:計時|倒數)?\s*(?=\d)(?:\d+(?:\.\d+)?\s*個?(?:小時|鐘頭)\s*)?(?:\d+(?:\.\d+)?\s*分鐘?)?)(?=[\u4e00-\u9fff])(?![\d\s]*(?:個(?!人)|小(?!睡|考|組)|線(?!性|代|上)|多(?!益)|熟(?!悉)|內(?!容)|起(?!床)|前(?!端)|左(?!右手)|[鐘分後之以的滿制到埔半])|熱度|等級|評)/, (a, b) => /^[一十]分(?!鐘)/.test(String(str).trim()) ? a : b + " ");
   const U = "(?:(\\d+(?:\\.\\d+)?)\\s*(?:個\\s*)?(?:小時|鐘頭|hours?|hrs?)(?![a-z]))?\\s*(?:(\\d+(?:\\.\\d+)?)\\s*(?:分鐘|分|minutes?|mins?)(?![a-z]))?";
   const m = s.match(new RegExp("^(計時器?|倒數|timer|in)?\\s*" + U + "\\s*(後|之後|以後|later)?(?=\\s|$|[，,])\\s*[，,]?\\s*(.*)$", "i")) || s.match(new RegExp("^()" + U + "\\s*(後|之後|以後)(.*)$"));
   if (!m || (!m[2] && !m[3])) return null;
@@ -5857,7 +5888,7 @@ const tmSave = () => { store.set("timers", timers); syncRaw.timers = localStorag
 const tmKey = t => "tm:" + t.id, isTm = k => String(k).startsWith("tm:");
 const tmAgo = t => { const l = Math.floor((Date.now() - t.end) / 6e4); return l < 1 ? T("時間到") : l < 60 ? T("時間到，{n} 分鐘前", { n: l }) : T("時間到，{h} 小時 {m} 分鐘前", { h: Math.floor(l / 60), m: l % 60 }); };
 // 時間寫在後面（煮麵 25分）或黏在前面（3分鐘泡麵）：換成「25分 煮麵」，讀不到回空的
-const TAIL_N = "(?:\\d+(?:\\.\\d+)?|[一二兩三四五六七八九十半]+)\\s*(?:個半|個)?\\s*(?:分鐘|分|小時|鐘頭|minutes?|mins?|hours?|hrs?)";
+const TAIL_N = "(?:\\d+(?:\\.\\d+)?|[一二兩三四五六七八九十半]+)\\s*(?:個半|個)?\\s*(?:小時半|鐘頭半|分鐘|分|小時|鐘頭|minutes?|mins?|hours?|hrs?)";
 const TAIL_A = new RegExp(`^(.*?\\D)\\s*(${TAIL_N})$`, "i"), TAIL_B = new RegExp(`^(${TAIL_N})(\\S.*)$`, "i");
 function tailTimer(v) {
   const s = v.trim(), p = s.match(TAIL_A), q = !p && s.match(TAIL_B), x = p ? `${p[2]} ${p[1].trim()}` : q ? `${q[1]} ${q[2]}` : "";
@@ -6235,7 +6266,7 @@ function morphPanel(pn, change) {
   // 動畫中毛玻璃和收滑鼠的範圍固定用前後兩個大小合起來的，不用每格重算
   pn._mr = [Math.min(l0, l1), fromB ? t1 + h1 - Math.max(h0, h1) : t1, Math.max(l0 + w0, l1 + w1), fromB ? t1 + h1 : t1 + Math.max(h0, h1)];
   const a = pn._mo = pn.animate([{ width: w0 + "px", height: h0 + "px", left: l0 + "px", maxHeight: mh }, { width: w1 + "px", height: h1 + "px", left: l1 + "px", maxHeight: mh }], { duration: ms, easing: e });
-  $(calView === "week" ? "calWeek" : "calList").animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.min(300, ms), easing: "ease" });
+  $(calView === "week" ? "calWeek" : "calList").animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.min(300, ms), easing: "cubic-bezier(.2, .9, .3, 1)" });
   const end = () => { if (pn._mo !== a) return; pn._mo = pn._mr = null; pn.classList.remove("morph"); if (APP) appKick(200); };
   a.onfinish = a.oncancel = end;
   if (APP) appKick(ms + 100);
@@ -6276,7 +6307,7 @@ function seatPanel() {
   pn.style.left = l; pn.style.setProperty("--ox", ox);
   const dy = t0 - pn.offsetTop;
   if (!dy) return;
-  pn.animate([{ translate: `0 ${dy}px` }, { translate: "0 0" }], { duration: 300, easing: "cubic-bezier(.2, .9, .3, 1)" });
+  pn.animate([{ translate: `0 ${dy}px` }, { translate: "0 0" }], { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300, easing: "cubic-bezier(.2, .9, .3, 1)" });
   appKick(400);
 }
 // 告訴程式現在開著哪個面板：開著時程式讓視窗拿得到鍵盤焦點（行程要打字），使用者去點別的視窗時會回 "outside"
@@ -6355,7 +6386,13 @@ document.addEventListener("keydown", e => {
 window.addEventListener("resize", closePanels);
 if (webTop) {
   const go = () => {
+    const c = document.documentElement.classList, was = c.contains("scr");
     if (webTop()) { if (S.anim === "side") sideGeom(); applyPos(); drawWall(); fit(); }
+    if (was !== c.contains("scr") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // 島從上面滑下來，往回捲時滑回上面；兩側的字淡入
+      const o = { duration: 300, easing: "cubic-bezier(.2, .9, .3, 1)" }, y = was ? scrollY : -80;
+      [island, $("satCal"), $("satLinks")].forEach(e => e.animate([{ translate: `0 ${y}px` }, { translate: "0 0" }], o));
+      [$("sideL"), $("sideR")].forEach(e => e.animate([{ opacity: 0 }, {}], o));
+    }
     const pn = document.querySelector(".panel.on"); if (pn) placePanel(pn, $(pn.id === "pnCal" ? "satCal" : "satLinks"));   // 示範跟著捲，面板也要跟著
   };
   addEventListener("scroll", go, { passive: true }); addEventListener("resize", go); new ResizeObserver(go).observe(desk);   // 換樣式、換位置時示範的高度也會變
@@ -6364,7 +6401,7 @@ document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click"
   if (APP) appCall("settings", b.dataset.goto);
   closePanels();
   if (webTop) { const d = $(b.dataset.goto).closest("details"); if (d) d.open = true; }
-  if (!APP) $(b.dataset.goto).scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!APP) $(b.dataset.goto).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }));
 
 // ---------- 功能開關 ----------
@@ -6663,7 +6700,7 @@ function movePos(np) {
   els.forEach((el, i) => {
     if (el.hidden) return;
     const a = el.getBoundingClientRect(), dx = before[i].left - a.left, dy = before[i].top - a.top;
-    if (Math.abs(dx) + Math.abs(dy) > 1) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { duration: 420, easing: "cubic-bezier(.2, .9, .3, 1)" });
+    if (Math.abs(dx) + Math.abs(dy) > 1) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420, easing: "cubic-bezier(.2, .9, .3, 1)" });
   });
   requestAnimationFrame(() => requestAnimationFrame(() => { if (!drag) desk.classList.remove("dragging"); }));
   autoColor();
@@ -7354,9 +7391,13 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && sp
 $("spConnect").addEventListener("click", spLogin);
 $("spDisconnect").addEventListener("click", () => spLogout(T("已中斷連接，換回示範歌曲。")));
 async function spInit() {
-  await spHandleCallback();
+  const back = webTop && /[?&](code|error)=/.test(location.search);
+  if (back) await 0;   // 等整頁載入完，不然下面這句會被一開始的狀態蓋掉
   spRenderStatus();
+  await spHandleCallback();
+  if (back) { $("features").open = true; $("spSettings").scrollIntoView({ block: "start" }); }
   if (!spOn()) return;
+  spRenderStatus();
   stopPlayback();   // 等 Spotify 回報之前先顯示沒播歌，不要先播示範歌
   spPoll();
   spLoadRecent();
@@ -7770,7 +7811,7 @@ function syncQuick() {
 }
 // 找設定：用平常的說法也找得到
 const FIND_MORE = { sideInk: "黑色 白色 看不清楚 看不到字 顏色 字色 color", font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島 隱藏 hide", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 language english", lkReset: "重設 還原 捷徑", size: "字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", sideSize: "字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", weight: "粗體 細 bold", sideAvoid: "擋住 擋到 蓋住 遮住 點不到 讓開 滑鼠 cover block", sideZh: "直的 橫的 直式 橫式 直排 橫排 vertical horizontal", anim: "動畫 效果 換行", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚", blur: "霧 看不清楚",
-  panelTone: "行程 捷徑 日曆 行事曆 預覽 面板 背景 底色 亮色 淺色 暗色 白色 黑色 太暗 太黑 theme light dark panel calendar shortcuts", radius: "圓 方", colorMode: "顏色 文字顏色", width: "長度 寬", height: "大小 高", posSel: "移動 搬 上面 下面 靠左 靠右 左 右 角落 position move", lyrOff: "太快 太慢 慢 快 延遲 對不上 同步 提早 歌詞慢 歌詞快 對拍 late early delay sync", toTrad: "簡體 繁體 翻譯", cover: "圖片 封面", eq: "跳動 音樂",
+  panelTone: "行程 捷徑 日曆 行事曆 預覽 面板 背景 底色 亮色 淺色 暗色 白色 黑色 太暗 太黑 theme light dark panel calendar shortcuts", radius: "圓 方", colorMode: "顏色 文字顏色", width: "長度 寬", height: "大小 高", posSel: "島的位置 移動 搬 上面 下面 靠左 靠右 左 右 角落 position move", lyrOff: "太快 太慢 慢 快 延遲 對不上 同步 提早 歌詞慢 歌詞快 對拍 late early delay sync", toTrad: "簡體 繁體 翻譯", cover: "圖片 封面", eq: "跳動 音樂",
   xpStyle: "展開樣式 展開版型 展開 lyricify 雙欄 大封面 舞台 播放器 expand", xpHome: "", calHold: "通知 提醒 一直 停留 消失 自動收 太快不見 reminder", calRemind: "通知 提醒 reminder", calEarly: "通知 提醒 10分鐘 十分鐘 reminder", calAuto: "通知 提醒 提前 reminder", modCal: "行事曆 關掉 小圓", modLinks: "小圓 關掉", gcalBox: "行事曆 綁定 連動 連接 同步 google calendar 帳號 移除 拿掉 刪掉 連日曆 日曆 disconnect remove", cnSp: "spotify 綁定 連動 連接 登入 帳號 音樂", lkAdd: "連結 網址 網站 捷徑", localFonts: "離線 沒網路" };
 // 不是一個欄位、但常會找的
 const FIND_EXTRA = [["換樣式", "style", () => $("presetsSide").previousElementSibling, "島上 上面 放回 改回 兩側 不要兩側 外觀 主題 theme style"],
