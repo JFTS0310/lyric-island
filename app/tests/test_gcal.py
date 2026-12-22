@@ -125,6 +125,36 @@ class Parse(unittest.TestCase):
         e = gcal.parse(ics(["DTSTART;TZID=Asia/Taipei:20261215T090000", "DTEND;TZID=Asia/Taipei:20261217T170000", "SUMMARY:繳費期間"]), MON, tz=TPE)
         self.assertEqual([(x["date"][8:], x["time"], x.get("to", "")[8:], x.get("et", "")) for x in e], [("15", "09:00", "17", "17:00"), ("16", "", "17", ""), ("17", "", "17", "17:00")])
 
+    def test_meeting_link(self):
+        G, Z = "https://meet.google.com/abc-defg-hij", "https://us02web.zoom.us/j/81234567890?pwd=AbC.1"
+        T = "https://teams.microsoft.com/l/meetup-join/19%3ameeting_X%40thread.v2/0?context=%7b%22Tid%22%3a%221%22%7d"
+        CASES = [
+            ("Google 自己的欄位", dict(X_GOOGLE_CONFERENCE=G), G),
+            ("說明裡的 Meet", dict(DESCRIPTION="加入 Google Meet：" + G + "\\n或撥打：(US) +1 222-333-4444 PIN: 123#"), G),
+            ("地點是 Meet", dict(LOCATION=G), G),
+            ("Meet 後面接句號", dict(DESCRIPTION="連結 " + G + "。請準時"), G),
+            ("Zoom 帶密碼", dict(DESCRIPTION="Join Zoom Meeting\\n" + Z + "\\n\\nMeeting ID: 812 3456 7890\\nFind your local number: https://us02web.zoom.us/u/kabc"), Z),
+            ("Zoom 電話頁在前面", dict(DESCRIPTION="https://us02web.zoom.us/u/kabc\\n" + Z), Z),
+            ("Zoom 錄影", dict(DESCRIPTION="上次錄影 https://us02web.zoom.us/rec/share/abc"), ""),
+            ("Zoom 下載頁", dict(DESCRIPTION="請先安裝 https://zoom.us/download"), ""),
+            ("Zoom 測試頁", dict(DESCRIPTION="https://zoom.us/test"), ""),
+            ("Teams", dict(DESCRIPTION="Join: <" + T + ">\\nMeeting options"), T),
+            ("Teams HTML", dict(DESCRIPTION='<a href="' + T.replace("?", "?a=1&amp;") + '">加入</a>'), T.replace("?", "?a=1&")),
+            ("Outlook 包過", dict(DESCRIPTION="https://apc01.safelinks.protection.outlook.com/?url=" + "https%3A%2F%2Fus02web.zoom.us%2Fj%2F812%3Fpwd%3Dx" + "&data=05"), "https://us02web.zoom.us/j/812?pwd=x"),
+            ("Google 包過", dict(DESCRIPTION='<a href="https://www.google.com/url?q=https://meet.google.com/abc-defg-hij&amp;sa=D">x</a>'), G),
+            ("Meet 說明頁", dict(DESCRIPTION="https://support.google.com/meet/answer/1 https://meet.google.com/"), ""),
+            ("報名網址", dict(DESCRIPTION="期限 17:00 https://example.edu/apply"), ""),
+            ("假的網域", dict(DESCRIPTION="https://zoom.us.example.com/j/1 https://evilzoom.us/j/1 http://meet.google.com/abc-defg-hij"), ""),
+            ("Meet 欄位先、說明有 Zoom", dict(X_GOOGLE_CONFERENCE=G, DESCRIPTION=Z), G),
+            ("教室", dict(LOCATION="電機館 203"), ""),
+            ("Webex", dict(LOCATION="https://thu.webex.com/meet/prof"), "https://thu.webex.com/meet/prof"),
+        ]
+        for name, props, want in CASES:
+            with self.subTest(name):
+                lines = "\r\n".join(f"{k.replace('_', '-')}:{v}" for k, v in props.items())
+                cal = gcal.icalendar.Calendar.from_ical("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART:20261222T190000\r\n" + lines + "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+                self.assertEqual(gcal.meet_url(next(iter(cal.walk("VEVENT")))), want)
+
     def test_few_repeats_are_not_a_weekly_class(self):
         with_rule = lambda rule: {e["r"] for e in gcal.parse(ics(["DTSTART;TZID=Asia/Taipei:20261215T090000", "DTEND;TZID=Asia/Taipei:20261215T100000", "RRULE:" + rule, "SUMMARY:口試"]), dt.date(2026, 12, 14), tz=TPE)}
         self.assertEqual([with_rule(x) for x in ("FREQ=DAILY;COUNT=2", "FREQ=DAILY;UNTIL=20261217T160000Z", "FREQ=WEEKLY;COUNT=18", "FREQ=WEEKLY", "FREQ=WEEKLY;UNTIL=20270131T000000Z")],

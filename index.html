@@ -148,6 +148,7 @@
   .rl .rin { display: inline-block; }
   .x-lyric .rl { --gap: calc(var(--size) * 1.35 * 1.5 * 1.08); font-size: calc(var(--size) * 1.35 * var(--fs, 1)); margin-top: calc(var(--size) * 1.35 * var(--fs, 1) * -.75); }
   .rl.cur { filter: none; }
+  .x-lyric .rl.go { cursor: pointer; pointer-events: auto; } .x-lyric .rl.go:not(.cur):hover { opacity: .9; filter: none; transition-delay: 0ms; }
   .rl.cur .rin { filter: var(--fx) drop-shadow(0 0 calc(7px + var(--gk, 0) * 12px) rgba(var(--glowRGB), var(--rg, .3))); }
   .roll.jump .rl { transition: none; }
   /* 捲動樣式的長句往左移時：不再露出欄外 18px，改成在歌詞欄邊緣淡出（跟一般樣式同一套 --fl、--fr），上下多留 20px 給光暈 */
@@ -374,6 +375,11 @@
   .x-lrow { display: none; position: absolute; left: 14px; right: 20px; bottom: 12px; height: 30px; align-items: center; gap: 8px; font: 500 13px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--fg); white-space: nowrap; }
   .island.lyrow.open .x-next { display: none !important; } .island.lyrow.open .x-lrow { display: flex; }
   .x-lrow button { border: 0; border-radius: 8px; height: 26px; padding: 0 9px; font: inherit; color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); cursor: pointer; }
+  .x-lrow2 { display: none; position: absolute; left: 14px; right: 20px; bottom: 46px; height: 30px; align-items: center; gap: 10px; font: 500 13px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--fg); white-space: nowrap; }
+  .island.lyrow.open .x-lrow2 { display: flex; } .island.stage-mode .x-lrow2 { z-index: 2; left: 206px; right: 120px; bottom: 12px; }
+  .x-lrow2 button { flex: none; border: 0; border-radius: 8px; height: 26px; padding: 0 9px; font: inherit; color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); cursor: pointer; }
+  .x-lrow2 button:hover { background: color-mix(in srgb, var(--hi) 24%, transparent); } .x-lrow2 button:disabled { opacity: .5; cursor: default; }
+  .x-lrow2 b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--hi); } .x-lrow2 b:empty { display: none; } .x-lrow2 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
   .x-lrow button:hover { background: color-mix(in srgb, var(--hi) 24%, transparent); } .x-lrow [hidden] { display: none; }
   .lr-t { display: inline-flex; align-items: center; gap: 6px; } .lr-t b { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 84px; text-align: center; color: var(--hi); cursor: pointer; }
   #tLyr[hidden] { display: none; } #tLyr.on { color: var(--hi); }
@@ -382,7 +388,7 @@
   .x-next svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .x-next b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
   .x-next span { min-width: 0; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hi); }
-  .island.stage-mode.has-next .layer.expanded.music { padding-bottom: 46px; }
+  .island.stage-mode:is(.has-next, .lyrow) .layer.expanded.music { padding-bottom: 46px; }
   .x-tools { display: none; }
   html.app .x-tools { display: flex; gap: 2px; position: absolute; z-index: 3; right: 16px; bottom: 12px; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
   html.app .island.open .x-tools { opacity: 1; pointer-events: auto; transition: opacity .3s ease .16s; }
@@ -805,6 +811,12 @@
   .island:not(.nthide) .nt-act .hb { display: none !important; }
   .island.nthide .notel .nt-act { display: flex; gap: 6px; margin-left: 12px; } .island.nthide .notel .nt-act button:not(.hb) { display: none; }
   .island.nthide .notel .nt-act button.hb { padding: 6px 12px; font-size: 13px; color: var(--hi); background: color-mix(in srgb, var(--hi) 12%, transparent); box-shadow: none; }
+  /* 一般的會議提醒沒有「知道了」，只多一顆「加入會議」 */
+  .island.ntjoin .nt-act { display: flex; margin-left: 12px; } .island.ntjoin .nt-act button:not([data-nt="join"]) { display: none; }
+  .island.ntjoin .nt-act button[data-nt="join"]:not([hidden]) { padding: 6px 12px; font-size: 13px; color: var(--hi); background: color-mix(in srgb, var(--hi) 12%, transparent); box-shadow: none; }
+  .island.ntjoin .nt-act button[data-nt="join"]:hover { background: color-mix(in srgb, var(--hi) 22%, transparent); }
+  .pk-b .pk-join { position: absolute; right: 6px; top: 50%; translate: 0 -50%; height: 22px; padding: 0 9px; border: 0; border-radius: 7px; font: 600 12.5px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #10141c; background: #f2f3f6; cursor: pointer; }
+  .pk-b.hasjoin { padding-right: 88px; }
   .island.nthide .notel .nt-act button.hb:hover { background: color-mix(in srgb, var(--hi) 22%, transparent); }
   /* 計時中：日曆小圓換成剩幾分鐘，外圈是剩下的比例 */
   .tm-ring { display: none; } .sat.timing > svg { display: none; } .sat.timing em { top: auto; bottom: -6px; right: -9px; box-shadow: 0 0 0 2px rgba(16,20,28,.9); }   /* 右下角會壓到島的邊，島是橘色提醒時才分得出來 */
@@ -939,6 +951,12 @@
   .wk-nav button { font: inherit; font-size: 12px; height: 26px; min-width: 26px; padding: 0 9px; border: 0; border-radius: 999px; background: rgba(255,255,255,.1); color: #f2f3f6; cursor: pointer; }
   .wk-nav button:hover { background: rgba(255,255,255,.18); }
   .wk-nav .wk-now { margin-left: auto; }
+  /* 這一列很擠時縮計時的名稱，按鈕不要折成兩行 */
+  .wk-nav button { white-space: nowrap; flex: none; } .td-row.wk { min-width: 0; } .td-row.wk .td-c { min-width: 0; flex: 0 1 auto; } .td-row.wk .td-more { flex: none; }
+  .wk-free { position: absolute; left: 0; right: 2px; border: 1.5px dashed rgba(255,255,255,.62); border-radius: 6px; background: rgba(255,255,255,.07); pointer-events: none; animation: wkFree 4s both; }
+  @keyframes wkFree { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .wk-free { animation: none; } }
+  .wk-cp { user-select: text; } .wk-cp span { white-space: nowrap; }
   .wk-hd, .wk-all { display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); column-gap: 3px; }
   .wk-hd span { padding: 2px 0 4px; text-align: center; font-size: 12px; line-height: 1.3; color: #a9adb8; }
   .wk-hd span.td { color: #fff; font-weight: 600; }
@@ -1502,6 +1520,7 @@
         <button id="bStop" aria-label="停止播放"><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></svg></button>
       </div>
       <div class="x-next" data-dyn><span class="xn-seg xn-tm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18.6 6.4l1.6-1.6"/></svg><b id="xtmTime"></b><span id="xtmText"></span></span><span class="xn-seg xn-ev"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><b id="xnxTime"></b><span id="xnxText"></span></span></div>
+      <div class="x-lrow2" data-dyn><button type="button" id="lrAlt"></button><b id="lrAltN"></b><span id="lrAltT"></span></div>
       <div class="x-lrow" data-dyn><button type="button" id="lrSide"></button><span class="lr-t"><button type="button" id="lrLate"></button><b id="lrVal"></b><button type="button" id="lrSoon"></button></span></div>
     </div>
     <!-- 沒播歌時：收合顯示下一個行程或「沒有在播放」，展開可以選專輯 -->
@@ -1518,7 +1537,7 @@
     </div>
     <!-- 行程提醒：時間到時蓋過收合的島幾秒 -->
     <div class="layer compact notel">
-      <span class="nt-dot"></span><span class="nt-time" id="ntTime"></span><span class="nt-text" id="ntText" data-dyn></span><span class="nt-act"><button type="button" class="hb" data-hb="60">1 小時後回來</button><button type="button" class="hb" data-hb="day">明天回來</button><button type="button" data-nt="later">等一下</button><button type="button" data-nt="done" hidden>做完了</button><button type="button" data-nt="ok">知道了</button><button type="button" data-nt="undo">復原</button><button type="button" class="lt" data-nt="10">10 分鐘後</button><button type="button" class="lt" data-nt="60">1 小時後</button><button type="button" class="lt" data-nt="eve" data-dyn></button></span>
+      <span class="nt-dot"></span><span class="nt-time" id="ntTime"></span><span class="nt-text" id="ntText" data-dyn></span><span class="nt-act"><button type="button" class="hb" data-hb="60">1 小時後回來</button><button type="button" class="hb" data-hb="day">明天回來</button><button type="button" data-nt="later">等一下</button><button type="button" data-nt="done" hidden>做完了</button><button type="button" data-nt="join" hidden>加入會議</button><button type="button" data-nt="ok">知道了</button><button type="button" data-nt="undo">復原</button><button type="button" class="lt" data-nt="3" hidden>3 分鐘後</button><button type="button" class="lt" data-nt="5" hidden>5 分鐘後</button><button type="button" class="lt" data-nt="10">10 分鐘後</button><button type="button" class="lt" data-nt="60">1 小時後</button><button type="button" class="lt" data-nt="eve" data-dyn></button></span>
     </div>
     <!-- 電腦版：展開時右下角兩顆小按鈕 -->
     <div class="x-tools">
@@ -1527,7 +1546,7 @@
       <button id="tGear" type="button" aria-label="設定" title="設定"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg></button>
     </div>
     <!-- 展開時提醒（還有「需要 Premium」這類訊息）放在島的最上面一條 -->
-    <div class="x-notice" role="status"><span class="nt-dot"></span><b id="xnTime" data-dyn></b><span id="xnText" data-dyn></span><span class="nt-act"><button type="button" data-nt="later">等一下</button><button type="button" data-nt="done" hidden>做完了</button><button type="button" data-nt="ok">知道了</button><button type="button" data-nt="undo">復原</button><button type="button" class="lt" data-nt="10">10 分鐘後</button><button type="button" class="lt" data-nt="60">1 小時後</button><button type="button" class="lt" data-nt="eve" data-dyn></button></span></div>
+    <div class="x-notice" role="status"><span class="nt-dot"></span><b id="xnTime" data-dyn></b><span id="xnText" data-dyn></span><span class="nt-act"><button type="button" data-nt="later">等一下</button><button type="button" data-nt="done" hidden>做完了</button><button type="button" data-nt="join" hidden>加入會議</button><button type="button" data-nt="ok">知道了</button><button type="button" data-nt="undo">復原</button><button type="button" class="lt" data-nt="3" hidden>3 分鐘後</button><button type="button" class="lt" data-nt="5" hidden>5 分鐘後</button><button type="button" class="lt" data-nt="10">10 分鐘後</button><button type="button" class="lt" data-nt="60">1 小時後</button><button type="button" class="lt" data-nt="eve" data-dyn></button></span></div>
     <!-- 第一次開電腦版：島先出現 10 秒，說開好了、設定在哪 -->
     <div class="layer compact wel">
       <svg class="ic-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
@@ -1559,7 +1578,7 @@
 <div class="panel" id="pnCal" role="dialog" aria-label="行程">
   <div class="pn-head"><b>行程</b><span id="calToday"></span><button class="cal-sync" id="calSync" type="button" data-dyn hidden></button><div class="cal-tabs" role="group" aria-label="顯示方式"><button type="button" data-view="week" aria-pressed="true">一週</button><button type="button" data-view="list" aria-pressed="false">清單</button><button type="button" data-view="imp" aria-pressed="false">重要</button></div><button class="pn-btn" type="button" data-goto="calSettings">設定</button></div>
   <button class="cal-conn" id="calConn" type="button" data-goto="gcalBox" data-dyn hidden></button>
-  <form class="cal-add" id="calQuick"><input id="calInput" autocomplete="off" aria-label="新增行程" placeholder="例如：明天 14:00 電子學考試"><button id="calGo">加入</button><button id="calOk" hidden>改好</button></form>
+  <form class="cal-add" id="calQuick"><input id="calInput" autocomplete="off" aria-label="新增行程" placeholder="明天 14:00 考試、25分 煮麵、買牛奶"><button id="calGo">加入</button><button id="calOk" hidden>改好</button></form>
   <p class="cal-parse" id="calParse" data-dyn aria-live="polite"></p>
   <div id="calWeek" data-dyn></div>
   <div id="calList" data-dyn></div>
@@ -1855,7 +1874,7 @@ let timers = (v => Array.isArray(v) ? v : [])(store.get("timers", [])).filter(t 
 let hideUntil = +store.get("hideUntil", 0) || 0;
 // 收起兩側歌詞：只到隔天早上 5:00（day5 換了就放回）；todos：沒寫日期的待辦
 const day5 = () => new Date(Date.now() - 5 * 36e5).toDateString();
-let sideOff = !!store.get("sideOff", false) && store.get("sideOffDay", "") === day5();
+let sideOff = !/[?&]appset/.test(location.search) && !!store.get("sideOff", false) && store.get("sideOffDay", "") === day5();
 const loadTodos = () => (v => Array.isArray(v) ? v : [])(store.get("todos", [])).filter(t => t && t.id && t.title).map(t => ({ ...t, title: String(t.title).slice(0, 80) }));
 let todos = loadTodos();
 // 12-10 有一版誤把鍵名改成 lyricIslandPreview.，那段時間存的設定比較新，搬回 lyricIsland.；
@@ -1890,7 +1909,7 @@ const EN = {
   "捷徑": "Shortcuts", "這種連結打不開": "This kind of link can't be opened", "編輯": "Edit", "行程": "Schedule", "設定": "Settings", "加入": "Add",
   "模擬桌面": "Simulated desktop", "歌詞靈動島，按一下展開或收合": "Lyric island. Click to expand or collapse",
   "上一句": "Previous line", "下一句": "Next line", "上一首": "Previous track", "下一首": "Next track", "暫停": "Pause", "播放": "Play", "停止播放": "Stop playback", "開始播放": "Start playback",
-  "測試桌布": "Test wallpapers", "新增行程": "Add a plan", "例如：明天 14:00 電子學考試": "e.g. tomorrow 14:00 Physics exam",
+  "測試桌布": "Test wallpapers", "新增行程": "Add a plan", "明天 14:00 考試、25分 煮麵、買牛奶": "tomorrow 14:00 exam / 25 min pasta / buy milk",
   "明天": "Tomorrow", "（沒有標題）": "(no title)", "Google 日曆": "Google Calendar", "貼上複製好的網址": "Paste the copied link", "現在重新讀取": "Refresh now", "中斷連動": "Disconnect", "再按一次中斷": "Press again to disconnect",
   "用電腦打開": "On a computer, open", "Google 日曆的設定": "Google Calendar settings", "，左邊點你的日曆。": " and click your calendar on the left.",
   "捲到最下面「整合日曆」，複製「iCal 格式的私人網址」。": "Scroll down to “Integrate calendar” and copy the “Secret address in iCal format”.",
@@ -1944,10 +1963,10 @@ const EN = {
   "{n} 分鐘": "{n} min", "{h} 小時": "{h} h", "{h} 小時 {m} 分": "{h} h {m} min", "{d}到了": "{d} is up",
   "→ 計時 {d}，{t} 提醒　{x}": "→ Timer {d}, rings at {t}　{x}", "開始計時 {d}　{x}": "Timer started: {d}　{x}", "改成行程": "Make it an event",
   "剩 {t}": "{t} left", "計時": "Timers", "取消計時": "Cancel timer",
-  "調歌詞": "Adjust lyrics", "收起兩側": "Fold sides", "放回兩側": "Show sides", "兩側收起": "Sides folded", "歌詞晚一點": "Lyrics later", "歌詞早一點": "Lyrics earlier",
+  "調歌詞": "Adjust lyrics", "換一份歌詞": "Other lyrics", "找其他的…": "Searching…", "沒有別份了": "No other version", "原本的": "Original", "原本的（沒有歌詞）": "Original (no lyrics)", "收起兩側": "Fold sides", "放回兩側": "Show sides", "兩側收起": "Sides folded", "歌詞晚一點": "Lyrics later", "歌詞早一點": "Lyrics earlier",
   "這首 準時": "On time", "這首早 {s} 秒": "{s} s early", "這首晚 {s} 秒": "{s} s late",
   "→ 待辦，做完前一直列著　{x}": "→ To-do, stays until done　{x}", "改成今天": "Make it today", "已加到待辦　{x}": "Added to to-do　{x}", "待辦": "To-do", "待辦 {n}": "To-do {n}",
-  "加日期": "Add date", "打上日期或幾點就會變成行程": "Type a date or time to make it an event",
+  "加日期": "Add date", "待辦滿 50 件了，先把做完的打勾": "To-do is full (50). Tick off a few first", "幫「{t}」加日期或幾點": "Add a date or time to “{t}”", "已改名　{x}": "Renamed　{x}", "改成計時": "Make it a timer", "打上日期或幾點就會變成行程": "Type a date or time to make it an event",
   "打開 Spotify": "Open Spotify", "我的樣式": "My style", "你調過的設定。點別的樣式也不會不見，點這張就換回來。": "Your own tweaks. They stay here when you try other styles; click to switch back.", "Redirect URI：": "Redirect URI: ",
   "已清空": "Cleared", "清空自己打的行程": "Clear plans I typed", "再按一次確認清空": "Press again to confirm",
   "♪ 純音樂": "♪ Instrumental", "找歌詞中…": "Looking for lyrics…", "找不到這首的歌詞": "No lyrics found for this song", "找不到歌詞": "No lyrics", "連不到歌詞網站": "Can't reach the lyrics site",
@@ -2018,7 +2037,7 @@ const EN = {
   "展開樣子": "Expanded layout", "標準": "Standard", "封面、歌詞、播放鍵由上往下排。": "Cover, lyrics and controls stacked top to bottom.", "Lyricify 雙欄": "Lyricify 2-column", "左邊大封面，右邊一次看到前後好幾句歌詞。": "Big cover on the left, several lines of lyrics on the right.",
   "放歌時，滑鼠移到島上就會展開。雙欄會把換句動畫改成「往上捲動」，換回標準就還原。": "Hover the island while music plays to expand it. Two columns switches the line animation to rolling; going back restores yours.", "「螢幕兩側」樣式的歌詞不在島上，用不到雙欄。": "Side lyrics aren't on the island, so two columns doesn't apply.",
   "滑鼠移到最上面的預覽就看得到。雙欄會把換句動畫改成「往上捲動」，換回標準就還原。": "Hover the preview at the top to see it. Two columns switches the line animation to rolling; going back restores yours.",
-  "等一下": "Later", "10 分鐘後": "In 10 min", "1 小時後": "In 1 hour", "今晚 8 點": "8 PM", "明早 9 點": "9 AM", "後面還有 {n} 則": "{n} more", "已經截止": "Deadline passed", "重要的提醒留在島上，按了才收": "Keep important reminders on the island until I press them",
+  "等一下": "Later", "3 分鐘後": "In 3 min", "5 分鐘後": "In 5 min", "10 分鐘後": "In 10 min", "1 小時後": "In 1 hour", "今晚 8 點": "8 PM", "明早 9 點": "9 AM", "後面還有 {n} 則": "{n} more", "已經截止": "Deadline passed", "重要的提醒留在島上，按了才收": "Keep important reminders on the island until I press them",
   "逐字發光（電腦版找得到逐字時間的歌才有）": "Word-by-word glow (desktop app, songs with word timing)",
   "封面顏色的柔霧底，展開時左邊大封面、右邊多行歌詞。": "A soft mist in the cover's colors; expands to a big cover on the left and several lines of lyrics on the right.",
   "邊緣像透鏡，把後面的畫面彎曲放大。": "The edge bends and magnifies what's behind it, like a lens.",
@@ -2088,7 +2107,7 @@ Object.assign(EN, {
   "我複製好了，現在連上": "I've copied it, connect now", "取消": "Cancel", "連上了，讀取中…": "Connected. Loading…", "等太久了，先停下來。再按一次「連上」就會繼續等。": "Stopped waiting. Press connect again to continue.", "剪貼簿裡沒有 iCal 私人網址。照步驟複製後再按一次。": "No secret iCal address on the clipboard. Follow the steps and try again.",
   "最常調的": "Most used", "自己調的": "Custom", "換樣式 ›": "Change ›", "程式": "App", "沒在播放時隱藏島": "Hide the island when nothing is playing", "毛玻璃（開著時，玻璃類的樣式截圖拍不到）": "Frosted glass (glass styles don't show in screenshots)", "開機自動啟動": "Start with Windows",
   "還剩 {h} 小時 {m} 分": "{h} h {m} min left", "還剩 {h} 小時": "{h} h left", "還剩 {m} 分鐘": "{m} min left", "{t} 前": "by {t}", "{t}\u00a0前": "≤{t}", "{d} 撞期": "Clash on {d}", "還有 {n} 件，點日曆小圓看": "{n} more in the schedule bubble",
-  "重要": "Key dates", "重要的 {n} 件": "{n} key dates", "接下來沒有截止、考試或口試。": "No deadlines, exams or interviews coming up.", "打開連結": "Open link", "在 Google 日曆改": "Edit in Google Calendar", "也加到 Google 日曆": "Add to Google Calendar too",
+  "重要": "Key dates", "重要的 {n} 件": "{n} key dates", "接下來沒有截止、考試或口試。": "No deadlines, exams or interviews coming up.", "打開連結": "Open link", "加入會議": "Join", "複製空檔": "Copy free time", "複製不了，請選起來複製": "Couldn't copy. Select the text to copy it.", "這週平日 9:00～18:00 沒有 1 小時以上的空檔": "No free hour left Mon–Fri 09:00–18:00", "在 Google 日曆改": "Edit in Google Calendar", "也加到 Google 日曆": "Add to Google Calendar too",
   "一次只能加一天，先加第一天。": "One day at a time; adding the first day.", "日期好像沒讀到，會加在今天。": "No date recognised; this will go on today.",
   "歌詞時間與字": "Lyric timing and text", "字的大小": "Text size", "兩側字的大小": "Side text size", "歌詞太慢往右拉，太快往左拉": "Lyrics late? Drag right. Early? Drag left.", "語言 Language": "語言 Language",
   "毛玻璃背景（截圖、錄影拍不到島時關掉這個）": "Frosted glass (turn off if the island is missing from screenshots)", "自己打的行程和捷徑只存在這台電腦，不會同步到別台。": "Plans you type and shortcuts are stored on this computer only.",
@@ -3107,6 +3126,7 @@ function placeRoll(box, i, jump) {
     st.setProperty("--bl", bl + "px");
     st.setProperty("--dl", (k > 0 ? k * 70 : 0) + "ms");
     rl.classList.toggle("cur", k === 0);
+    rl.classList.toggle("go", !!big && op > 0);   // 看得到的句子可以點，跳過去
   });
   if (stage) layStage(box, i);
   if (jump) { void box.offsetWidth; box.classList.remove("jump"); }
@@ -3528,7 +3548,7 @@ function sideFit(d) {
       d.style.fontSize = fs0;
     }
   }
-  const o = STEP * fs * f;
+  const o = STEP * fs * f, fits = !!plan;
   if (!plan) {
     // 最小字也排不下：照順序排滿三行，剩下的拿掉，最後一格換成「…」
     plan = []; let acc = 0, k = 0;
@@ -3541,6 +3561,7 @@ function sideFit(d) {
     return line(toks.slice(s, e), rev ? cuts.length - 2 - k : k, o);
   }));
   const last = d.lastElementChild, cells = [...last.querySelectorAll(".sc:not(.sp)")];
+  if (fits) for (let g = .99; g > .91 && sz(last) > H + 1; g -= .01) d.style.fontSize = fs * f * g + "px";
   while (sz(last) > H + 1 && cells.length > 2) { cells.pop().remove(); cells[cells.length - 1].textContent = "…"; }
 }
 const sideOf = k => (k % 2 ? $("sideR") : $("sideL"));
@@ -3651,7 +3672,7 @@ function showSide(i, animate) {
   askSideTone();
 }
 // 島：收合時放封面、歌名、歌手、律動條；展開時沒有歌詞那一塊
-const nextH = () => island.classList.contains("has-next") || island.classList.contains("lyrow") ? 32 : 0;   // 「接下來」那一行的高度
+const nextH = () => { const c = island.classList; return c.contains("lyrow") && !c.contains("stage-mode") ? 66 : c.contains("has-next") || c.contains("lyrow") ? 32 : 0; };   // 「接下來」那一行的高度
 function fitSide() {
   const open = island.classList.contains("open"), maxW = maxOpenW();
   $("tierInfo").textContent = "";
@@ -4134,7 +4155,7 @@ let hoverTimer = 0;
 island.addEventListener("mouseenter", () => {
   clearTimeout(hoverTimer);
   hoverTimer = setTimeout(() => {
-    if (!drag?.moved && !document.querySelector(".panel.on") && !island.classList.contains("welcome") && !island.classList.contains("open") && !island.classList.contains("ntbig") && !appHidden) { openedAt = performance.now(); setOpen(true); }
+    if (!drag?.moved && !document.querySelector(".panel.on") && !island.classList.contains("welcome") && !island.classList.contains("open") && !island.classList.contains("ntbig") && !island.classList.contains("ntjoin") && !appHidden) { openedAt = performance.now(); setOpen(true); }
   }, 180);
 });
 // 第一次開電腦版、沒在播歌：島先出現 10 秒說開好了、設定在哪。滑鼠停在上面時不收（離開 2 秒後收），按一下馬上收；開始播歌也馬上收
@@ -4166,6 +4187,9 @@ function setPinned(v, press = true) {
 island.addEventListener("click", e => {
   if (island.classList.contains("welcome")) { endWelcome(); return; }
   if (!justDragged && island.classList.contains("ntbig") && !island.classList.contains("open")) { noticeClick(e.target); return; }
+  // 點列出來的某一句：跳過去（歌詞時間調過的要扣回來；早 0.15 秒，第一個字才不會被切掉）。不會變成固定
+  const rl = !justDragged && island.classList.contains("open") && performance.now() - openedAt > 300 && !(spTrack && (island.dataset.lyr || spTrack.lyrics === "inst")) && e.target.closest(".x-lyric .rl.go"), li = rl ? rl.parentNode._rls.indexOf(rl) : -1;
+  if (li >= 0 && LRC[li]) { seekTo(LRC[li][0] - (spTrack ? lyrOffset + songOff() : 0) - .15, true); return; }
   // 播放鍵那一排的空隙也不算，沒點準不會變成固定
   if (justDragged || e.target.closest("button, .x-bar, .x-ctrl, .x-tools, .ix-cal")) return;
   // 還沒展開就點（多半是想點島後面的東西）：只展開，移開就收。剛展開 0.3 秒內的點擊也不算固定。觸控沒有「移上去」，照舊點一下就固定
@@ -4473,7 +4497,7 @@ function fitAlt() {
   }
   const big = ntc && island.classList.contains("ntbig"), lines = big ? $("ntText").textContent.split("\n") : [];
   if (big) {
-    const F = `"Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`, width = (t, f) => { meas.style.font = `${f} ${F}`; meas.textContent = t; return Math.ceil(meas.getBoundingClientRect().width); };
+    const F = `"Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`, width = (t, f) => { meas.style.font = `${f} ${F}`; meas.style.fontVariantNumeric = "tabular-nums"; meas.textContent = t; return Math.ceil(meas.getBoundingClientRect().width); };
     // 右邊按鈕多寬：看得到的按鈕加起來
     const btns = [...island.querySelectorAll(".notel .nt-act button")].filter(b => b.classList.contains("hb") ? false : island.classList.contains("ntundo") || b.dataset.nt === "undo" ? island.classList.contains("ntundo") && b.dataset.nt === "undo" : !b.hidden && b.classList.contains("lt") === island.classList.contains("ntlater"));
     const act = btns.reduce((s, b) => s + width(b.textContent, "600 14px") + 40, -8);
@@ -4489,6 +4513,7 @@ function fitAlt() {
   } else if (ntc) {
     meas.textContent = $("ntTime").textContent + "　" + $("ntText").textContent;
     w = meas.offsetWidth + 28 + 8 + 20 + 4;
+    if (island.classList.contains("ntjoin")) w += island.querySelector('.notel [data-nt="join"]').offsetWidth + 12;
     if (island.classList.contains("nthide")) w += [...island.querySelectorAll(".notel .hb")].reduce((s, b) => s + b.offsetWidth + 6, 12);
   } else {
     meas.textContent = $("icText").textContent;
@@ -4610,8 +4635,8 @@ const AUTO_RULES = [
   [3, /截止|繳|報到|deadline|due\b/i],
 ];
 // 監考、改考卷、開會、討論：不提早、不算重要，要的自己按鈴鐺（使用者 12-22）
-const SOFT = /監考|閱卷|批改|改\S{0,6}(?:考卷|卷子|作業|結報)|出題|出考卷|討論|對報告|會議(?!論文)|開會|meeting|讀書會|彩排/i;
-const soft = t => SOFT.test(t) && !/截止|繳|交件|上傳|投稿|報名|期限|deadline|due\b/i.test(t);
+const SOFT = /監考|閱卷|批改|改\S{0,6}(?:考卷|卷子|作業|結報)|出題|出考卷|討論|對報告|會議(?!論文|室|廳|中心)|開會|meeting(?!\s*room)|讀書會|彩排/i;
+const soft = t => SOFT.test(/口試|面試/.test(t) ? t.replace(/會議|meeting/gi, "") : t) && !/截止|繳|交件|上傳|投稿|報名|期限|deadline|due\b/i.test(t);
 const autoAhead = t => soft(t) ? 0 : (AUTO_RULES.find(r => r[1].test(t)) || [0])[0];
 const loadAhead = () => { const v = store.get("ahead", {}); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; };
 let aheadMap = loadAhead();
@@ -4748,7 +4773,7 @@ const md = ds => { const d = new Date(ds + "T00:00"); return `${d.getMonth() + 1
 // 幾點結束：跨夜的寫「隔天 01:30」，跨好幾天的寫「12/15 17:00」
 const endLabel = e => !e.et ? e.end && e.end < e.time ? T("隔天 {t}", { t: e.end }) : e.end : daysTo(e.to) - daysTo(e.date) === 1 ? T("隔天 {t}", { t: e.et }) : `${md(e.to)} ${e.et}`;
 // Google 跨好幾天的整天活動，最後一天是哪天
-const evLast = e => e.to && !e.et ? e.to : e.g && !e.r ? allEvents().reduce((m, x) => x.g && aheadKey(x) === aheadKey(e) && x.date > m ? x.date : m, e.date) : e.date;
+const evLast = e => e.to && !e.et ? e.to : e.g && !e.r && !e.rp ? allEvents().reduce((m, x) => x.g && aheadKey(x) === aheadKey(e) && x.date > m ? x.date : m, e.date) : e.date;
 // 同時段重疊的事排成並排的幾欄：回傳 [[事, 第幾欄, 一共幾欄], ...]
 function evCols(list) {
   const out = [], sorted = list.map(e => [e, ...evSpan(e)]).sort((a, b) => a[1] - b[1] || b[2] - a[2]);
@@ -4781,7 +4806,8 @@ function peekBody(withDay, fold = false, max = 99, noDay = false) {
       return `<div class="pk-row"><span>${only || hmOf(r.s)}</span><div class="pk-area" style="height:${H.toFixed(0)}px">` + r.items.map(([e, c, n, s, x]) => {
         const hh = Math.max(28, (x - s) / (r.e - r.s) * H - 2), top = Math.min((s - r.s) / (r.e - r.s) * H, H - hh);   // 深夜的短行程不能掉到下一列
         const tt = (n > 1 && e.time !== hmOf(r.s) ? `<em>${esc(e.time)}</em> ` : "") + esc(e.title), cls = (x <= at ? " past" : s <= at ? " nowev" : "") + kindCls(e), lines = Math.max(1, Math.floor((hh - 6) / 19)), du = n < 2 && hasDue(e) && !vague(e), to = du || (e.end && e.end !== e.time) ? `<small${du ? ' class="due"' : ""}>${du ? timeText(e) : T("到 {t}", { t: endLabel(e) })}${lines > 1 && n < 2 && e.note && !/https?:/.test(e.note) ? "　" + esc(e.note) : ""}</small>` : "";
-        return `<div class="pk-b${cls}" style="top:${top.toFixed(0)}px;height:${hh.toFixed(0)}px;left:${(c / n * 100).toFixed(1)}%;width:calc(${(100 / n).toFixed(1)}% - ${c < n - 1 ? 5 : 0}px)">${lines > 1 ? `<b style="-webkit-line-clamp:${to ? lines - 1 : lines}">${tt}</b>${to}` : `${tt}${n > 1 ? "" : to}`}</div>`;
+        const jn = at >= 0 && !!joinNow(e);
+        return `<div class="pk-b${cls}${jn ? " hasjoin" : ""}" style="top:${top.toFixed(0)}px;height:${hh.toFixed(0)}px;left:${(c / n * 100).toFixed(1)}%;width:calc(${(100 / n).toFixed(1)}% - ${c < n - 1 ? 5 : 0}px)">${lines > 1 ? `<b style="-webkit-line-clamp:${to ? lines - 1 : lines}">${tt}</b>${to}` : `${tt}${n > 1 ? "" : to}`}${jn ? `<button type="button" class="pk-join" data-join="${esc(e.id)}">${T("加入會議")}</button>` : ""}</div>`;
       }).join("") + `</div></div>`;
     }).join("") + `</div>` + (cut ? `<p class="pk-more">${T(left, { n: cut })}</p>` : "");
   };
@@ -4839,10 +4865,10 @@ function evInfo(e) {
   const to = !e.time && evLast(e) > e.date ? evLast(e) : "";
   const link = (u, x) => `<button type="button" class="wk-link" data-open="${esc(u)}">${x}</button>`;
   // 地點點了開地圖；寫成網址的（線上會議）點了就打開
-  const place = !e.note ? "" : /^https:\/\/\S+$/.test(e.note) ? link(e.note, T("打開連結")) : e.g ? link("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(e.note), esc(e.note)) : `<small>${esc(e.note)}</small>`;
+  const place = !e.note ? "" : /^https:\/\/\S+$/.test(e.note) ? link(e.note, T(meetOf(e) ? "加入會議" : "打開連結")) : e.g ? link("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(e.note), esc(e.note)) : `<small>${esc(e.note)}</small>`;
   const t = e.time ? clockText(e) : to ? T("整天，到 {d}", { d: md(to) }) : T("整天");
   const due = hasDue(e) && dueAt(e) !== e.time ? `　<span class="wk-due">${T("期限 {t}", { t: dueAt(e) })}</span>` : "";
-  return `${isSpan(e) && e.d0 && e.d0 < e.date ? md(e.d0) + "～" : ""}${dayLabel(e.date)} ${t}${due}　<b>${esc(e.title)}</b>${place ? "　" + place : ""}${e.g ? "　" + link(gcalDay(e), T("在 Google 日曆改")) : `<span class="wk-act"><button type="button" class="wk-link" data-edit="${esc(e.id)}">${T("改")}</button><button type="button" class="wk-link" data-del="${esc(e.id)}">${T("刪除")}</button>${gSnap && gSnap.cals && !e.done && e.date >= todayStr() ? link(gcalNew(e), T("加到 Google 日曆")) : ""}</span>`}`;
+  return `${isSpan(e) && e.d0 && e.d0 < e.date ? md(e.d0) + "～" : ""}${dayLabel(e.date)} ${t}${due}　<b>${esc(e.title)}</b>${place ? "　" + place : ""}${e.u && !String(e.note || "").includes(e.u) ? "　" + link(e.u, T("加入會議")) : ""}${e.g ? "　" + link(gcalDay(e), T("在 Google 日曆改")) : `<span class="wk-act"><button type="button" class="wk-link" data-edit="${esc(e.id)}">${T("改")}</button><button type="button" class="wk-link" data-del="${esc(e.id)}">${T("刪除")}</button>${gSnap && gSnap.cals && !e.done && e.date >= todayStr() ? link(gcalNew(e), T("加到 Google 日曆")) : ""}</span>`}`;
 }
 // 一週課表：星期一到日；沒時間的放在那天日期正下方（跨好幾天的拉成一條），有時間的照時間畫色塊
 function renderWeek() {
@@ -4852,6 +4878,7 @@ function renderWeek() {
   const days = [...Array(7)].map((_, i) => { const d = new Date(s0); d.setDate(s0.getDate() + i); return d; }), ds = days.map(ymd);
   const evs = allEvents().filter(e => ds.includes(e.date)), wk = UI_LANG === "en" ? WK_EN : [..."日一二三四五六"];
   let h = `<div class="wk-nav"><button type="button" data-wk="-1" aria-label="${T("上一週")}">‹</button><b>${md(ds[0])}～${md(ds[6])}</b><button type="button" data-wk="1" aria-label="${T("下一週")}">›</button>`
+    + (ds[4] >= td ? `<button type="button" id="wkFree">${T("複製空檔")}</button>` : "")
     + `${wkOff ? `<button type="button" class="wk-now" data-wk="0">${T("回到這週")}</button>` : ""}${tmStrip("wk", 2, todos.length ? `<button type="button" class="td-c td-more" data-tdmore>${T("待辦 {n}", { n: todos.length })}</button>` : "")}</div>`;
   h += `<div class="wk-hd"><span></span>${days.map((d, i) => `<span class="${ds[i] === td ? "td" : ""}">${wk[d.getDay()]}<br><i>${d.getMonth() + 1}/${d.getDate()}</i></span>`).join("")}</div>`;
   // 整天的：同一個活動連續幾天合成一條，排在不重疊的列
@@ -4895,6 +4922,35 @@ function renderWeek() {
     wkJump = false;
   } else sc.scrollTop = old;
   if (wkSel && evs.some(e => e.id === wkSel.id)) showWkInfo(wkSel.id); else wkSel = null;
+}
+// 複製空檔：畫面上這一週的週一～週五 9:00～18:00，一小時以上的。截止不算有事；整天的考試、口試那天不列；只剩吃飯時間（12:00～13:30 裡面）的不列
+function freeOf(ds, now) {
+  const evs = allEvents().filter(e => e.date === ds && !e.done), end = 1080, out = [];
+  if (evs.some(e => !e.time && kind(e) === "exam")) return out;
+  let a = now == null ? 540 : Math.max(540, Math.ceil(now / 30) * 30);
+  const busy = evs.filter(e => e.time && !hasDue(e)).map(evSpan).sort((x, y) => x[0] - y[0]);
+  for (const [s, x] of [...busy, [end, end]]) { const b = Math.min(s, end); if (b - a >= 60 && !(a >= 720 && b <= 810)) out.push([a, b]); a = Math.max(a, x); }
+  return out;
+}
+async function copyText(x) {
+  try { await navigator.clipboard.writeText(x); return true; } catch {}
+  const a = document.createElement("textarea"); a.value = x; a.style.cssText = "position:fixed;opacity:0"; document.body.append(a); a.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch {}
+  a.remove(); return ok;
+}
+async function copyFree() {
+  const s0 = wkStart(wkOff), td = todayStr(), n = new Date(), en = UI_LANG === "en", hh = m => pad2(Math.floor(m / 60)) + ":" + pad2(m % 60), l = [];
+  for (let i = 0; i < 5; i++) { const d = new Date(s0); d.setDate(s0.getDate() + i); const ds = ymd(d), q = ds < td ? [] : freeOf(ds, ds === td ? n.getHours() * 60 + n.getMinutes() : null); if (q.length) l.push([i, d, q]); }
+  if (!l.length) { calSay(T("這週平日 9:00～18:00 沒有 1 小時以上的空檔")); return; }
+  const rows = l.map(([, d, q]) => dateShort(d) + (en ? " " : "") + q.map(([a, b]) => hh(a) + "–" + hh(b)).join(en ? ", " : "、")), ok = await copyText(rows.join("\n")), b = $("wkFree");
+  if (!b) return;
+  wkSel = null; document.querySelectorAll("#calWeek [data-ev].sel").forEach(x => x.classList.remove("sel"));
+  $("wkInfo").innerHTML = `<b>${T(ok ? "已複製" : "複製不了，請選起來複製")}</b>　<span class="wk-cp">${rows.map(x => `<span>${esc(x)}</span>`).join("　 ")}</span>`;
+  if (ok) { b.textContent = T("已複製"); setTimeout(() => { b.textContent = T("複製空檔"); }, 1500); }
+  // 算進去的時段在課表上框 4 秒，看得出算得對不對
+  document.querySelectorAll(".wk-free").forEach(x => x.remove());
+  const h0 = toMin(document.querySelector("#calWeek .wk-tm span").textContent), HH = parseFloat(document.querySelector("#calWeek .wk-body").style.getPropertyValue("--hh")), days = document.querySelectorAll("#calWeek .wk-day");
+  l.forEach(([i, , q]) => q.forEach(([a, z]) => { const m = document.createElement("i"); m.className = "wk-free"; m.style.top = (a - h0) / 60 * HH + 1 + "px"; m.style.height = (z - a) / 60 * HH - 4 + "px"; days[i].append(m); setTimeout(() => m.remove(), 4000); }));
 }
 let wkJump = true, wkSel = null, wkMore = false;
 function showWkInfo(id) {
@@ -4940,7 +4996,11 @@ function revealEv(ev) {
     if (b) { const y = b.offsetTop; if (y < sc.scrollTop + 8 || y + b.offsetHeight > sc.scrollTop + sc.clientHeight - 8) sc.scrollTop = Math.max(0, y - 60); }
     return;
   }
-  const L = $("calList"), r = L.querySelector(`[data-id="${CSS.escape(ev.id)}"]`)?.closest(".ev");
+  flashRow($("calList").querySelector(`[data-id="${CSS.escape(ev.id)}"]`));
+}
+// 清單捲到那一列、框起來 2.5 秒
+function flashRow(x) {
+  const L = $("calList"), r = calView !== "week" && x && x.closest(".ev");
   if (!r) return;
   const a = r.getBoundingClientRect(), b = L.getBoundingClientRect();
   if (a.top < b.top + 30 || a.bottom > b.bottom - 8) L.scrollTop += a.top - b.top - 60;
@@ -4956,8 +5016,8 @@ function dayLabel(ds) {
 function renderCal() {
   const td = todayStr();
   // 備註裡的網址換成「打開連結」
-  const noteOf = e => { const u = (String(e.note || "").match(/https:\/\/[^\s\u3000-\u303f\u4e00-\u9fff\uff00-\uffef<>"]+/) || [])[0], x = String(e.note || "").replace(u || "\0", "").trim();
-    return (x ? `<small>${esc(x)}</small>` : "") + (u ? `<small><button type="button" class="wk-link" data-open="${esc(u)}">${T("打開連結")}</button></small>` : ""); };
+  const noteOf = e => { const u = (String(e.note || "").match(/https:\/\/[^\s\u3000-\u303f\u4e00-\u9fff\uff00-\uffef<>"]+/) || [])[0], x = String(e.note || "").replace(u || "\0", "").trim(), m = meetOf(e), same = !!m && !!u && u.startsWith(m), btn = (y, l) => `<small><button type="button" class="wk-link" data-open="${esc(y)}">${T(l)}</button></small>`;
+    return (x ? `<small>${esc(x)}</small>` : "") + (u ? btn(u, same ? "加入會議" : "打開連結") : "") + (m && !same ? btn(m, "加入會議") : ""); };
   const row0 = e => e.g ? `<div class="ev g${e.done ? " done" : ""}">${e.tick ? `<i class="g" title="${T("Google 日曆")}"></i>` : `<input type="checkbox" class="g" data-id="${esc(e.id)}" title="${T("做完了就打勾，不再提醒")}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`}<span class="t">${e.tl || (hasDue(e) && !vague(e) ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time) || T("整天")}</span><span class="x"><button type="button" class="ed" data-open="${esc(gcalDay(e))}" title="${T("在 Google 日曆改")}">${T("改")}</button><b>${esc(e.title)}</b>${noteOf(e)}</span></div>`
     : `<div class="ev${e.done ? " done" : ""}"><input type="checkbox" data-id="${esc(e.id)}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`
     + `<span class="t">${e.tl || (e.end && hasDue(e) ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time) || T("整天")}</span><span class="x"><button type="button" class="ed" data-edit="${esc(e.id)}" aria-label="${T("改「{t}」", { t: esc(e.title) })}">${T("改")}</button><b>${esc(e.title)}</b>${e.end && !e.tl && !hasDue(e) ? `<small>${T("到 {t}", { t: endLabel(e) })}</small>` : ""}${noteOf(e)}</span>`
@@ -4970,13 +5030,13 @@ function renderCal() {
   const late = allEvents().filter(e => !e.g && e.date < td && !e.done).sort(sortEv);
   let html = late.length ? `<p class="cal-grp late">${T("過期還沒完成")}</p>` + late.map(row).join("") : "", day = "";
   for (const e of allEvents().filter(e => e.date >= td).sort((a, b) => a.date.localeCompare(b.date) || !!a.time - !!b.time || sortEv(a, b))) {
-    if (e.date >= farFrom) { if (e.r || (e.d0 && e.d0 !== e.date)) continue; if (day !== "far") { day = "far"; html += `<p class="cal-grp">${T("之後的重要日子")}</p>`; } html += farRow(e); continue; }
+    if (e.date >= farFrom) { if (e.r || e.rp || (e.d0 && e.d0 !== e.date)) continue; if (day !== "far") { day = "far"; html += `<p class="cal-grp">${T("之後的重要日子")}</p>`; } html += farRow(e); continue; }
     if (e.date !== day) { day = e.date; html += `<p class="cal-grp">${dayLabel(day)}</p>`; }
     html += row(e);
   }
   // 「重要」：只留截止、口試、放榜，一行寫日期、還剩幾天；做完的排最後
   if (calView === "imp") {
-    const ik = e => aheadKey(e) + (e.r ? "" : e.date);
+    const ik = e => aheadKey(e) + (e.r || e.rp ? "" : e.date);
     const l = allEvents().filter(e => e.date >= td && startsHere(e) && (e.done ? CAN_DONE.test(e.title) || IS_EXAM.test(e.title) : isDl(e))).sort(sortEv), seen = new Set();
     const one = e => row({ ...e, tl: md(e.date), note: [daysTo(e.date) < 2 ? dayLabel(e.date).split(" ")[0] : T("還剩 {n} 天", { n: daysTo(e.date) }), whenText(e) || (e.to ? T("到 {d}", { d: md(e.to) }) : ""), e.note].filter(Boolean).join("　") });
     const open = l.filter(e => !e.done && !seen.has(ik(e)) && seen.add(ik(e))), fin = l.filter(e => e.done);
@@ -5015,6 +5075,13 @@ $("calList").addEventListener("click", e => {
   const ed = e.target.closest("[data-edit]")?.dataset.edit;
   if (ed) startEdit(ed);
 });
+// 線上會議的連結：程式從 Google 活動找到的（u），沒有就看地點是不是會議室網址。說明頁、錄影、下載頁不算（跟 gcal.py 的 MEET 同一套）
+const MEET_URL = /https:\/\/(?:meet\.google\.com\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup\/[\w-]+)|(?:[\w-]+\.)*zoom\.us\/(?:j|w|my|s)\/[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+|teams\.(?:microsoft|live)\.com\/(?:l\/meetup-join|meet)\/[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+|(?:[\w-]+\.)*webex\.com\/(?:meet|join|[\w-]+\/j\.php)[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]*)/i;
+const meetOf = e => !e ? "" : e.u || (String(e.note || "").match(MEET_URL) || [])[0] || "";
+// 今天的、開始前 15 分到結束：現在可以加入
+const joinNow = e => { const u = meetOf(e); if (!u || e.done || e.date !== todayStr() || !e.time) return ""; const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), [s, x] = evSpan(e); return m >= s - 15 && m < x ? u : ""; };
+function joinMeet(e) { openUrl(joinNow(e) || meetOf(e)); notified.add(e.id + "@0"); notified.add(e.id + "@10"); }   // 進去了就不用再跳「時間到」
+document.addEventListener("click", ev => { const b = ev.target.closest("[data-join]"), e = b && evOf(b.dataset.join); if (!e) return; ev.stopPropagation(); ev.preventDefault(); joinMeet(e); hidePeek(); }, true);
 const openUrl = u => APP || APPSET ? appCall("open_link", u) : window.open(u, "_blank", "noopener");
 $("calWeek").addEventListener("click", e => { const u = e.target.closest("[data-open]")?.dataset.open; if (u) { openUrl(u); closePanels(); } const k = e.target.closest("[data-edit]")?.dataset.edit, x = e.target.closest("[data-del]")?.dataset.del; if (k) startEdit(k); if (x) delEvent(x); });
 // 輸入框下面那一行：說一句話，需要的話右邊放按鈕（文字、動作，兩個兩個給）
@@ -5169,7 +5236,7 @@ function parseQuick(str, flip = false) {
   if (!odd && endOdd) odd = "結束比開始早，只記開始時間。";
   if (!odd && title && !time && part) odd = "沒寫幾點，會當整天。";
   if (!odd && time && ymd(date || t0) === ymd(t0) && !(end && end < time) && (end || time) < hm(new Date())) odd = "這個時間已經過了。";
-  return { date: ymd(date || t0), time, ...endOf(time, end), title: title.slice(0, 60), ...(odd ? { odd } : {}), ...(pm ? { pm, tw: tm[2] + ":" + (tm[3] || "") } : {}), ...(from ? { from } : {}) };
+  return { date: ymd(date || t0), time, dated: !!date, ...endOf(time, end), title: title.slice(0, 60), ...(odd ? { odd } : {}), ...(pm ? { pm, tw: tm[2] + ":" + (tm[3] || "") } : {}), ...(from ? { from } : {}) };
 }
 const quickLine = q => !q ? "" : q.bad ? T(q.bad) : (q.odd ? T(q.odd) + "　" : "") + `→ ${dayLabel(q.date)}　${clockText(q)}${q.pm ? T(q.pm) : ""}　${q.title || T("（還要寫要做什麼）")}${q.from ? T("（{d} 開始）", { d: q.from }) : ""}`;
 // 改自己打的行程：原本的字放回輸入框，改完按「改好」。名稱裡有像日期、時間的字（frag）時，沒動到的那一半照原本的，不重新猜
@@ -5203,8 +5270,9 @@ function previewQuick() {
   const v = $("calInput").value, tm = !editing && !tmPlain && !fromTodo && parseTimer(v);
   if (!v) { tmPlain = false; if (fromTodo) endFromTodo(); }
   if (!editing && !tmPlain && !tm && isTodo(v)) {
-    if (fromTodo) calSay(T("打上日期或幾點就會變成行程"));
-    else calSay(T("→ 待辦，做完前一直列著　{x}", { x: v.trim().slice(0, 80) }), T("改成今天"), () => { tmPlain = true; previewQuick(); });
+    const td = fromTodo && todos.find(x => x.id === fromTodo), tail = tailTimer(v);
+    if (td) calSay(T("幫「{t}」加日期或幾點", { t: td.title }), T("取消"), cancelTodo);
+    else calSay(T("→ 待辦，做完前一直列著　{x}", { x: v.trim().slice(0, 80) }), ...(tail ? [T("改成計時"), () => { $("calInput").value = tail; previewQuick(); }] : []), T("改成今天"), () => { tmPlain = true; previewQuick(); });
     return;
   }
   if (tm) { calSay(T("→ 計時 {d}，{t} 提醒　{x}", { d: tmDur(tm.min), t: hm(new Date(Date.now() + tm.min * 6e4)), x: tm.title }), T("改成行程"), () => { tmPlain = true; previewQuick(); }); return; }
@@ -5212,7 +5280,7 @@ function previewQuick() {
   if (!q || q.tw !== apFlip) apFlip = "";
   const h = q && q.pm ? (+q.time.slice(0, 2) + 12) % 24 : 0;
   const acts = q && q.pm ? [T(h < 12 ? "改成早上" : h < 18 ? "改成下午" : "改成晚上"), () => { apFlip = apFlip === q.tw ? "" : q.tw; previewQuick(); }] : [];
-  calSay(quickLine(q), ...acts, ...(editing ? [T("取消"), stopEdit] : []));
+  calSay(quickLine(q), ...acts, ...(editing ? [T("取消"), stopEdit] : fromTodo ? [T("取消"), cancelTodo] : []));
   $("calParse").classList.toggle("warn", !!(q && q.odd));
 }
 const putEvent = (ev, q) => { delete ev.end; delete ev.sure; Object.assign(ev, { date: q.date, time: q.time, title: q.title, ...endOf(q.time, q.end) }); };
@@ -5243,7 +5311,13 @@ $("calQuick").addEventListener("submit", e => {
   if (!pl && !editing && isTodo(v)) { if (fromTodo) renameTodo(v); else addTodo(v); return; }
   const q = readQuick();
   if (!q || q.bad || !q.title) { $("calParse").textContent = q ? quickLine(q) : ""; return; }
-  if (fromTodo) { const id = fromTodo; endFromTodo(); todos = todos.filter(x => x.id !== id); saveTodos(); }   // 加了日期：變成行程，待辦拿掉
+  // 從待辦加了日期：變成行程，待辦拿掉。名稱整個不一樣＝打的是別件事，待辦留著
+  let back = null;
+  if (fromTodo) {
+    const i = todos.findIndex(x => x.id === fromTodo), flat = s => s.replace(/\s/g, "").toLowerCase(), n = flat(q.title), o = i < 0 ? "" : flat(todos[i].title);
+    endFromTodo();
+    if (o && (n.includes(o) || o.includes(n))) { back = [i, todos[i]]; todos.splice(i, 1); saveTodos(); }
+  }
   if (editing && saveEdit(q)) return;
   apFlip = "";
   const same = events.find(x => x.date === q.date && x.time === q.time && x.title === q.title && !x.done && (!q.end || !x.end || x.end === q.end));
@@ -5253,7 +5327,7 @@ $("calQuick").addEventListener("submit", e => {
   events.push(ev); justSet(ev);
   $("calInput").value = "";
   saveEvents();
-  const undo = [T("復原"), () => { events = events.filter(x => x.id !== ev.id); wkSel = null; saveEvents(); calSay(""); }];
+  const undo = [T("復原"), () => { events = events.filter(x => x.id !== ev.id); wkSel = null; if (back) { todos.splice(back[0], 0, back[1]); saveTodos(); } saveEvents(); calSay(""); }];
   calSay(T("已加入：{x}", { x: `${dayLabel(q.date)} ${clockText(q)} ${q.title}` }), ...undo, ...(gSnap && gSnap.cals ? [T("也加到 Google 日曆"), () => { openUrl(gcalNew(q)); closePanels(); }] : []));
   revealEv(ev);
 });
@@ -5356,7 +5430,7 @@ function bounceNotice() {
 function armNotice() {
   clearTimeout(noticeTimer);
   noticeTimed = !noticeImp || !M.calHold || !!quiet();
-  if (noticeTimed) noticeTimer = setTimeout(!noticeImp ? endNotice : M.calHold ? parkNotice : missNotice, !noticeImp ? 8000 : island.classList.contains("open") ? 20000 : 60000);
+  if (noticeTimed) noticeTimer = setTimeout(!noticeImp ? endNotice : M.calHold ? parkNotice : missNotice, !noticeImp ? island.classList.contains("ntjoin") ? 20000 : 8000 : island.classList.contains("open") ? 20000 : 60000);
 }
 // 全螢幕時先收起來，結束後接著留
 function parkNotice() { const q = noticeCur; noticeMarks = []; if (q) { q[5] = true; noticeQ.push(q); } endNotice(); }
@@ -5365,13 +5439,19 @@ function refreshNotice(redo = true) {
   if (!noticeOn || !noticeCur) return;
   const [when, text, imp, ev] = noticeCur, e = evOf(ev), x = valOf(text), n = noticeQ.filter(q => q[2]).length;
   if (redo && (!x || (imp && ev && (!e || e.done || (daysTo(e.date) < 0 && !isCut(e) && !isSpan(e)))))) { noticeMarks = []; endNotice(); return; }
-  const w = valOf(when) + (imp && n ? "　" + T("後面還有 {n} 則", { n }) : "");
-  if ($("ntTime").textContent === w && $("ntText").textContent === x) return;
+  const w = valOf(when) + (imp && n ? "　" + T("後面還有 {n} 則", { n }) : ""), jn = joinBtn(e);
+  if ($("ntTime").textContent === w && $("ntText").textContent === x) { if (jn && redo) { fit(); seatPanel(); } return; }
   $("ntTime").textContent = $("xnTime").textContent = w; $("xnText").textContent = x.replace(/\t/g, " ");
   $("ntText").innerHTML = x.split("\n").map(l => { const [a, b] = l.split("\t"); return `<span class="ntl">${b == null ? esc(l) : `<i>${esc(a)}</i>\t<span>${esc(b)}</span>`}</span>`; }).join("\n");
   $("ntText").classList.toggle("tab", x.includes("\t"));
   island.style.setProperty("--nk", { exam: "#c39bff", due: "#ffad42", cls: "#7fabf7", meet: "#5cc596" }[e && kind(e)] || "#8fa3c4");
   if (redo) { fit(); seatPanel(); }
+}
+// 可以加入會議的時候才有那顆按鈕；一般提醒的島另外排（ntjoin）。有變回 true
+function joinBtn(e) {
+  const on = !undoId && !!joinNow(e), bs = island.querySelectorAll('[data-nt="join"]'), ch = bs[0].hidden === on;
+  bs.forEach(b => { b.hidden = !on; }); island.classList.toggle("ntjoin", on && !noticeImp);
+  return ch;
 }
 function tickNotice() {
   if (!noticeOn) { if (noticeQ.length) nextNotice(); return; }
@@ -5401,14 +5481,17 @@ island.addEventListener("click", e => {
   const k = b.dataset.nt;
   if (k === "later") {
     // 等到那時候就來不及的不列（還剩 40 分鐘就不給「1 小時後」）
+    const tm = ((noticeCur && valOf(noticeCur[4])) || []).some(([k]) => isTm(k));   // 煮麵還差一點：3、5、10 分鐘
     const [eve, name] = eveTime(), ev = evOf(noticeCur && noticeCur[3]), at = ev && (hasDue(ev) ? dueAt(ev) : ev.time);
     const n = new Date(), left = at ? daysTo(ev.date) * 1440 + toMin(at) - n.getHours() * 60 - n.getMinutes() : 0, late = m => left > 0 && m >= left;
-    island.querySelectorAll('[data-nt="eve"]').forEach(x => { x.textContent = name; x.hidden = late((eve - Date.now()) / 6e4); });
-    island.querySelectorAll('[data-nt="60"]').forEach(x => { x.hidden = late(60); });
+    island.querySelectorAll('[data-nt="eve"]').forEach(x => { x.textContent = name; x.hidden = tm || late((eve - Date.now()) / 6e4); });
+    island.querySelectorAll('[data-nt="60"]').forEach(x => { x.hidden = tm || late(60); });
+    island.querySelectorAll('[data-nt="3"], [data-nt="5"]').forEach(x => { x.hidden = !tm; });
     island.classList.add("ntlater"); fit(); seatPanel();
     clearTimeout(laterTimer); laterTimer = setTimeout(() => { island.classList.remove("ntlater"); if (noticeOn) { fit(); seatPanel(); } }, 10000);   // 沒選就換回來
     return;
   }
+  if (k === "join") { const ev = evOf(noticeCur && noticeCur[3]); if (ev) joinMeet(ev); endNotice(); return; }
   if (k === "done" && noticeEv) { undoNotice(noticeEv); return; }
   if (k === "undo") { setDone(undoId, false); endNotice(); return; }
   if (b.classList.contains("lt")) { laterNotice(k === "eve" ? eveTime()[0] : Date.now() + k * 6e4); noticeMarks = []; }
@@ -5440,7 +5523,7 @@ function endNotice() {
   if (m.length) markSeen(m);
   if (APP && appHidden && noticeImp) { noticeImp = false; appHide(); noticeTimer = setTimeout(endNotice, 350); return; }   // 先淡出，再換回平常的內容
   noticeImp = false; noticeCur = null;
-  noticeOn = false; undoId = ""; island.classList.remove("notice", "ntbig", "ntlater", "ntundo");
+  noticeOn = false; undoId = ""; island.classList.remove("notice", "ntbig", "ntlater", "ntundo", "ntjoin");
   if (!island.classList.contains("open")) useSpring("close");
   fit();
   if (APP) appHide();
@@ -5528,7 +5611,7 @@ function parseTimer(str) {
   const min = Math.round((+m[2] || 0) * 60 + (+m[3] || 0)), title = m[5].trim();
   if (min < 1 || min > 1440) return null;
   const q = title && parseQuick(title);
-  if (q && !q.bad && (q.time || /明天|後天|昨天|[週周]|\d\/\d|月/.test(title))) return null;
+  if (q && !q.bad && (q.time || q.dated)) return null;
   return { min, title: title.slice(0, 60) };
 }
 const tmDur = m => m < 60 ? T("{n} 分鐘", { n: m }) : m % 60 ? T("{h} 小時 {m} 分", { h: Math.floor(m / 60), m: m % 60 }) : T("{h} 小時", { h: m / 60 });
@@ -5537,11 +5620,19 @@ const tmLive = () => timers.filter(t => t.end > Date.now()).sort((a, b) => a.end
 const tmSave = () => store.set("timers", timers);
 const tmKey = t => "tm:" + t.id, isTm = k => String(k).startsWith("tm:");
 const tmAgo = t => { const l = Math.floor((Date.now() - t.end) / 6e4); return l < 1 ? T("時間到") : l < 60 ? T("時間到，{n} 分鐘前", { n: l }) : T("時間到，{h} 小時 {m} 分鐘前", { h: Math.floor(l / 60), m: l % 60 }); };
+// 時間寫在後面（煮麵 25分）或黏在前面（3分鐘泡麵）：換成「25分 煮麵」，讀不到回空的
+const TAIL_N = "(?:\\d+(?:\\.\\d+)?|[一二兩三四五六七八九十半]+)\\s*(?:個半|個)?\\s*(?:分鐘|分|小時|鐘頭|minutes?|mins?|hours?|hrs?)";
+const TAIL_A = new RegExp(`^(.*?\\D)\\s*(${TAIL_N})$`, "i"), TAIL_B = new RegExp(`^(${TAIL_N})(\\S.*)$`, "i");
+function tailTimer(v) {
+  const s = v.trim(), p = s.match(TAIL_A), q = !p && s.match(TAIL_B), x = p ? `${p[2]} ${p[1].trim()}` : q ? `${q[1]} ${q[2]}` : "";
+  return x && parseTimer(x) ? x : "";
+}
 function addTimer(tm) {
   const x = { id: uid(), title: tm.title || T("{d}到了", { d: tmDur(tm.min) }), end: Date.now() + tm.min * 6e4, min: tm.min };
   timers.push(x); tmSave(); $("calInput").value = "";
   calSay(T("開始計時 {d}　{x}", { d: tmDur(tm.min), x: tm.title }), T("取消"), () => { tmDrop(x.id); calSay(""); });
   renderCal();
+  flashRow($("calList").querySelector(`[data-tl="${CSS.escape(x.id)}"]`));
 }
 function tmDrop(id) { timers = timers.filter(t => t.id !== id); tmSave(); renderCal(); }
 // 預覽最多 3 個、一週 2 個，多的寫「+N」；× 是取消
@@ -5588,8 +5679,19 @@ if (APP) setInterval(() => {
 // ---------- 調歌詞：只收起兩側歌詞、這首歌自己的歌詞時間（加在整體的「歌詞時間」上面）----------
 const songOffs = () => { const v = store.get("songOff", {}); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; };
 let songOffId = null, songOffV = 0;
+// 換過歌詞的歌：{ 歌: [LRCLIB 的編號, 存的時間] }，下次播直接抓那一份
+let songPick = {};
+const loadPick = () => { const v = store.get("songPick", {}); songPick = v && typeof v === "object" && !Array.isArray(v) ? v : {}; };
+loadPick();
+const pickOf = id => (Array.isArray(songPick[id]) && songPick[id][0]) || 0;
+function setPick(id, lid) {
+  loadPick();
+  if (lid) songPick[id] = [lid, Date.now()]; else delete songPick[id];
+  const ks = Object.keys(songPick); if (ks.length > 300) ks.sort((x, y) => songPick[x][1] - songPick[y][1]).slice(0, ks.length - 300).forEach(k => delete songPick[k]);
+  store.set("songPick", songPick); songOffId = null;
+}
 function songOff() {
-  const id = spTrack ? String(spTrack.id || "") : "";
+  const p = spTrack && pickOf(spTrack.id), id = spTrack ? String(spTrack.id || "") + (p ? "#" + p : "") : "";
   if (id !== songOffId) { songOffId = id; const v = id && songOffs()[id]; songOffV = v && isFinite(v[0]) ? Math.max(-9.9, Math.min(9.9, +v[0])) : 0; }
   return songOffV;
 }
@@ -5613,12 +5715,67 @@ function lrShow() {
   $("lrLate").title = T("歌詞晚一點"); $("lrSoon").title = T("歌詞早一點");
   $("lrVal").textContent = o > 0 ? T("這首早 {s} 秒", { s }) : o < 0 ? T("這首晚 {s} 秒", { s }) : T("這首 準時");
   $("lrSide").textContent = T(sideOff ? "放回兩側" : "收起兩側"); $("lrSide").hidden = S.anim !== "side";
-  $("tLyr").classList.toggle("on", !!o || (sideOff && S.anim === "side"));
+  $("tLyr").classList.toggle("on", !!o || (sideOff && S.anim === "side") || !!(spTrack && pickOf(spTrack.id)));
+  // 換一份：第幾份、那一份的歌名和歌手（看得出是不是 Live 版或別人唱的）
+  const f = spTrack, r = f && f.raw, l = f && f.alts, i = l ? f.altI || 0 : 0;
+  $("lrAlt").textContent = T("換一份歌詞"); $("lrAlt").disabled = !f || f.lyrics === "loading" || !!(f.altBusy || f.altNone);
+  $("lrAltN").textContent = l && !f.altSay ? `${i + 1}/${l.length}` : "";
+  $("lrAltT").textContent = !f ? "" : f.altSay ? T(f.altSay) : l ? i ? [l[i].name, l[i].artist].join(" · ") : T(l[0] ? "原本的" : "原本的（沒有歌詞）") : r && r.pick ? [r.name, r.artist].join(" · ") : "";
+}
+const lrcKey = s => s.toLowerCase().replace(/[\s\p{P}]/gu, "");
+// 字有八成一樣、時間差的中位數不到 0.4 秒＝同一份（LRCLIB 同一份常被上傳很多次）。先轉成簡體再比
+function sameLrc(A, B, Z) {
+  const f = l => l.map(x => [x[0], lrcKey(Z ? toSimp(x[1], Z) : x[1])]).filter(x => x[1] && x[1] !== "♪"), a = f(A), b = f(B), m = new Map();
+  b.forEach(([s, w]) => m.set(w, [...(m.get(w) || []), s]));
+  const d = a.filter(x => m.has(x[1])).map(([s, w]) => Math.min(...m.get(w).map(u => Math.abs(u - s)))).sort((x, y) => x - y);
+  return !!a.length && d.length >= .8 * Math.max(a.length, b.length) && d[d.length >> 1] < .4;
+}
+// 找這首歌的其他份：長度差 10 秒內（人在看，比自動抓的 4 秒寬）、有時間、至少 4 句；歌手對得上的先，最多 8 份。第 1 份是原本會抓到的
+async function altFind(info) {
+  const nm = cleanTitle(info.name), got = new Map(), miss = [];
+  const q = async (p, keep) => { lrcFail = false; const l = await lrclib("search", p); if (lrcFail) miss.push(1); (Array.isArray(l) ? l : []).forEach(x => { if (hasLrc(x) && !x.instrumental && Math.abs((x.duration || 0) - info.dur) <= 10 && (!keep || keep(x))) got.set(x.id, x); }); };
+  await q({ track_name: nm, artist_name: info.first }); await q({ q: `${nm} ${info.first}` });
+  const Z = /[\u4e00-\u9fff]/.test(info.name + info.first) ? await loadZhConv() : null;
+  if (!got.size && Z) await q({ q: `${toSimp(nm, Z)} ${toSimp(info.first, Z)}` });
+  if (!got.size) await q({ q: nm }, x => normT(x.trackName) === normT(info.name));
+  // 現在放的是上次換的那一份：原本的要重新找
+  const now = info.raw && info.lyrics !== "none" && info.lyrics !== "offline" ? info.raw : null, c = { ...info }, o = now && now.pick ? await fetchLine(c, true) : now, out = [o];
+  if (now && !o && c.netFail) return { list: [], at: 0, fail: true };
+  [...got.values()].sort((x, y) => otherArtist(x, info) - otherArtist(y, info) || Math.abs(x.duration - info.dur) - Math.abs(y.duration - info.dur)).forEach(x => {
+    const p = parseLRC(x.syncedLyrics), lrc = p && dropPairs(p);
+    if (!lrc || lrc.length < 4 || out.some(y => y && sameLrc(y.lrc, lrc, Z))) return;
+    out.push({ lrc, kind: lrc.some(l => l[2]) ? "word" : "line", pick: x.id, name: x.trackName, artist: x.artistName });
+  });
+  let at = 0;
+  if (now && now.pick) { at = out.findIndex(y => y && y.pick === now.pick); if (at < 0) at = out.push(now) - 1; if (at > 7) { out.splice(1, 0, ...out.splice(at, 1)); at = 1; } }
+  return { list: out.slice(0, 8), at, fail: !!miss.length };
+}
+async function altUse(info, i) {
+  const r = info.alts[i];
+  info.altI = i; setPick(info.id, i && r ? r.pick : 0); lyricCache.set(info.id, r || null);
+  info.lyrics = r ? r.kind : "none"; info.raw = r;
+  const lrc = r ? await zhLyrics(r.lrc) : [[0, `${info.name} · ${info.first}`]];
+  if (spTrack !== info || info.raw !== r) return;
+  spShowTrack(info, lrc, t); spLyrStatus(); lrShow();   // 不走 showLyrics：它看到正在唱的那句一樣就不重建，往上捲會留著舊的句子
 }
 desk.classList.toggle("side-off", sideOff);
-if (!sideOff && store.get("sideOff", false)) store.set("sideOff", false);   // 昨天收的：今天放回
+if (!APPSET && !sideOff && store.get("sideOff", false)) store.set("sideOff", false);   // 昨天收的：今天放回
 $("tLyr").addEventListener("click", () => { island.classList.toggle("lyrow"); lrShow(); fit(); });
 $("lrSide").addEventListener("click", () => { const v = !sideOff; store.set("sideOff", v); if (v) store.set("sideOffDay", day5()); applySideOff(v); });
+document.querySelector(".x-lrow2").addEventListener("click", e => e.stopPropagation());
+$("lrAlt").addEventListener("click", async () => {
+  const f = spTrack;
+  if (!f || f.altBusy) return;
+  if (!f.alts) {
+    f.altBusy = true; f.altSay = "找其他的…"; lrShow();
+    const { list, at, fail } = await altFind(f);
+    f.altBusy = false; f.altSay = "";
+    if (list.length < 2) { f.altSay = fail ? "連不到歌詞網站" : "沒有別份了"; f.altNone = !fail; if (spTrack === f) lrShow(); return; }
+    f.alts = list; f.altI = at;
+    if (spTrack !== f) return;
+  }
+  altUse(f, ((f.altI || 0) + 1) % f.alts.length);
+});
 document.querySelector(".x-lrow").addEventListener("click", e => e.stopPropagation());   // 不然點到數字會把島釘住
 $("lrVal").addEventListener("click", () => setSongOff(0));
 // 按一下 0.2 秒，按住 0.45 秒後連續跑
@@ -5633,29 +5790,39 @@ if (APP) setInterval(() => {
   $("tLyr").hidden = !spTrack || idle;
   // 隔天早上 5:00 以後放回兩側；島展開時不動，使用者可能正在按
   if (sideOff && store.get("sideOffDay", "") !== day5() && !island.classList.contains("open")) { store.set("sideOff", false); applySideOff(false); }
-  const k = (spTrack ? spTrack.id : "") + S.anim + UI_LANG; if (k !== lrKey) { lrKey = k; lrShow(); }
+  const k = (spTrack ? spTrack.id + spTrack.lyrics : "") + S.anim + UI_LANG; if (k !== lrKey) { lrKey = k; lrShow(); if (sideOff && spTrack) lyrState(spTrack); }
 }, 500);
 setTimeout(lrShow);   // spTrack 在後面才宣告
 
 // ---------- 沒寫日期的待辦：做完前一直列著，不提醒、不算進小圓的數字 ----------
-const saveTodos = () => store.set("todos", todos);
-// 沒讀到日期也沒讀到幾點：整句原封不動就是名稱
+const saveTodos = () => { store.set("todos", todos); syncRaw.todos = localStorage.getItem("lyricIsland.todos") || ""; };   // 先記住是自己改的，不然清單會重畫、框和「復原」不見
+// 沒讀到日期也沒讀到幾點：名稱照打的，不用 parseQuick 換過全形、國字數字的
 function isTodo(v) {
   v = String(v || "").trim();
   if (!v) return false;
   const q = parseQuick(v);
-  return !!q && !q.bad && !q.odd && !q.time && q.date === todayStr() && String(q.title || "").replace(/\s/g, "") === v.replace(/\s/g, "");
+  return !!q && !q.bad && !q.odd && !q.time && !q.dated && !!q.title;
 }
 function addTodo(v) {
   const title = v.trim().slice(0, 80);
   $("calInput").value = "";
   if (todos.some(x => x.title === title)) { calSay(T("這件已經在裡面了")); return; }
+  if (todos.length >= 50) { $("calInput").value = v; calSay(T("待辦滿 50 件了，先把做完的打勾")); return; }
   const x = { id: uid(), title, t: Date.now() };
-  todos.push(x); if (todos.length > 50) todos.shift(); saveTodos();
+  todos.push(x); saveTodos();
   calSay(T("已加到待辦　{x}", { x: title }), T("復原"), () => { todos = todos.filter(y => y.id !== x.id); saveTodos(); renderCal(); calSay(""); });
   renderCal();
+  flashRow($("calList").querySelector(`[data-tdrow="${CSS.escape(x.id)}"]`));
 }
-function renameTodo(v) { const t = todos.find(x => x.id === fromTodo); if (t) { t.title = v.trim().slice(0, 80); saveTodos(); } endFromTodo(); $("calInput").value = ""; calSay(""); renderCal(); }
+function renameTodo(v) {
+  const t = todos.find(x => x.id === fromTodo), old = t && t.title, title = v.trim().slice(0, 80);
+  endFromTodo(); $("calInput").value = ""; calSay("");
+  if (!t) { addTodo(v); return; }
+  if (title === old) return;
+  t.title = title; saveTodos(); renderCal();
+  calSay(T("已改名　{x}", { x: title }), T("復原"), () => { const y = todos.find(x => x.id === t.id); if (y) { y.title = old; saveTodos(); renderCal(); } calSay(""); });
+}
+function cancelTodo() { endFromTodo(); $("calInput").value = ""; previewQuick(); }
 function endFromTodo() { fromTodo = ""; const i = $("calInput"); if (i.dataset.ph0) { i.placeholder = i.dataset.ph0; delete i.dataset.ph0; } }
 // 打勾：先劃掉，4 秒後才真的拿掉；4 秒內再點一次就是復原
 const tdGone = {};
@@ -5796,6 +5963,7 @@ $("lkReset").addEventListener("click", () => {
 
 // ---------- 兩顆小圓和面板 ----------
 function closePanels() {
+  if (fromTodo && $("pnCal").classList.contains("on")) cancelTodo();
   hidePeek();
   document.querySelectorAll(".panel.on").forEach(p => p.classList.remove("on"));
   document.querySelectorAll(".sat").forEach(b => b.setAttribute("aria-expanded", "false"));
@@ -5910,6 +6078,7 @@ $("ixEvents").addEventListener("keydown", e => { if (e.key === "Enter" || e.key 
 document.querySelectorAll(".cal-tabs button").forEach(b => b.addEventListener("click", () => { morphPanel($("pnCal"), () => { setCalView(b.dataset.view); placePanel($("pnCal"), $("satCal")); renderCal(); $("calList").scrollTop = 0; }); if (APP_SATS) { appPanelNow = null; appPanel(); } }));
 $("calWeek").addEventListener("click", e => {
   const nv = e.target.closest("[data-wk]"), mr = e.target.closest("[data-more]");
+  if (e.target.closest("#wkFree")) { copyFree(); return; }
   if (mr) { wkMore = !!mr.dataset.more; if (!wkMore) wkSel = null; renderWeek(); return; }
   if (nv) { wkMore = false; wkOff = nv.dataset.wk === "0" ? 0 : wkOff + +nv.dataset.wk; wkJump = true; wkSel = null; renderWeek(); return; }
   const bk = e.target.closest("[data-bell]"), bs = e.target.closest("[data-bset]");
@@ -5931,6 +6100,7 @@ document.addEventListener("pointerdown", e => { if (!e.target.closest(".panel, .
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (editing && document.querySelector("#pnCal.on")) { stopEdit(); return; }
+  if (fromTodo && document.querySelector("#pnCal.on")) { cancelTodo(); return; }
   if (document.querySelector(".panel.on")) { closePanels(); return; }
   if (island.classList.contains("open")) { if (island.contains(document.activeElement)) island.focus(); setPinned(false, false); setOpen(false); }
 });
@@ -6024,8 +6194,9 @@ const SYNC = {
     if (!p || !"lcr".includes(p.h) || !"tb".includes(p.v)) return;
     if (APP_FULL && !drag && (p.h !== POS.h || p.v !== POS.v || p.x !== POS.x || p.y !== POS.y)) movePos({ h: p.h, x: p.x, v: p.v, y: p.y });
   },
-  sideOff: () => { const v = !!store.get("sideOff", false) && store.get("sideOffDay", "") === day5(); if (v !== sideOff) applySideOff(v); },
+  sideOff: () => { if (APPSET) return; const v = !!store.get("sideOff", false) && store.get("sideOffDay", "") === day5(); if (v !== sideOff) applySideOff(v); },
   songOff: () => { songOffId = null; lrShow(); },
+  songPick: () => { loadPick(); songOffId = null; lrShow(); },
   todos: () => { todos = loadTodos(); renderCal(); },
   lyricOffset: () => { const v = +store.get("lyricOffset", 0); lyrOffset = isFinite(v) ? Math.max(-2, Math.min(2, v)) : 0; renderOffset(); },
   toTrad: () => { $("toTrad").checked = store.get("toTrad", true); if (spTrack && spTrack.raw) showLyrics(spTrack, spTrack.raw); },
@@ -6044,7 +6215,7 @@ async function syncGcal() {
   const r = await appCall("gcal", gSnap ? gSnap.v : null);
   if (!r || !Array.isArray(r.events)) return;
   gSnap = r;
-  gEvents = r.events.map(e => ({ id: e.id, k: e.k || e.id, ah: +e.ah || 0, sure: !!e.sure, to: e.to || "", et: e.et || "", d0: e.d0 || e.date, r: !!e.r && !REP_DUE.test(e.title), rp: !!e.r, date: e.date, time: e.time, end: e.end, title: e.title.replace(GDONE, "") || T("（沒有標題）"), note: e.note, tick: GDONE.test(e.title), g: true }));
+  gEvents = r.events.map(e => ({ id: e.id, k: e.k || e.id, ah: +e.ah || 0, sure: !!e.sure, to: e.to || "", et: e.et || "", d0: e.d0 || e.date, r: !!e.r && !REP_DUE.test(e.title), rp: !!e.r, date: e.date, time: e.time, end: e.end, title: e.title.replace(GDONE, "") || T("（沒有標題）"), note: e.note, tick: GDONE.test(e.title), g: true, u: /^https:\/\//.test(e.u || "") ? e.u : "" }));
   gEvents.forEach(e => { e.done = e.tick || !!gDone[gDoneKey(e)]; });
   // 自己打的又加到 Google 了：打過的勾帶過去，自己那筆就不留了（之後在 Google 改期或刪掉，舊的才不會又冒出來）
   if (APP) {
@@ -6538,7 +6709,7 @@ async function loadLyrics(info, tries = 0) {
   let word = null;
   wp.then(w => { if (w && spTrack === info) { word = w; lyricCache.set(info.id, w); return show(w); } });
   const line = await fetchLine(info);
-  if (spTrack !== info) return;
+  if (spTrack !== info || info.alts) return;   // 已經自己換了一份
   if (line && !word && !(tries && info.natMiss)) await show(line);   // 再找一次還是沒有，畫面上的就不用換
   const w = await wp;
   if (spTrack !== info || w) return;
@@ -6795,8 +6966,15 @@ function otherArtist(x, info) {
   return !!A && !!B && latin(A) === latin(B) && !A.includes(B) && !B.includes(A) && !a.some(k => k.length > 1 && b.includes(k));
 }
 // LRCLIB 的逐行歌詞
-async function fetchLine(info) {
+async function fetchLine(info, orig) {
   lrcFail = false;
+  const pk = !orig && pickOf(info.id);
+  if (pk) {
+    const x = await lrclib("get/" + pk, {}), p = x && parseLRC(x.syncedLyrics), lrc = p && dropPairs(p);
+    if (lrc) return { lrc, kind: lrc.some(l => l[2]) ? "word" : "line", pick: pk, name: x.trackName, artist: x.artistName };
+    if (lrcFail) { info.netFail = true; return null; }
+    setPick(info.id, 0);
+  }
   const tried = new Set();
   const tryVariant = async v => {
     const key = v.name + "|" + v.artist;

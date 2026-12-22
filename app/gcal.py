@@ -4,6 +4,7 @@
 """
 import datetime as dt
 import hashlib
+import html
 import json
 import logging
 import os
@@ -25,7 +26,7 @@ EVERY = 300        # 幾秒重抓一次
 RETRY = 60         # 抓失敗時幾秒後再試
 MAX_BYTES = 30 * 2 ** 20
 NO_CLASS = re.compile(r"停課|取消|放假|不上課|no class|cancel", re.I)
-AHEAD = re.compile(r"提前提醒\s*[:：]?\s*(\d{1,2})\s*天")   # 活動說明裡寫了就照這個天數提早提醒（說明的其他內容不給網頁）
+AHEAD = re.compile(r"提前提醒\s*[:：]?\s*(\d{1,2})\s*天")   # 活動說明裡寫了就照這個天數提早提醒（說明只另外拿會議連結，其他內容不給網頁）
 URL_OK = re.compile(r"https://calendar\.google\.com/calendar/ical/([^/\s?#]+)/(?:private-[\w-]+|public)/basic\.ics")
 TEMPLATE = """# 把 Google 行事曆的「iCal 格式的私人網址」貼在最下面，一行一個，存檔後幾秒內島就會讀到。
 # 在哪裡找：電腦開 Google 日曆 → 右上角齒輪「設定」→ 左邊點你的日曆 → 最下面「整合日曆」→「iCal 格式的私人網址」→ 複製。
@@ -33,6 +34,29 @@ TEMPLATE = """# 把 Google 行事曆的「iCal 格式的私人網址」貼在最
 # 開頭是 # 的行不會讀。不想連動了就把網址刪掉。
 
 """
+
+
+# 只認「進會議室」的網址：電話撥入、錄影、說明頁、下載頁都不算
+MEET = re.compile(r"""https://(?:
+    meet\.google\.com/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup/[\w-]+)
+  | (?:[\w-]+\.)*zoom\.us/(?:j|w|s|my)/[^\s<>"'\\]+
+  | teams\.(?:microsoft|live)\.com/(?:l/meetup-join|meet)/[^\s<>"'\\]+
+  | (?:[\w-]+\.)*webex\.com/(?:meet|join|[\w-]+/j\.php)[^\s<>"'\\]*
+)""", re.I | re.X)
+SAFE = re.compile(r"https://[\w.-]+\.safelinks\.protection\.outlook\.com/[^\s<>\"']*?[?&]url=([^&\s<>\"']+)[^\s<>\"']*", re.I)
+GOOGLE = re.compile(r"https://www\.google\.com/url\?(?:[^\s<>\"']*?&)?q=([^&\s<>\"']+)[^\s<>\"']*", re.I)
+
+
+def meet_url(ev):
+    """Google 自己的會議欄位 → 地點 → 說明。說明是 HTML，連結可能被 Outlook 或 Google 包過一層。"""
+    for k in ("X-GOOGLE-CONFERENCE", "LOCATION", "DESCRIPTION"):
+        s = html.unescape(str(ev.get(k) or ""))
+        for wrap in (SAFE, GOOGLE):
+            s = wrap.sub(lambda m: urllib.parse.unquote(m[1]), s)
+        m = MEET.search(s)
+        if m:
+            return m[0].rstrip(".,;:!?)]}>、。，；：！？）】」』")[:600]
+    return ""
 
 
 def read_urls(text):
@@ -146,6 +170,9 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
         k = "g" + hashlib.sha1(f'{owner}|{uid}{tag}'.encode()).hexdigest()[:12]
         base = {"id": "g" + key, "k": k, "d0": d0.isoformat(), "r": uid in repeats and not own, "title": " ".join(str(ev.get("SUMMARY") or "").split())[:80],
                 "note": " ".join(str(ev.get("LOCATION") or "").split())[:80]}
+        u = meet_url(ev)
+        if u:
+            base["u"] = u   # 只給網頁的「加入會議」；不放進 agenda（連結可能帶密碼）
         until = last if base["r"] else end_far   # 每週重複的只列前 6 週
         if d0 > until:
             continue
