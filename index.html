@@ -4231,6 +4231,8 @@ const fillStyle = v => Object.assign({}, BASE, PRESETS.find(p => p.id === "class
 // 「我的樣式」：動過微調就自動存一份，去試別的樣式之後點一下就能換回來
 const sameStyle = (a, b) => Object.keys(b).every(k => k === "wordShine" || SIDE_KEEP.includes(k) || a[k] === b[k]);
 const matchPreset = () => (PRESETS.find(p => sameStyle(S, { ...BASE, ...p.s, ...(APP_HOST ? { feather: 0 } : {}) })) || {}).id || "mine";
+// 存「我的樣式」時一起記它是從哪張改來的：點「我的樣式」再按「回到原本的樣子」就回到那張（使用者 12-22 選的）
+const saveMine = () => { store.set("myStyle", S); store.set("myFrom", store.get("styleFrom", "") || (booting ? "" : styleFrom().id)); };
 const markPreset = () => { const id = matchPreset(); allPresetBtns().forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id)); };
 function renderMine() {
   const m = store.get("myStyle", null), ok = !!m && typeof m === "object";
@@ -4245,6 +4247,7 @@ function renderMine() {
   b.append(sw, n, d);
   b.addEventListener("click", () => {
     const w = { ...fillStyle(store.get("myStyle", {})), ...sidePrefs() };
+    rstBack = null; store.set("styleFrom", store.get("myFrom", ""));   // 沒記過（舊存檔）就是空的，styleFrom() 會找差最少的那張
     for (const k in S) delete S[k];
     Object.assign(S, w);
     apply(); markPreset();
@@ -4262,7 +4265,7 @@ function setExpand(v) {
   rstBack = null;
   if (v === "stage" && S.anim !== "roll" && S.anim !== "side") { store.set("animBefore", S.anim); S.anim = "roll"; }
   if (v === "stack" && S.expandMode === "stage") { const a = store.get("animBefore", ""); if (S.anim === "roll" && a && [...$("anim").options].some(o => o.value === a)) S.anim = a; store.set("animBefore", ""); }
-  S.expandMode = v; apply(); store.set("myStyle", S); renderMine(); markPreset(); syncMatBar();
+  S.expandMode = v; apply(); saveMine(); renderMine(); markPreset(); syncMatBar();
   if (cur >= 0) showLine(cur);
   if (APPSET) { store.set("peekOpen", Date.now()); syncQuick(); } else peekOpen();
 }
@@ -4303,7 +4306,7 @@ function usePreset(id) {
     rstBack = null;
     if (k === "anim" && S.expandMode === "stage" && !["roll", "side"].includes(S.anim)) S.expandMode = "stack";   // 雙欄只有往上捲動排得出來
     apply();
-    if (!SIDE_KEEP.includes(k)) store.set("myStyle", S);   // 只調兩側的大小、位置，不要蓋掉「我的樣式」
+    if (!SIDE_KEEP.includes(k)) saveMine();   // 只調兩側的大小、位置，不要蓋掉「我的樣式」
     renderMine(); markPreset();
     if (["anim", "jump", "tilt", "peek", "sideSize", "sideFx", "sideTop", "hzTop"].includes(k) && cur >= 0) showLine(cur);
   });
@@ -4318,7 +4321,7 @@ function previewLang(g) {
 }
 [["fontEn", "en"], ["fontJa", "ja"]].forEach(([id, g]) => {
   const row = $(id + "OwnRow"), own = $(id + "Own");
-  const set = v => { S[id] = v; apply(); store.set("myStyle", S); renderMine(); markPreset(); previewLang(g); if (cur >= 0) showLine(cur); };
+  const set = v => { S[id] = v; apply(); saveMine(); renderMine(); markPreset(); previewLang(g); if (cur >= 0) showLine(cur); };
   $(id).addEventListener("input", () => {
     row._open = $(id).value === "*"; row.hidden = !row._open;
     if (row._open) own.focus(); else set($(id).value);
@@ -7554,7 +7557,7 @@ if (!PRESETS.some(p => p.id === hp) && !qs.get("mat") && savedStyle && typeof sa
   if (!store.get("wordShineOn", false)) { S.wordShine = true; store.set("wordShineOn", true); }
   apply();
   // 以前調好的樣式還沒有存成「我的樣式」：不是現成的樣式就先存一份
-  if (!store.get("myStyle", null) && matchPreset() === "mine") store.set("myStyle", S);
+  if (!store.get("myStyle", null) && matchPreset() === "mine") saveMine();
   markPreset();
 }
 booting = false; store.set("style", S);
