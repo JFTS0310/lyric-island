@@ -355,7 +355,7 @@
   .no-eq .eq { display: none; }
   @keyframes eq { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
 
-  .x-head { display: flex; align-items: center; gap: 12px; }
+  .x-head { display: flex; align-items: center; gap: 12px; height: 46px; }   /* 歌名兩行也不把下面的往下推 */
   /* 點一下固定展開：右上角插一根圖釘（從上面掉下來、晃一下站穩），再點一下拔掉 */
   .pin-mark { flex: none; width: var(--ic-s); height: var(--ic-s); margin-right: -4px; color: var(--hi); opacity: 0; transform: translateY(-8px) rotate(-30deg) scale(.6); transition: opacity var(--d1) ease, transform var(--d2) ease; }
   .pin-mark svg { display: block; width: 100%; height: 100%; }
@@ -367,8 +367,8 @@
   }
   .x-head .cover { width: 46px; height: 46px; border-radius: 10px; }
   .x-meta { flex: 1; min-width: 0; font-size: var(--t-m); line-height: var(--lh-name); }
-  .x-meta b { display: block; font-weight: 600; color: var(--hi); }
-  .x-meta span { color: var(--fg); }
+  .x-meta b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; color: var(--hi); }
+  .x-meta span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
   /* 歌名、歌手、時間這些資訊固定用乾淨的無襯線字（英數字用 Inter），只有歌詞換字體 */
   .island .x-meta, .island .x-bar, .island .side { font-family: "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif; font-weight: 500; }
   /* 日文的句子換成日文字體，漢字才會是日文的寫法；歌名、歌手這些資訊用日文黑體 */
@@ -387,7 +387,7 @@
   .track div { height: 100%; width: 100%; transform: scaleX(0); transform-origin: 0 50%; background: var(--hi); }
   .x-ctrl { display: flex; justify-content: center; gap: 22px; margin-top: 6px; }
   .x-ctrl button {
-    width: 32px; height: 32px; border: 0; border-radius: 50%;
+    width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
     background: transparent; color: var(--hi); cursor: pointer;
     display: grid; place-items: center;
   }
@@ -399,8 +399,9 @@
   .island:not(.stage-mode) .x-ctrl svg { width: 20px; height: 20px; }
   .island:not(.stage-mode) .x-ctrl #bPlay svg { width: 26px; height: 26px; }
   /* 展開時最下面一行：接下來的行程。沒有行程時不佔高度（--nx、fit 的 nextH） */
-  .x-next { display: none; position: absolute; left: 20px; right: 20px; bottom: 12px; height: 30px; align-items: center; gap: 8px; font: 500 13px/1 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; color: var(--fg); }
-  html.app .x-next, html.app .x-lrow { right: 120px; } html.app .island:has(#tLyr[hidden]) .x-next { right: 88px; }
+  /* 左 18：日曆圖示裡面自己有 2px 空白，畫出來剛好對齊封面的 20 */
+  .x-next { display: none; position: absolute; left: 18px; right: 20px; bottom: 12px; height: 30px; align-items: center; gap: 8px; font: 500 13px/1 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; color: var(--fg); }
+  html.app .x-next, html.app .x-lrow { right: 116px; } html.app .island:has(#tLyr[hidden]) .x-next { right: 84px; }
   .x-next { gap: 12px; overflow: hidden; } .x-next .xn-seg { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; color: var(--fg); }
   .x-next .xn-seg[hidden] { display: none; } .xn-tm { flex: 0 1 auto; max-width: 52%; } .xn-tm:has(+ .xn-ev[hidden]) { max-width: 100%; } .xn-ev { flex: 1 1 0; }
   .xn-ev .xn-join { flex: none; height: var(--btn-m); margin-left: 4px; padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); font: var(--w-main) var(--t-m)/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--hi); background: var(--fill); cursor: pointer; }
@@ -410,7 +411,7 @@
   .island.lyrow.open .x-next { display: none !important; } .island.lyrow.open .x-lrow { display: flex; }
   .x-lrow button { border: 0; border-radius: var(--r-pill); height: var(--btn-m); padding: 0 var(--btn-x); font: inherit; color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); cursor: pointer; }
   .x-lrow2 { display: none; position: absolute; left: var(--pad-isl); right: 20px; bottom: 46px; height: 30px; align-items: center; gap: 8px; font: 500 13px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--fg); white-space: nowrap; }
-  .island.lyrow.open .x-lrow2 { display: flex; } .island.stage-mode .x-lrow2 { z-index: 2; left: 218px; right: 120px; bottom: 12px; }
+  .island.lyrow.open .x-lrow2 { display: flex; } .island.stage-mode .x-lrow2 { z-index: 2; left: 218px; right: 116px; bottom: 12px; }
   .x-lrow2 button { flex: none; border: 0; border-radius: var(--r-pill); height: var(--btn-m); padding: 0 var(--btn-x); font: inherit; color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); cursor: pointer; }
   .x-lrow2 button:hover { background: var(--fillH); } .x-lrow2 button:disabled { opacity: var(--dis); cursor: default; }
   .x-lrow2 b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--hi); } .x-lrow2 b:empty { display: none; } .x-lrow2 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
@@ -426,8 +427,8 @@
   .x-tools { display: none; } .x-tools #lrFind { display: none; }
   .island.lrf:not(.lyrow, .xjoin) .x-tools #lrFind { display: inline-flex; align-items: center; align-self: center; width: auto; height: var(--btn-m); padding: 0 var(--btn-x); margin-right: 4px; border-radius: var(--r-pill); font: 500 13px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); white-space: nowrap; }
   .island.lrf:not(.lyrow, .xjoin) .x-tools #lrFind:hover { background: color-mix(in srgb, var(--hi) 24%, transparent); }
-  html.app .island.lrf:not(.lyrow, .xjoin) .x-next { right: calc(124px + var(--lf, 84px)); }
-  html.app .x-tools { display: flex; gap: 2px; position: absolute; z-index: 3; right: 16px; bottom: 12px; opacity: 0; pointer-events: none; transition: opacity var(--d1) ease; }
+  html.app .island.lrf:not(.lyrow, .xjoin) .x-next { right: calc(120px + var(--lf, 84px)); }
+  html.app .x-tools { display: flex; gap: 2px; position: absolute; z-index: 3; right: 12px; bottom: 12px; opacity: 0; pointer-events: none; transition: opacity var(--d1) ease; }
   html.app .island.open .x-tools { opacity: 1; pointer-events: auto; transition: opacity .3s ease .16s; }
   .x-tools button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--fg); cursor: pointer; display: grid; place-items: center; }
   html.app .island.idle .x-tools { bottom: 17px; }   /* 沒播歌時跟左邊那顆「打開 Spotify」對齊中線 */
@@ -829,7 +830,7 @@
   .island.notice:not(.open) .layer.compact:not(.notel) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
   .island .idlel.compact, .island .notel { font-family: "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif; font-weight: var(--w-name); font-size: var(--t-l); line-height: var(--lh-name); white-space: nowrap; }
   .idlel.compact.ev .ic-ico { display: none; }
-  .idlel.compact.ev::before { content: ""; flex: none; width: 4px; height: 16px; margin: 0 7px; border-radius: 2px; background: var(--kc, #8fa3c4); }
+  .idlel.compact.ev::before { content: ""; flex: none; width: 4px; height: 16px; margin-left: 4px; border-radius: 2px; background: var(--kc, #8fa3c4); }
   .ic-ico { flex: none; width: var(--ic-l); height: var(--ic-l); fill: none; stroke: var(--hi); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .ic-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--hi); }
   .ic-time { flex: none; color: var(--fg); font-variant-numeric: tabular-nums; font-size: 13px; }
@@ -848,17 +849,19 @@
   .nt-act { display: none; }
   /* 先藏起來：小條旁邊兩顆「幾點回來」，5 秒內不按就一直藏著 */
   .island:not(.nthide) .nt-act .hb { display: none !important; }
-  .island.nthide .notel .nt-act { display: flex; gap: 6px; margin-left: 12px; } .island.nthide .notel .nt-act button:not(.hb) { display: none; }
+  .island.nthide .notel .nt-act { display: flex; gap: 6px; margin-left: auto; } .island.nthide .notel .nt-act button:not(.hb) { display: none; }
   .island.nthide .notel .nt-act button.hb { height: var(--btn-m); padding: 0 12px; font-size: 13px; color: var(--hi); background: var(--fill); box-shadow: none; }
   /* 一般的會議提醒沒有「知道了」，只多一顆「加入會議」 */
-  .island.ntjoin .nt-act { display: flex; margin-left: 12px; } .island.ntjoin .nt-act button:not([data-nt="join"]) { display: none; }
+  .island:is(.ntjoin, .nthide) .notel { justify-content: flex-start; padding-right: 8px; }   /* 膠囊裡的膠囊：右邊跟上下一樣空 8 */
+  .island.ntjoin .nt-act { display: flex; margin-left: auto; } .island.ntjoin .nt-act button:not([data-nt="join"]) { display: none; }
   .island.ntjoin .nt-act button[data-nt="join"]:not([hidden]) { height: var(--btn-m); padding: 0 12px; font-size: 13px; color: var(--hi); background: var(--fill); box-shadow: none; }
   .island.ntjoin .nt-act button[data-nt="join"]:hover { background: var(--fillH); }
-  .pk-b .pk-join { position: absolute; right: 4px; top: 50%; translate: 0 -50%; height: var(--btn-s); padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); font: var(--w-main) var(--t-m)/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #10141c; background: #f2f3f6; cursor: pointer; }
-  .pk-b.hasjoin { padding-right: 88px; }
+  .pk-b .pk-join { position: absolute; right: 8px; top: 50%; translate: 0 -50%; height: var(--btn-s); padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); font: var(--w-main) var(--t-m)/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #10141c; background: #f2f3f6; cursor: pointer; }
+  .pk-b.hasjoin { padding-right: 92px; }
+  .ix-cal .pk-join { color: var(--hiOn, #10141c); background: var(--hi); }   /* 在島上：跟著桌布深淺反過來 */
   .island.nthide .notel .nt-act button.hb:hover { background: var(--fillH); }
   /* 計時中：日曆小圓換成剩幾分鐘，外圈是剩下的比例 */
-  .tm-ring { display: none; } .sat.timing > svg { display: none; } .sat.timing em { top: auto; bottom: -6px; right: -9px; box-shadow: 0 0 0 2px rgba(16,20,28,.9); }   /* 右下角會壓到島的邊，島是橘色提醒時才分得出來 */
+  .tm-ring { display: none; } .sat.timing > svg { display: none; } .sat.timing em { top: auto; bottom: -6px; box-shadow: 0 0 0 2px var(--satBase, rgb(24, 26, 32)); }   /* 換到右下角，不蓋數字；左右位置跟平常一樣，不壓到島 */
   .sat.timing .tm-ring { display: grid; place-items: center; position: absolute; inset: 0; border-radius: 50%; font: 700 14px/1 "Inter", "Noto Sans TC", sans-serif; font-variant-numeric: tabular-nums; }
   .sat.timing .tm-ring.sec, .sat.timing .tm-ring.w3, .sat.timing .tm-ring.w4 { font-size: var(--t-xs); } .sat.timing .tm-ring.w4 { letter-spacing: -.5px; }
   .sat.timing .tm-ring::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: conic-gradient(currentColor var(--tp), color-mix(in srgb, currentColor 22%, transparent) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); }
@@ -874,8 +877,9 @@
   .nt-act button:not([data-nt="ok"]) { background: transparent; color: #1d1200; box-shadow: inset 0 0 0 1.5px rgba(29,18,0,.55); }
   .nt-act button:not([data-nt="ok"]):hover { background: rgba(29,18,0,.1); }
   .island:not(.ntundo) .nt-act [data-nt="undo"], .island.ntundo .nt-act button:not([data-nt="undo"]), .nt-act button[hidden], .island:not(.ntlater) .nt-act .lt, .island.ntlater .nt-act button:not(.lt) { display: none; }
-  .island.ntbig .notel { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; grid-template-rows: 22px auto; align-content: center; align-items: center; column-gap: 16px; padding: 0 16px 0 24px; border-radius: inherit; background: #ffb340; cursor: pointer; }
+  .island.ntbig .notel { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; grid-template-rows: 22px auto; align-content: center; align-items: center; gap: 2px 16px; padding: 0 16px 0 24px; border-radius: inherit; background: #ffb340; cursor: pointer; }
   .island.ntbig .nt-dot { grid-row: 1 / 3; width: 12px; height: 12px; background: #c2260f; box-shadow: 0 0 0 6px rgba(194,38,15,.28); }
+  .island.ntbig.ntmul .notel .nt-dot { grid-row: 1; }   /* 好幾行：紅點跟第一行（時間）對齊 */
   .island.ntbig.notice .notel .nt-time { grid-column: 2; grid-row: 1; font-size: var(--t-xl); font-weight: var(--w-title); color: #8a1c08; }
   .island.ntbig .nt-text { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 27px; font-weight: 700; color: #1d1200; white-space: pre-wrap; overflow-wrap: anywhere; }
   .island.ntbig .nt-text.tab { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; }
@@ -883,7 +887,7 @@
   .nt-text.tab i { font-style: normal; font-variant-numeric: tabular-nums; opacity: .72; white-space: nowrap; }
   .island.ntbig .ntl:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
   .island.ntbig .nt-act { display: flex; gap: 8px; } .island.ntbig .notel .nt-act { grid-column: 3; grid-row: 1 / 3; }
-  .island.ntbig.ntcol .notel { grid-template-rows: 22px auto 46px; padding-bottom: 4px; } .island.ntbig.ntcol .nt-text, .island.ntbig.notice.ntcol .notel .nt-time { grid-column: 2 / 4; } .island.ntbig.ntcol .notel .nt-act { grid-column: 1 / 4; grid-row: 3; align-self: end; justify-content: flex-end; gap: 6px; } .island.ntbig.ntcol .notel .nt-act button { padding: 0 12px; }
+  .island.ntbig.ntcol .notel { grid-template-rows: 22px auto 46px; } .island.ntbig.ntcol .nt-text, .island.ntbig.notice.ntcol .notel .nt-time { grid-column: 2 / 4; } .island.ntbig.ntcol .notel .nt-act { grid-column: 1 / 4; grid-row: 3; align-self: end; justify-content: flex-end; gap: 6px; } .island.ntbig.ntcol .notel .nt-act button { padding: 0 12px; }
   .island.open.ntbig .x-notice { background: #ffb340; color: #1d1200; font-size: 16px; }
   .island.open.ntbig .x-notice b { color: #8a1c08; }
   .x-notice { position: absolute; z-index: 5; left: 8px; right: 8px; top: 8px; height: 60px; padding: 0 20px; border-radius: min(22px, calc(var(--radius) - 6px)); display: flex; align-items: center; gap: 12px;
@@ -891,12 +895,13 @@
     opacity: 0; visibility: hidden; transform: translateY(-10px); pointer-events: none; transition: opacity var(--d2) ease, transform var(--d3) var(--e-out), visibility 0s linear var(--d3); }
   .island.open.notice .x-notice { opacity: 1; visibility: visible; transform: none; transition: opacity var(--d2) ease, transform var(--d3) var(--e-out); }
   .island.open.ntbig .x-notice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; height: auto; min-height: 60px; padding: 10px 14px 10px 18px; }
-  .island.open.ntbig .x-notice .nt-dot { grid-row: 1 / 3; } .x-notice .nt-act { grid-column: 1 / 3; grid-row: 3; justify-content: flex-end; margin-top: 6px; pointer-events: auto; } .x-notice .nt-act button { padding: 0 var(--btn-lx); }
+  .island.open.ntbig .x-notice .nt-dot { grid-row: 1; } .island.open.ntbig.ntrow .x-notice .nt-dot { grid-row: 1 / 3; } .x-notice .nt-act { grid-column: 1 / 3; grid-row: 3; justify-content: flex-end; margin-top: 6px; pointer-events: auto; } .x-notice .nt-act button { padding: 0 var(--btn-lx); }
   .island.open.ntbig .x-notice b { font-size: 13px; line-height: 1.4; }
-  .island.open.ntbig .x-notice #xnText { grid-column: 2; white-space: pre-wrap; overflow-wrap: anywhere; max-height: max(44px, calc(var(--openH, 230px) - 108px)); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(29,18,0,.4) transparent; line-height: var(--lh-text); font-size: var(--t-l); }
-  .island.open.ntjoin .x-notice .nt-act { margin: 0 0 0 auto; }
+  .island.open.ntbig .x-notice #xnText { grid-column: 2; white-space: pre-wrap; overflow-wrap: anywhere; max-height: max(45px, calc(var(--openH, 230px) - 106px)); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(29,18,0,.4) transparent; line-height: var(--lh-name); font-size: var(--t-xl); }
+  .island.open.ntjoin .x-notice .nt-act { margin: 0 0 0 auto; --hi: var(--pkHi); --fill: color-mix(in srgb, var(--pkHi) 14%, transparent); --fillH: color-mix(in srgb, var(--pkHi) 24%, transparent); }   /* 這條永遠是深底 */
   /* 名稱一行放得下：按鈕放右邊，提醒條變矮，不會把播放鍵蓋掉一半 */
   .island.open.ntbig.ntrow .x-notice { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .island.open.ntbig.ntsm .x-notice #xnText { font-size: var(--t-l); }
   .island.open.ntbig.ntrow .x-notice .nt-act { grid-column: 3; grid-row: 1 / 3; align-self: center; margin-top: 0; }
   .x-notice b { flex: none; color: var(--pkFg); font-variant-numeric: tabular-nums; }
   .x-notice #xnText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
@@ -1125,7 +1130,7 @@
   .ev button.ed { float: right; width: auto; height: var(--btn-s); margin: -1px 0 0 2px; padding: 0 var(--btn-x); font: inherit; font-size: 12px; line-height: 1; color: var(--pkFg); }
   .ev button.ed { font-weight: var(--w-name); }
   .wk-act { display: inline-flex; flex-wrap: wrap; gap: 0 2px; margin-left: .5em; } .wk-act .wk-link { min-width: 32px; padding: 0 8px; }
-  .ev button.bell, .wk-info .bell { float: right; display: inline-flex; align-items: center; gap: 4px; width: auto; height: var(--btn-s); margin: -1px 0 0 6px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; font: inherit; font-size: 12px; line-height: 1; color: var(--pkFg); }
+  .ev button.bell, .wk-info .bell { float: right; display: inline-flex; align-items: center; gap: 4px; width: auto; height: var(--btn-s); margin: -1px 0 -1px 6px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; font: inherit; font-size: 12px; line-height: 1; color: var(--pkFg); }
   .ev button.bell.on, .wk-info .bell.on { color: var(--pkDue); }
   .ev button.bell:not(.on) { color: var(--pkFg); }
   .wk-info .bell { color: var(--pkFg); } .wk-info .bell:hover { background: rgba(255,255,255,.1); }
@@ -1228,7 +1233,7 @@
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 -1px 1px rgba(255,255,255,.5), inset 0 -14px 16px -14px rgba(255,255,255,.3),
       inset 1px 0 0 rgba(255,170,170,.10), inset -1px 0 0 rgba(160,190,255,.12), var(--rimSh, 0 0 0 transparent), var(--sh-isl);
   }
-  html.app .sat { box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1px rgba(255,255,255,.35), var(--sh-isl); }
+  html.app .sat { box-shadow: inset 0 0 0 1px rgba(255,255,255,var(--satRim, .2)), inset 0 1px 1px rgba(255,255,255,var(--satTop, .35)), var(--sh-isl); }
   html.app .sat[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px var(--satHi, #fff), var(--sh-isl); }
   html.app .panel { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), var(--sh-pn); background: rgba(24, 26, 32, .97); }
   /* 預覽小卡也用小陰影：視窗只在它周圍 16px 收畫面，大陰影會被切成方框，看起來像一圈怪光暈 */
@@ -1257,7 +1262,7 @@
   html.app .island.solid { --over: linear-gradient(var(--tint), var(--tint)); }
   html.app .island.darkglass { --rimIn: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 -1px 1px rgba(255,255,255,.5), inset 0 -14px 16px -14px rgba(255,255,255,.3),
     inset 1px 0 0 rgba(255,170,170,.10), inset -1px 0 0 rgba(160,190,255,.12); }
-  html.app .sat { --rimIn: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1px rgba(255,255,255,.35); }
+  html.app .sat { --rimIn: inset 0 0 0 1px rgba(255,255,255,var(--satRim, .2)), inset 0 1px 1px rgba(255,255,255,var(--satTop, .35)); }
   html.app .sat[aria-expanded="true"] { --rimIn: inset 0 0 0 1.5px var(--satHi, #fff); }
   html.app .panel { --rimIn: inset 0 0 0 1px rgba(255,255,255,.1); }
   html.app .island.mat-prism { --over: linear-gradient(var(--tint), var(--tint)); --rimIn: inset 0 1px 1px rgba(255,255,255,var(--rimTop, .52)); }
@@ -1301,6 +1306,7 @@
   html.app.lq-bd .sat .bdw canvas, html.app.lq-bd .panel .bdw canvas, html.app.lq-bd .peek .bdw canvas { filter: blur(18px) saturate(1.2); }
   /* 貼著螢幕邊時截不到外面，模糊的邊緣會變透明：墊深色，不會透出後面 */
   html.app.lq-bd .sat .bdw, html.app.lq-bd .panel .bdw, html.app.lq-bd .peek .bdw { background: rgb(24, 26, 32); }
+  html.app.lq-bd .sat .bdw { background: var(--satBase, rgb(24, 26, 32)); }   /* 淺色桌布時小圓是淺的，墊深色上緣會髒一塊 */
   /* 毛玻璃關著（或第一張截圖還沒到）時沒有東西可以折射：改成一般的深色底 */
   html.app:not(.bd-on) .island.mat-liquid { background: var(--tint) !important; }
   html.app:not(.bd-on) .island.mat-liquid #lqCanvas { display: none; }
@@ -1318,6 +1324,8 @@
   .island.mat-coverfluid .bg-over {
     background: radial-gradient(120% 95% at 50% 0%, rgba(255,255,255,.08), transparent 55%);
   }
+  /* 邊線畫在畫布上面那層（寫在島上會被畫布蓋住）；跟小圓的邊一樣亮 */
+  .island:is(.mat-coverfluid, .mat-coverblur, .mat-lyricify, .mat-grain) .bg-over { box-shadow: inset 0 0 0 1px var(--grRim, rgba(255,255,255,.11)), inset 0 1px 1px rgba(255,255,255,.22); }
 
   /* 3. 模糊封面（Spotify 沉浸底圖＋左側封面透光） */
   .island.mat-coverblur {
@@ -1451,7 +1459,7 @@
   /* 頂端中央「妙控條」（Magic Strip） */
   .island.stage-mode .x-head {
     grid-column: 1; grid-row: 1;
-    flex-direction: column; align-items: flex-start; gap: 8px;
+    flex-direction: column; align-items: flex-start; gap: 8px; height: auto;
   }
   .island.stage-mode .x-head .cover {
     width: 128px; height: 128px; border-radius: var(--r-l);
@@ -1483,7 +1491,7 @@
   .island.stage-mode .x-bar #tEnd { grid-column: 2; grid-row: 2; text-align: right; }
   .island.stage-mode .x-ctrl {
     grid-column: 1; grid-row: 3;
-    justify-content: space-between; gap: 4px; margin-top: 2px; padding: 0 2px;
+    justify-content: space-between; gap: 4px; margin: 2px -9px 0;   /* 圖示對齊進度條兩端 */
   }
   .island.stage-mode .x-ctrl button { width: 26px; height: 26px; }
   .island.stage-mode .x-ctrl button svg { width: 16px; height: 16px; }
@@ -1595,7 +1603,7 @@
     <!-- 第一次開電腦版：島先出現 10 秒，說開好了、設定在哪 -->
     <div class="layer compact wel">
       <svg class="ic-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
-      <div class="wl-text"><b id="welA">歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞</b><span id="welB">設定：滑鼠移到島上，按右下角的齒輪</span></div>
+      <div class="wl-text"><b id="welA">歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞</b><span id="welB">設定：滑鼠移到島上，按最右下角的圖示</span></div>
     </div>
   </div>
   <button class="sat sat-l" id="satCal" type="button" aria-label="行程" aria-expanded="false" aria-controls="pnCal">
@@ -2018,7 +2026,7 @@ const EN = {
   "♪ 純音樂": "♪ Instrumental", "找歌詞中…": "Looking for lyrics…", "找不到這首的歌詞": "No lyrics found for this song", "找不到歌詞": "No lyrics", "連不到歌詞網站": "Can't reach the lyrics site",
   "連不到歌詞網站，稍後會再找": "Can't reach the lyrics site. Will try again soon.",
   "歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞": "Lyric Island is running. Play a song on Spotify to see lyrics.",
-  "設定：滑鼠移到島上，按右下角的齒輪": "Settings: point at the island and click the gear in its corner",
+  "設定：滑鼠移到島上，按最右下角的圖示": "Settings: point at the island and click the last icon in the corner",
   "程式有新版": "New version available", "打開設定就能下載": "Open settings to download it", "下載": "Download", "先從右下角的圖示把現在這個結束，再開新的。設定都會留著。": "Quit this one from its tray icon, then open the new one. Your settings stay.",
   "這裡是島的位置。": "This moves the island.", "調兩側歌詞的位置 ›": "Move the side lyrics ›",
   "預覽（字放大過）": "Preview (text enlarged)",
@@ -2698,6 +2706,7 @@ const minContrast = (c, comps) => Math.min(...comps.map(x => contrast(c, x)));
 // 黑白模式選黑或白中「最差那一段」對比較高的；同色系模式沿用背景色相、只拉開明度。
 // 底色濃度是下限，對比不到 4.5:1 時自動把玻璃加深（或調亮）到看得清楚為止。
 let auto = {}, prevText = null;
+let satMix = null, satKey = "";   // 封面類背景：島畫出來的平均色，給小圓用（satFromStage 量）
 // 實色、完全不透明：看不到後面，程式也不用截圖
 const solidFull = () => ["covergrad", "coverfluid", "coverblur", "obsidian", "grain", "lyricify"].includes(S.material) || (S.material === "solid" && S.alpha >= 100);
 function autoColor() {
@@ -2772,7 +2781,7 @@ function autoColor() {
     island.style.setProperty("--lqTop", darkText ? .85 : .66);
     island.style.setProperty("--prSpec", darkText ? .34 : .20);
   }
-  if (isGrain) island.style.setProperty("--grRim", darkText ? "rgba(28,24,18,.14)" : "rgba(255,248,236,.10)");
+  if (isGrain) island.style.setProperty("--grRim", darkText ? "rgba(28,24,18,.14)" : "rgba(255,248,236,.10)"); else island.style.removeProperty("--grRim");
   island.style.setProperty("--tint", rgba(tint, tintA));
   if (cg) { island.style.setProperty("--cg1", rgb2hex(hsl2rgb(ch, cSat, .26))); island.style.setProperty("--cg2", rgb2hex(hsl2rgb(ch, cSat + .05, .11))); }
 
@@ -2793,7 +2802,8 @@ function autoColor() {
     fg = rgba(fc, +fa.toFixed(2));
   }
   island.style.setProperty("--hi", hi);
-  const satBg = S.material === "darkglass" ? "rgba(0,0,0,.88)"
+  const satBg = satMix && ["coverfluid", "coverblur", "lyricify"].includes(S.material) && satKey.startsWith(S.material) ? rgba(satMix, .94)
+    : S.material === "darkglass" ? "rgba(0,0,0,.88)"
     : S.material === "obsidian" ? "rgba(10,11,16,.92)"
     : S.material === "lyricify" ? rgba(hsl2rgb(ch, Math.min(cs, .38), .26), .92)
     : (S.material === "coverfluid" || S.material === "coverblur") ? rgba(hsl2rgb(ch, Math.min(cs, .5), .18), .90)
@@ -2801,6 +2811,9 @@ function autoColor() {
     : cg ? rgba(hsl2rgb(ch, cSat, .2), .96) : rgba(tint, Math.max(S.material === "liquid" ? .24 : 0, tintA));
   desk.style.setProperty("--satTint", satBg);
   desk.style.setProperty("--satHi", hi);
+  // 小圓的邊跟島一樣亮：[一圈, 上緣]
+  const sr = dg || !glass ? [.11, .22] : GLASSY.includes(S.material) ? (darkText ? [.55, .8] : [.2, .45]) : darkText ? [.56, .85] : [.34, .66];
+  desk.style.setProperty("--satRim", sr[0]); desk.style.setProperty("--satTop", sr[1]); desk.style.setProperty("--satBase", darkText ? "rgb(252, 253, 255)" : "rgb(24, 26, 32)");
   island.style.setProperty("--fg", fg);
   const sc = darkText ? "rgba(255,255,255,.85)" : "rgba(0,0,0,.75)";
   const fx = [];
@@ -2810,6 +2823,7 @@ function autoColor() {
 
   // 頻譜條跟著文字顏色走：島後面亮（深色字）就用深色條，島後面暗就用淺色條，不會白底白條看不到
   const hiDark = lum(hex2rgb(/^#[0-9a-f]{6}$/i.test(hi) ? hi : "#ffffff")) < .35;
+  island.style.setProperty("--hiOn", hiDark ? "#ffffff" : "var(--onLight)");   // 用 --hi 當底色的按鈕，上面的字
   const specRGB = S.glowColor === "cover" ? hsl2rgb(rgb2hsl(COVER_RGB)[0], .55, hiDark ? .3 : .74) : hex2rgb(/^#[0-9a-f]{6}$/i.test(hi) ? hi : "#ffffff");
   auto = { hi, fg, tint, tintA, darkText, bri, spec: rgba(specRGB, hiDark ? .3 : .24) };
   if (typeof markBgDirty === "function") markBgDirty();
@@ -3016,6 +3030,16 @@ function loadMaterials() {
     document.head.appendChild(el);
   });
 }
+// 小圓的底色照島上畫布的平均色（壓暗一點，圖示才清楚）；同一張封面、同一種背景只量一次
+function satFromStage(cv) {
+  const k = [S.material, COVER_RGB, COVER_PAL].join("|");
+  if (k === satKey || !cv.width || performance.now() < sizingUntil) return;   // 島變大變小的途中，模糊封面還沒重畫
+  const g = Object.assign(document.createElement("canvas"), { width: 8, height: 8 }).getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingQuality = "high"; g.drawImage(cv, 0, 0, 8, 8);
+  const d = g.getImageData(0, 0, 8, 8).data, c = [0, 0, 0];
+  for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) c[j] += d[i + j] / 64;
+  satKey = k; satMix = c.map(v => v * .82); autoColor();
+}
 function drawBgStage(now) {
   // 平滑更新游標追光角度（供液態玻璃、稜鏡微晶、黑曜光暈使用）
   ptr.x += (ptr.tx - ptr.x) * .16; ptr.y += (ptr.ty - ptr.y) * .16;
@@ -3042,6 +3066,7 @@ function drawBgStage(now) {
   else if (S.material === "grain") renderGrain(cv, W, H);
   else if (S.material === "lyricify") renderLyricifyMesh(cv, W, H, now);
   bgDirty = false;
+  if (S.material !== "grain") satFromStage(cv);
 }
 
 desk.addEventListener("pointermove", e => {
@@ -3722,7 +3747,7 @@ function showSide(i, animate) {
   askSideTone();
 }
 // 島：收合時放封面、歌名、歌手、律動條；展開時沒有歌詞那一塊
-const nextH = () => { const c = island.classList; return c.contains("lyrow") && !c.contains("stage-mode") ? 66 : c.contains("has-next") || c.contains("lyrow") || (c.contains("lrf") && !c.contains("stage-mode")) ? 32 : 0; };   // 「接下來」那一行的高度
+const nextH = () => { const c = island.classList; return c.contains("lyrow") && !c.contains("stage-mode") ? 66 : c.contains("has-next") || c.contains("lyrow") || (c.contains("lrh") && !c.contains("stage-mode")) ? 32 : 0; };   // 「接下來」那一行的高度
 function fitSide() {
   const open = island.classList.contains("open"), maxW = maxOpenW();
   $("tierInfo").textContent = "";
@@ -4184,7 +4209,7 @@ const inertX = () => document.querySelectorAll(".layer.expanded, .x-tools").forE
 inertX();
 const setOpen = v => {
   if (!v) island.classList.remove("lyrow");
-  useSpring(v ? "open" : "close"); island.classList.toggle("open", v); fit();
+  useSpring(v ? "open" : "close"); island.classList.toggle("open", v); fit(); rowNotice();
   inertX();
   // 程式的毛玻璃：島變大變小後後面蓋到的範圍不一樣，展開／收起完再照新的範圍算一次顏色
   if (APP && BD.on) { clearTimeout(openColorTimer); openColorTimer = setTimeout(autoColor, (S.springDur || 560) + 60); }
@@ -4532,12 +4557,15 @@ function renderIdle() {
 }
 // 展開時的重要提醒：名稱和按鈕排得進同一行就並排
 function rowNotice() {
-  island.classList.remove("ntrow");
-  if (!noticeOn || !noticeImp) return;
+  const keep2 = island.classList.contains("ntlater") && !island.classList.contains("ntrow");   // 兩排的時候按了「等一下」：照兩排，按鈕不要從滑鼠底下跑掉
+  island.classList.remove("ntrow", "ntsm");
+  if (!noticeOn || !noticeImp || keep2) return;
   const wide = (el, f) => { meas.style.font = `600 ${f}px "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`; meas.textContent = el.textContent; return meas.getBoundingClientRect().width; };
   const act = island.querySelector(".x-notice .nt-act").getBoundingClientRect().width && [...island.querySelectorAll(".x-notice .nt-act button")].reduce((s, b) => s + (b.offsetWidth && b.offsetWidth + 8), 0);
-  const room = (parseFloat(island.style.getPropertyValue("--openW")) || 400) - 16 - 18 - 14 - 24 - 12 - 12 - act;
-  island.classList.toggle("ntrow", !$("xnText").textContent.includes("\n") && Math.max(wide($("xnText"), 14), wide($("xnTime"), 13)) + 4 < room);
+  const room = (parseFloat(island.style.getPropertyValue("--openW")) || 400) - 16 - 18 - 14 - 24 - 12 - act;
+  const one = !$("xnText").textContent.includes("\n") && wide($("xnTime"), 13) + 4 < room, fits = f => one && wide($("xnText"), f) + 4 < room;
+  const big = fits(16), row = big || fits(14);   // 大字放不下就用小一點的字，還是放不下才換行
+  island.classList.toggle("ntrow", row); island.classList.toggle("ntsm", row && !big);
 }
 // 沒播歌、或提醒蓋過收合的島時，島的大小照這些內容算
 function fitAlt() {
@@ -4564,7 +4592,7 @@ function fitAlt() {
     const act = btns.reduce((s, b) => s + width(b.textContent, "600 14px") + 40, -8);
     const cut = lines.map(t => t.split("\t")), tc = Math.max(0, ...cut.map(x => x.length > 1 ? width(x[0], "700 18px", "tabular-nums") + 14 : 0));   // 分兩欄時：時間那欄多寬
     const lw = cut.map(x => width(x[1] ?? x[0], "700 18px") + (x.length > 1 ? tc : 0)), col = maxC < 560 || (lines.length > 1 && Math.max(...lw) + 64 + act > maxC), side = 24 + 12 + 16 + 16 + 4 + (col ? 0 : 16 + act);
-    island.classList.toggle("ntcol", col); colH = col ? 58 : 0;
+    island.classList.toggle("ntcol", col); colH = col ? 48 : 0;
     w = Math.max(width($("ntTime").textContent, "700 16px", "tabular-nums"), ...lw, col ? act - 28 : 0) + side;
     meas.style.fontVariantNumeric = "";
     const room = Math.min(w, maxC) - side;   // 太長的名稱換行，不要切掉
@@ -4572,17 +4600,18 @@ function fitAlt() {
     rows = cut.reduce((n, x) => { meas.style.width = room - (x.length > 1 ? tc : 0) + "px"; meas.textContent = x[1] ?? x[0]; return n + Math.max(1, Math.round(meas.getBoundingClientRect().height / 27)); }, 0);
     for (const k of ["overflow-wrap", "width", "line-height"]) meas.style.removeProperty(k);
     meas.style.whiteSpace = "nowrap";   // 沒有「做完了」也還有那一格的間距
+    island.classList.toggle("ntmul", rows > 1);
   } else if (ntc) {
     meas.textContent = $("ntTime").textContent + "　" + $("ntText").textContent;
     w = meas.offsetWidth + 28 + 8 + 20 + 4;
-    if (island.classList.contains("ntjoin")) w += island.querySelector('.notel [data-nt="join"]').offsetWidth + 12;
-    if (island.classList.contains("nthide")) w += [...island.querySelectorAll(".notel .hb")].reduce((s, b) => s + b.offsetWidth + 6, 12);
+    if (island.classList.contains("ntjoin")) w += island.querySelector('.notel [data-nt="join"]').offsetWidth - 4;
+    if (island.classList.contains("nthide")) w += [...island.querySelectorAll(".notel .hb")].reduce((s, b) => s + b.offsetWidth + 6, -10);
   } else {
     meas.textContent = $("icText").textContent;
     // offsetWidth 會四捨五入，差不到 1px 就會被加上「…」
     const tw = Math.ceil(meas.getBoundingClientRect().width);
     meas.style.fontSize = "13px"; meas.textContent = $("icTime").textContent;
-    w = tw + Math.ceil(meas.getBoundingClientRect().width) + 28 + 18 + 20 + 8;
+    w = tw + Math.ceil(meas.getBoundingClientRect().width) + 28 + ($("idleC").classList.contains("ev") ? 8 : 18) + 20 + 8;   // 左邊是色條（4＋4）或音符（18）
   }
   w = Math.min(Math.max(w, 150), maxC);
   const h = big ? 22 + 27 * rows + 26 + colH : ntc ? 42 : 38;
@@ -4854,7 +4883,7 @@ function peekBody(withDay, fold = false, max = 99, noDay = false) {
   const td = todayStr(), now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), today = dayEvents(td);
   const allday = today.filter(e => !e.time).sort((a, b) => kindRank(a) - kindRank(b)), all = today.filter(e => e.time);
   const chips = (l, d) => l.length ? `<div class="pk-all">${l.slice(0, max < 99 ? 3 : 99).map(e => `<span class="pk-chip${kindCls(e)}">${esc(e.title)}${evLast(e) > d ? `<small>${T("到 {d}", { d: md(evLast(e)) })}</small>` : ""}</span>`).join("")}${max < 99 && l.length > 3 ? `<span class="pk-chip${l.slice(3).some(e => kindRank(e) < 2) ? " k-due" : ""}">+${l.length - 3}</span>` : ""}</div>` : "";
-  // 重疊的放同一列；列高照時間長短（一小時 32px，最少 30、最多 104）。at：現在幾分，明天的給 -1
+  // 重疊的放同一列；列高照時間長短（一小時 32px，最少 30、最多 104），已經結束的只留一行。at：現在幾分，明天的給 -1
   const table = (timed, at, left) => {
     if (!timed.length) return "";
     const cols = evCols(timed), rows = [];
@@ -4863,7 +4892,7 @@ function peekBody(withDay, fold = false, max = 99, noDay = false) {
     return `<div class="pk-tt">` + rows.slice(0, max).map(r => {
       const most = Math.max(...r.items.map(a => r.items.filter(b => b[1] === a[1]).length)), 
         gap = most < 2 ? 0 : Math.min(...r.items.flatMap(a => r.items.filter(b => b[1] === a[1] && b[3] > a[3]).map(b => b[3] - a[3]))),
-        H = Math.max(30 * most, Math.min(104, (r.e - r.s) / 60 * 32), gap ? Math.min(180, 30 * (r.e - r.s) / Math.max(20, gap)) : 0),   // 同一欄疊很多件、接得很近時拉高，才不會互相蓋到
+        H = Math.max(30 * most, r.e <= at ? 0 : Math.min(104, (r.e - r.s) / 60 * 32), gap ? Math.min(180, 30 * (r.e - r.s) / Math.max(20, gap)) : 0),   // 同一欄疊很多件、接得很近時拉高，才不會互相蓋到
         only = r.items.length < 2 && hasDue(r.items[0][0]) && !vague(r.items[0][0]) ? dueAt(r.items[0][0]) : "";
       return `<div class="pk-row"><span>${only || hmOf(r.s)}</span><div class="pk-area" style="height:${H.toFixed(0)}px">` + r.items.map(([e, c, n, s, x]) => {
         const hh = Math.max(28, (x - s) / (r.e - r.s) * H - 2), top = Math.min((s - r.s) / (r.e - r.s) * H, H - hh);   // 深夜的短行程不能掉到下一列
@@ -5144,7 +5173,7 @@ $("calList").addEventListener("click", e => {
 const MEET_URL = /https:\/\/(?:meet\.google\.com\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup\/[\w-]+)|(?:[\w-]+\.)*zoom\.us\/(?:j|w|my|s|wc\/join|wc(?=\/\d))\/[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+|teams\.(?:microsoft\.com|live\.com|cloud\.microsoft)\/(?:l\/meetup-join|meet)\/[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+|(?:[\w-]+\.)*webex\.com\/(?:(?:meet|join)\/|[\w-]+\/j\.php)[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]*)/i;
 const meetOf = e => !e ? "" : e.u || ((String(e.note || "").match(MEET_URL) || [])[0] || "").replace(/[.,;:!?()[\]{}]+$/, "");
 // 開始前 15 分到結束：現在可以加入（跨午夜的也算）
-const joinNow = e => { const u = meetOf(e); if (!u || e.done || !e.time || Math.abs(daysTo(e.date)) > 1) return ""; const [s, x] = evSpan(e), m = (Date.now() - new Date(e.date + "T" + e.time)) / 6e4; return m >= -15 && m < (e.end && toMin(e.end) < s ? toMin(e.end) + 1440 : x) - s ? u : ""; };
+const joinNow = e => { const u = meetOf(e); if (!u || e.done || !e.time || Math.abs(daysTo(e.date)) > 1 || (daysTo(e.date) > 0 && !startsHere(e))) return ""; const [s, x] = evSpan(e), m = (Date.now() - new Date(e.date + "T" + e.time)) / 6e4; return m >= -15 && m < (e.end && toMin(e.end) < s ? toMin(e.end) + 1440 : x) - s ? u : ""; };
 function joinMeet(e) { openUrl(joinNow(e) || meetOf(e)); notified.add(e.id + "@0"); notified.add(e.id + "@10"); for (let i = noticeQ.length; i--;) if (noticeQ[i][3] === e.id) noticeQ.splice(i, 1); }   // 進去了就不用再跳「時間到」
 document.addEventListener("click", ev => { const b = ev.target.closest("[data-join]"), e = b && evOf(b.dataset.join); if (!e) return; ev.stopPropagation(); ev.preventDefault(); joinMeet(e); hidePeek(); if (noticeOn && noticeCur && noticeCur[3] === e.id) endNotice(); }, true);
 const openUrl = u => APP || APPSET ? appCall("open_link", u) : window.open(u, "_blank", "noopener");
@@ -5597,7 +5626,7 @@ function endNotice() {
   if (m.length) markSeen(m);
   if (APP && appHidden && noticeImp) { noticeImp = false; appHide(); noticeTimer = setTimeout(endNotice, 350); return; }   // 先淡出，再換回平常的內容
   noticeImp = false; noticeCur = null;
-  noticeOn = false; undoId = ""; island.classList.remove("notice", "ntbig", "ntrow", "ntlater", "ntundo", "ntjoin");
+  noticeOn = false; undoId = ""; island.classList.remove("notice", "ntbig", "ntrow", "ntsm", "ntlater", "ntundo", "ntjoin");
   if (!island.classList.contains("open")) useSpring("close");
   fit();
   if (APP) appHide();
@@ -5796,6 +5825,7 @@ function lrShow() {
   $("lrFind").textContent = T("換一份歌詞");
   const hadF = nextH();
   island.classList.toggle("lrf", !!f && (f.lyrics === "none" || f.lyrics === "offline") && !f.altNone && !$("tLyr").hidden);
+  island.classList.toggle("lrh", island.classList.contains("lrf") || (!!f && f.lyrics === "loading" && island.classList.contains("lrh") && island.classList.contains("open")));   // 換歌正在找：高度先留著，不然按鈕會跳上跳下
   if ($("lrFind").offsetWidth) island.style.setProperty("--lf", $("lrFind").offsetWidth + "px");
   if (hadF !== nextH() && !idle) fit();   // 底列只有「換一份歌詞」時也要留那一行，不然會疊到下一首
   $("lrAltN").textContent = l && !f.altSay ? `${i + 1}/${l.length}` : "";
