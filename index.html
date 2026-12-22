@@ -3956,11 +3956,16 @@ let lyrOffset = (() => { const v = +store.get("lyricOffset", 0); return isFinite
 
 const LEAD = { none: .2, bounce: .35, slide: .4, blur: .45, stagger: .5, type: .45, collage: .5, scatter: .6, brush: .6, roll: .5, side: .6 };
 // 程式整天開著，用不到每格畫面都算的時候就放慢：藏起來時一秒看幾次；收起來、又不是逐字打或捲動的樣式時，只要趕得上換句就好
+// 液態玻璃只有島在動的時候要每格重畫；捲動、打字只有在播的時候要
+const LINES = document.getElementsByClassName("line cur"), RLS = document.getElementsByClassName("rl"), PANS = document.getElementsByClassName("lyric pan");   // 會自己更新的清單，不用每格重找
+let napT = 0, napF = null;
 const nextFrame = f => {
   const ms = !APP ? 0 : island.classList.contains("app-hide") ? 150
-    : island.classList.contains("open") || S.material === "liquid" || S.anim === "type" || S.anim === "roll" || S.feather > 0 || anyBeat() || island.querySelector(".lyric.pan") ? 0 : 40;
-  ms ? setTimeout(() => f(performance.now()), ms) : requestAnimationFrame(f);
+    : island.classList.contains("open") || (S.material === "liquid" && (kicking || drag)) || (playing && (S.anim === "type" || S.anim === "roll" || PANS.length)) || S.feather > 0 || anyBeat() ? 0 : 40;
+  if (!ms) { requestAnimationFrame(f); return; }
+  napF = f; napT = setTimeout(() => { napT = 0; f(performance.now()); }, ms);
 };
+const wakeFrame = () => { if (napT) { clearTimeout(napT); napT = 0; requestAnimationFrame(napF); } };   // 島開始動：不等放慢的那一下
 function tick(now) {
   const dt = (now - last) / 1000; last = now;
   drawBgStage(now);
@@ -3995,25 +4000,25 @@ function tick(now) {
       if (box && box._sp !== sp) { box._sp = sp; box.style.setProperty("--sp", sp); }
     });
   }
-  document.querySelectorAll(".line.cur").forEach(line => {
-    if (!line._t0) return;
+  for (const line of LINES) {
+    if (!line._t0) continue;
     const chs = line._chs, n = Math.min(chs.length, Math.floor((now - line._t0) / line._step) + 1);
     for (let k = 0; k < n; k++) chs[k].classList.add("on");
     if (n >= chs.length) line._t0 = 0;
-  });
+  }
   rhythm(dt, now);
   // 長句往左移：唱到 15% 開始、85% 移完；左右淡出寬度＝移出去／還沒進來的長度，最多 12px
   const pk = Math.max(0, Math.min(1, (p - .15) / .7));
   const fade = (el, d, dist) => { el.style.setProperty("--fl", Math.min(12, d).toFixed(1) + "px"); el.style.setProperty("--fr", Math.min(12, dist - d).toFixed(1) + "px"); };
-  document.querySelectorAll(".rl").forEach(rl => {
-    const on = rl.classList.contains("cur") && rl._dist > 0;
+  for (const rl of RLS) {
+    const now = rl.classList.contains("cur"), on = now && rl._dist > 0;
     if (rl.classList.contains("pan") !== on) rl.classList.toggle("pan", on);
-    if (!rl.classList.contains("cur")) return;
+    if (!now) continue;
     const d = rl._dist * pk;
     rl._rin.style.transform = rl._dist ? `translateX(${(-d).toFixed(1)}px)` : "";
     if (on) fade(rl, d, rl._dist);
-  });
-  document.querySelectorAll(".lyric.pan").forEach(l => { const d = l._dist * pk; l.style.setProperty("--pan", (-d).toFixed(1) + "px"); fade(l, d, l._dist); });
+  }
+  for (const l of PANS) { const d = l._dist * pk; l.style.setProperty("--pan", (-d).toFixed(1) + "px"); fade(l, d, l._dist); }
   // 時間文字只在秒數變的時候才改，進度條用 transform，每格畫面不用重新排版
   const rm = "-" + fmt(DUR - t), tn = fmt(t);
   if (rm !== lastRemain) $("remain").textContent = lastRemain = rm;
@@ -7657,7 +7662,7 @@ let kickUntil = 0, kicking = false;
 function appKick(ms) {
   kickUntil = Math.max(kickUntil, performance.now() + ms);
   if (kicking) return;
-  kicking = true;
+  kicking = true; wakeFrame();
   const run = () => { appRegion(); if (performance.now() < kickUntil) requestAnimationFrame(run); else kicking = false; };
   requestAnimationFrame(run);
 }
