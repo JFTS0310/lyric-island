@@ -148,7 +148,7 @@
   .rl .rin { display: inline-block; }
   .x-lyric .rl { --gap: calc(var(--size) * 1.35 * 1.5 * 1.08); font-size: calc(var(--size) * 1.35 * var(--fs, 1)); margin-top: calc(var(--size) * 1.35 * var(--fs, 1) * -.75); }
   .rl.cur { filter: none; }
-  .x-lyric .rl.go { cursor: pointer; pointer-events: auto; } .x-lyric .rl.go:not(.cur):hover { opacity: .9; filter: none; transition-delay: 0ms; }
+  .x-lyric .rl.go { pointer-events: none; } .x-lyric .rl.go .rin { cursor: pointer; pointer-events: auto; } .x-lyric .rl.go:not(.cur):hover { opacity: .9; filter: none; transition-delay: 0ms; }
   .rl.cur .rin { filter: var(--fx) drop-shadow(0 0 calc(7px + var(--gk, 0) * 12px) rgba(var(--glowRGB), var(--rg, .3))); }
   .roll.jump .rl { transition: none; }
   /* 捲動樣式的長句往左移時：不再露出欄外 18px，改成在歌詞欄邊緣淡出（跟一般樣式同一套 --fl、--fr），上下多留 20px 給光暈 */
@@ -371,6 +371,8 @@
   html.app .x-next, html.app .x-lrow { right: 120px; } html.app .island:has(#tLyr[hidden]) .x-next { right: 88px; }
   .x-next { gap: 14px; overflow: hidden; } .x-next .xn-seg { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; color: var(--fg); }
   .x-next .xn-seg[hidden] { display: none; } .xn-tm { flex: 0 1 auto; max-width: 52%; } .xn-tm:has(+ .xn-ev[hidden]) { max-width: 100%; } .xn-ev { flex: 1 1 0; }
+  .xn-ev .xn-join { flex: none; height: 24px; margin-left: 3px; padding: 0 9px; border: 0; border-radius: 8px; font: 600 12.5px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--hi); background: color-mix(in srgb, var(--hi) 16%, transparent); cursor: pointer; }
+  .xn-ev .xn-join:hover { background: color-mix(in srgb, var(--hi) 26%, transparent); } .xn-ev .xn-join[hidden] { display: none; }
   /* 調歌詞那一列：按了換掉「接下來」那一列，島收起來就換回去 */
   .x-lrow { display: none; position: absolute; left: 14px; right: 20px; bottom: 12px; height: 30px; align-items: center; gap: 8px; font: 500 13px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--fg); white-space: nowrap; }
   .island.lyrow.open .x-next { display: none !important; } .island.lyrow.open .x-lrow { display: flex; }
@@ -389,7 +391,10 @@
   .x-next b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
   .x-next span { min-width: 0; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hi); }
   .island.stage-mode:is(.has-next, .lyrow) .layer.expanded.music { padding-bottom: 46px; }
-  .x-tools { display: none; }
+  .x-tools { display: none; } .x-tools #lrFind { display: none; }
+  .island.lrf:not(.lyrow, .xjoin) .x-tools #lrFind { display: inline-flex; align-items: center; align-self: center; width: auto; height: 26px; padding: 0 9px; margin-right: 4px; border-radius: 8px; font: 500 13px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); white-space: nowrap; }
+  .island.lrf:not(.lyrow, .xjoin) .x-tools #lrFind:hover { background: color-mix(in srgb, var(--hi) 24%, transparent); }
+  html.app .island.lrf:not(.lyrow, .xjoin) .x-next { right: calc(124px + var(--lf, 84px)); }
   html.app .x-tools { display: flex; gap: 2px; position: absolute; z-index: 3; right: 16px; bottom: 12px; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
   html.app .island.open .x-tools { opacity: 1; pointer-events: auto; transition: opacity .3s ease .16s; }
   .x-tools button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--fg); cursor: pointer; display: grid; place-items: center; }
@@ -652,6 +657,7 @@
   .findout button { display: flex; width: 100%; justify-content: space-between; gap: 12px; align-items: baseline; text-align: left; padding: 8px 10px; white-space: normal; }
   .findout button:hover, .findout button:focus-visible, .findout button.first { background: #eef0f5; }
   .findout span { flex: none; font-size: 12px; color: var(--muted); }
+  .findout .fhow { padding: 8px 10px; font-size: 13px; } .findout .fhow b { font-weight: 600; } .findout .fhow small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--muted); }
   .findout p { margin: 8px 10px; font-size: 13px; color: var(--muted); }
   .hit { border-radius: 6px; animation: hit 2s ease-out; }
   @keyframes hit { 0%, 60% { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--focus); } 100% { box-shadow: 0 0 0 3px transparent, 0 0 0 5px transparent; } }
@@ -1086,7 +1092,7 @@
   .wk-info .bell { color: #a9adb8; } .wk-info .bell:hover { background: rgba(255,255,255,.1); }
   .bell em { font-style: normal; }
   .wk-info .bell.tick { color: #f2f3f6; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); } .wk-info .bell.tick.on { color: #8fd18f; }
-  .ev.sel { border-radius: 8px; box-shadow: 0 0 0 1.5px #fff; }
+  .ev.sel { border-radius: 8px; outline: 1.5px solid #fff; outline-offset: -1.5px; }
   .ev input, .ev .t { cursor: pointer; } .ev .x { cursor: default; }
   .ev button.wk-link { width: auto; height: auto; padding: 2px 0; border-radius: 0; background: none; color: #c3cfe4; font: inherit; }
   .bells { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 3 / -1; padding: 2px 0 4px; } .wk-info .bells { margin-top: 4px; }
@@ -1519,7 +1525,7 @@
         <button id="bNext" aria-label="下一句"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
         <button id="bStop" aria-label="停止播放"><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></svg></button>
       </div>
-      <div class="x-next" data-dyn><span class="xn-seg xn-tm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18.6 6.4l1.6-1.6"/></svg><b id="xtmTime"></b><span id="xtmText"></span></span><span class="xn-seg xn-ev"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><b id="xnxTime"></b><span id="xnxText"></span></span></div>
+      <div class="x-next" data-dyn><span class="xn-seg xn-tm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18.6 6.4l1.6-1.6"/></svg><b id="xtmTime"></b><span id="xtmText"></span></span><span class="xn-seg xn-ev"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><b id="xnxTime"></b><span id="xnxText"></span><button type="button" class="xn-join" hidden></button></span></div>
       <div class="x-lrow2" data-dyn><button type="button" id="lrAlt"></button><b id="lrAltN"></b><span id="lrAltT"></span></div>
       <div class="x-lrow" data-dyn><button type="button" id="lrSide"></button><span class="lr-t"><button type="button" id="lrLate"></button><b id="lrVal"></b><button type="button" id="lrSoon"></button></span></div>
     </div>
@@ -1541,7 +1547,7 @@
     </div>
     <!-- 電腦版：展開時右下角兩顆小按鈕 -->
     <div class="x-tools">
-      <button id="tLyr" type="button" aria-label="調歌詞" title="調歌詞" hidden><svg viewBox="0 0 24 24"><path d="M4 7h11M4 12h7M4 17h6"/><path d="M17 17.500V8.500l3.500 1.500"/><circle cx="15" cy="17.500" r="2"/></svg></button>
+      <button type="button" id="lrFind" data-dyn></button><button id="tLyr" type="button" aria-label="調歌詞" title="調歌詞" hidden><svg viewBox="0 0 24 24"><path d="M4 7h11M4 12h7M4 17h6"/><path d="M17 17.500V8.500l3.500 1.500"/><circle cx="15" cy="17.500" r="2"/></svg></button>
       <button id="tHide" type="button" aria-label="先藏起來" title="先藏起來"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.500 4 9.500 6a14 14 0 0 1-2.900 3.600M6.500 7.600A14 14 0 0 0 2.500 12c1 2 4.500 6 9.500 6a9.600 9.600 0 0 0 4.400-1.100M9.900 9.900a3 3 0 0 0 4.200 4.200"/></svg></button>
       <button id="tGear" type="button" aria-label="設定" title="設定"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg></button>
     </div>
@@ -1870,7 +1876,8 @@ const store = {
   set(k, v) { try { localStorage.setItem("lyricIsland." + k, JSON.stringify(v)); } catch {} },
 };
 // 計時器只存結束時間，按了「知道了」才拿掉；超過 12 小時沒按的丟掉。hideUntil：「先藏起來」選了幾點自己回來
-let timers = (v => Array.isArray(v) ? v : [])(store.get("timers", [])).filter(t => t && t.id && isFinite(t.end) && Date.now() - t.end < 12 * 36e5).map(t => ({ ...t, title: String(t.title || ""), min: Math.max(1, +t.min || 1) }));
+const loadTimers = () => (v => Array.isArray(v) ? v : [])(store.get("timers", [])).filter(t => t && t.id && isFinite(t.end) && Date.now() - t.end < 12 * 36e5).map(t => ({ ...t, title: String(t.title || ""), min: Math.max(1, +t.min || 1) }));
+let timers = loadTimers();
 let hideUntil = +store.get("hideUntil", 0) || 0;
 // 收起兩側歌詞：只到隔天早上 5:00（day5 換了就放回）；todos：沒寫日期的待辦
 const day5 = () => new Date(Date.now() - 5 * 36e5).toDateString();
@@ -2109,7 +2116,10 @@ Object.assign(EN, {
   "還剩 {h} 小時 {m} 分": "{h} h {m} min left", "還剩 {h} 小時": "{h} h left", "還剩 {m} 分鐘": "{m} min left", "{t} 前": "by {t}", "{t}\u00a0前": "≤{t}", "{d} 撞期": "Clash on {d}", "還有 {n} 件，點日曆小圓看": "{n} more in the schedule bubble",
   "重要": "Key dates", "重要的 {n} 件": "{n} key dates", "接下來沒有截止、考試或口試。": "No deadlines, exams or interviews coming up.", "打開連結": "Open link", "加入會議": "Join", "複製空檔": "Copy free time", "複製不了，請選起來複製": "Couldn't copy. Select the text to copy it.", "這週平日 9:00～18:00 沒有 1 小時以上的空檔": "No free hour left Mon–Fri 09:00–18:00", "在 Google 日曆改": "Edit in Google Calendar", "也加到 Google 日曆": "Add to Google Calendar too",
   "一次只能加一天，先加第一天。": "One day at a time; adding the first day.", "日期好像沒讀到，會加在今天。": "No date recognised; this will go on today.",
-  "歌詞時間與字": "Lyric timing and text", "字的大小": "Text size", "兩側字的大小": "Side text size", "歌詞太慢往右拉，太快往左拉": "Lyrics late? Drag right. Early? Drag left.", "語言 Language": "語言 Language",
+  "歌詞時間與字": "Lyric timing and text", "字的大小": "Text size", "兩側字的大小": "Side text size", "太慢往右拉。只有這首不準：移到島上按音符圖示": "Late? Drag right. Only this song? Use the note icon on the island.",
+  "按島左邊的日曆小圓，直接打「買牛奶」": "Calendar circle left of the island, type “buy milk”", "按島左邊的日曆小圓，打「25分 煮麵」": "Calendar circle left of the island, type “25 min noodles”",
+  "加行程": "Add an event", "按島左邊的日曆小圓，打「明天 14:00 考試」": "Calendar circle left of the island, type “tomorrow 14:00 exam”", "日曆小圓 → 一週，在日期旁邊": "Calendar circle → Week, next to the dates",
+  "開始前 15 分鐘起，在提醒和日曆小圓裡": "From 15 min before it starts, in the reminder and the calendar circle", "調歌詞：這首早一點、晚一點，換一份": "Adjust lyrics: this song earlier, later, or another version", "滑鼠移到島上，按音符圖示": "Hover the island, press the note icon", "滑鼠移到島上，按眼睛圖示": "Hover the island, press the eye icon", "語言 Language": "語言 Language",
   "毛玻璃背景（截圖、錄影拍不到島時關掉這個）": "Frosted glass (turn off if the island is missing from screenshots)", "自己打的行程和捷徑只存在這台電腦，不會同步到別台。": "Plans you type and shortcuts are stored on this computer only.",
   "期限 {t}": "Due {t}", "今晚 24:00 前": "Tonight by 24:00", "{t} 已經截止": "{t} deadline passed", "昨天": "Yesterday", "Google 日曆讀不到了": "Can't read Google Calendar",
   "新的截止不會提醒。到「設定 → 行程」重新連一次": "New deadlines won't remind you. Reconnect in Settings → Schedule", "現在的行程是 {t} 讀到的，檢查一下網路": "Showing plans from {t}. Check your network",
@@ -4182,7 +4192,7 @@ function setPinned(v, press = true) {
   pinned = v;
   island.classList.toggle("pinned", v);
   if (press && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-    island.animate([{ scale: 1 }, { scale: .965 }, { scale: 1 }], { duration: 300, easing: "cubic-bezier(.3, .7, .4, 1)" });
+    island.animate([scaleAt(1), scaleAt(.965), scaleAt(1)], { duration: 300, easing: "cubic-bezier(.3, .7, .4, 1)" });
 }
 island.addEventListener("click", e => {
   if (island.classList.contains("welcome")) { endWelcome(); return; }
@@ -4256,7 +4266,7 @@ const fillStyle = v => Object.assign({}, BASE, PRESETS.find(p => p.id === "class
 const sameStyle = (a, b) => Object.keys(b).every(k => k === "wordShine" || SIDE_KEEP.includes(k) || a[k] === b[k]);
 const matchPreset = () => (PRESETS.find(p => sameStyle(S, { ...BASE, ...p.s, ...(APP_HOST ? { feather: 0 } : {}) })) || {}).id || "mine";
 // 存「我的樣式」時一起記它是從哪張改來的：點「我的樣式」再按「回到原本的樣子」就回到那張（使用者 12-22 選的）
-const saveMine = () => { store.set("myStyle", S); store.set("myFrom", store.get("styleFrom", "") || (booting ? "" : styleFrom().id)); };
+const saveMine = () => { store.set("myStyle", S); store.set("myFrom", store.get("styleFrom", "") || (booting ? "" : styleFrom().id)); if (!booting) store.set("myBefore", store.get("animBefore", "")); };
 const markPreset = () => { const id = matchPreset(); allPresetBtns().forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id)); };
 function renderMine() {
   const m = store.get("myStyle", null), ok = !!m && typeof m === "object";
@@ -4271,7 +4281,7 @@ function renderMine() {
   b.append(sw, n, d);
   b.addEventListener("click", () => {
     const w = { ...fillStyle(store.get("myStyle", {})), ...sidePrefs() };
-    rstBack = null; store.set("styleFrom", store.get("myFrom", ""));   // 沒記過（舊存檔）就是空的，styleFrom() 會找差最少的那張
+    rstBack = null; store.set("styleFrom", store.get("myFrom", "")); store.set("animBefore", store.get("myBefore", ""));   // 沒記過（舊存檔）就是空的，styleFrom() 會找差最少的那張
     for (const k in S) delete S[k];
     Object.assign(S, w);
     apply(); markPreset();
@@ -4308,6 +4318,7 @@ function syncXpick() {
       p.addEventListener("click", e => { const b = e.target.closest("[data-x]"); if (b && !b.disabled) setExpand(b.dataset.x); });
     }
     const side = S.anim === "side";
+    if (p.id === "xpHome") p.style.display = p.previousElementSibling.style.display = side ? "none" : "";
     p.querySelectorAll("[data-x]").forEach((b, i) => { b.setAttribute("aria-pressed", (side ? "stack" : S.expandMode || "stack") === b.dataset.x); b.disabled = side && i === 1; b.querySelector("b").textContent = T(XP[i][1]); b.querySelector("span").textContent = T(XP[i][2]); });
     p.lastChild.textContent = T(side ? "「螢幕兩側」樣式的歌詞不在島上，用不到雙欄。" : APPSET ? "滑鼠移到最上面的預覽就看得到。雙欄會把換句動畫改成「往上捲動」，換回標準就還原。" : "放歌時，滑鼠移到島上就會展開。雙欄會把換句動畫改成「往上捲動」，換回標準就還原。");
   });
@@ -4497,14 +4508,15 @@ function fitAlt() {
   }
   const big = ntc && island.classList.contains("ntbig"), lines = big ? $("ntText").textContent.split("\n") : [];
   if (big) {
-    const F = `"Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`, width = (t, f) => { meas.style.font = `${f} ${F}`; meas.style.fontVariantNumeric = "tabular-nums"; meas.textContent = t; return Math.ceil(meas.getBoundingClientRect().width); };
+    const F = `"Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`, width = (t, f, n = "") => { meas.style.font = `${f} ${F}`; meas.style.fontVariantNumeric = n; meas.textContent = t; return Math.ceil(meas.getBoundingClientRect().width); };
     // 右邊按鈕多寬：看得到的按鈕加起來
     const btns = [...island.querySelectorAll(".notel .nt-act button")].filter(b => b.classList.contains("hb") ? false : island.classList.contains("ntundo") || b.dataset.nt === "undo" ? island.classList.contains("ntundo") && b.dataset.nt === "undo" : !b.hidden && b.classList.contains("lt") === island.classList.contains("ntlater"));
     const act = btns.reduce((s, b) => s + width(b.textContent, "600 14px") + 40, -8);
-    const cut = lines.map(t => t.split("\t")), tc = Math.max(0, ...cut.map(x => x.length > 1 ? width(x[0], "700 18px") + 14 : 0));   // 分兩欄時：時間那欄多寬
+    const cut = lines.map(t => t.split("\t")), tc = Math.max(0, ...cut.map(x => x.length > 1 ? width(x[0], "700 18px", "tabular-nums") + 14 : 0));   // 分兩欄時：時間那欄多寬
     const lw = cut.map(x => width(x[1] ?? x[0], "700 18px") + (x.length > 1 ? tc : 0)), col = maxC < 560 || (lines.length > 1 && Math.max(...lw) + 64 + act > maxC), side = 24 + 12 + 16 + 16 + 4 + (col ? 0 : 16 + act);
     island.classList.toggle("ntcol", col); colH = col ? 58 : 0;
-    w = Math.max(width($("ntTime").textContent, "700 15px"), ...lw, col ? act - 28 : 0) + side;
+    w = Math.max(width($("ntTime").textContent, "700 15px", "tabular-nums"), ...lw, col ? act - 28 : 0) + side;
+    meas.style.fontVariantNumeric = "";
     const room = Math.min(w, maxC) - side;   // 太長的名稱換行，不要切掉
     meas.style.cssText += ";white-space:pre-wrap;overflow-wrap:anywhere;line-height:27px;font:700 18px/27px \"Inter\", \"Noto Sans TC\", \"Noto Sans SC\", \"Microsoft JhengHei\"";
     rows = cut.reduce((n, x) => { meas.style.width = room - (x.length > 1 ? tc : 0) + "px"; meas.textContent = x[1] ?? x[0]; return n + Math.max(1, Math.round(meas.getBoundingClientRect().height / 27)); }, 0);
@@ -4928,7 +4940,8 @@ function freeOf(ds, now) {
   const evs = allEvents().filter(e => e.date === ds && !e.done), end = 1080, out = [];
   if (evs.some(e => !e.time && kind(e) === "exam")) return out;
   let a = now == null ? 540 : Math.max(540, Math.ceil(now / 30) * 30);
-  const busy = evs.filter(e => e.time && !hasDue(e)).map(evSpan).sort((x, y) => x[0] - y[0]);
+  const go = e => /口頭報告|上台|發表|口試|面試|考試|demo/i.test(e.title) && !!e.time && evSpan(e)[1] - evSpan(e)[0] > 60;
+  const busy = evs.filter(e => (!hasDue(e) || go(e)) && !isSpan(e) && (e.time || e.et)).map(e => e.time ? evSpan(e) : [0, e.date === e.to ? toMin(e.et) : 1440]).sort((x, y) => x[0] - y[0]);
   for (const [s, x] of [...busy, [end, end]]) { const b = Math.min(s, end); if (b - a >= 60 && !(a >= 720 && b <= 810)) out.push([a, b]); a = Math.max(a, x); }
   return out;
 }
@@ -4969,10 +4982,11 @@ const nextWhen = e => { const n = daysTo(e.date);
   if (n === 0 && e.g && e.time && e.time < hm(new Date()) && e.end) return T("到 {t}", { t: endLabel(e) });
   return tonight(e) ? T("今晚 24:00 前") : n === 0 ? e.time || T("今天") : n === 1 ? `${T("明天")} ${timeText(e)}`.trim() : inDays(n); };
 function renderNext() {
-  const e = nextUp(), had = island.classList.contains("has-next"), tm = tmLive()[0];
-  $("xnxTime").textContent = e ? nextWhen(e) : ""; $("xnxText").textContent = e ? e.title : "";
+  const j = M.modCal && allEvents().find(joinNow), e = j || nextUp(), had = island.classList.contains("has-next"), tm = tmLive()[0], jb = document.querySelector(".xn-join");
+  jb.hidden = !j; island.classList.toggle("xjoin", !!j); if (j) { jb.dataset.join = j.id; jb.textContent = T("加入會議"); }
+  $("xnxTime").textContent = j ? j.time : e ? nextWhen(e) : ""; $("xnxText").textContent = e ? e.title : "";
   $("xtmTime").textContent = tm ? T("剩 {t}", { t: clock3(tm.end - Date.now()) }) : ""; $("xtmText").textContent = tm ? tm.title : "";
-  document.querySelector(".xn-tm").hidden = !tm;
+  document.querySelector(".xn-tm").hidden = !tm || !!j;   // 有會議時計時先收掉（日曆小圓還有倒數），不然按鈕會被切
   island.classList.toggle("has-next", !!(e || tm));
   xnFit();
   if (had !== !!(e || tm) && !idle) fit();
@@ -4981,7 +4995,7 @@ function renderNext() {
 function xnFit() {
   const ev = document.querySelector(".xn-ev");
   ev.hidden = !$("xnxText").textContent;
-  if (!ev.hidden && tmLive().length && island.classList.contains("open")) ev.hidden = ev.offsetWidth < 100;
+  if (!ev.hidden && !document.querySelector(".xn-tm").hidden && island.classList.contains("open")) ev.hidden = ev.offsetWidth < 100;
 }
 function saveEvents() { store.set("events", events); syncRaw.events = localStorage.getItem("lyricIsland.events") || ""; renderCal(); }
 // 自己剛打的、剛改的：現在這一次的提早提醒不用再跳，人就在看；之後幾天、當天的照常
@@ -5028,9 +5042,10 @@ function renderCal() {
   const farFrom = ymd(new Date(Date.now() + 14 * 864e5)), md = ds => { const d = new Date(ds + "T00:00"); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const farRow = e => row({ ...e, tl: md(e.date), note: [(d => UI_LANG === "en" ? WK_EN[d] : `週${"日一二三四五六"[d]}`)(new Date(e.date + "T00:00").getDay()), whenText(e), e.to ? T("到 {d}", { d: md(e.to) }) : "", e.note].filter(Boolean).join(" ") });
   const late = allEvents().filter(e => !e.g && e.date < td && !e.done).sort(sortEv);
-  let html = late.length ? `<p class="cal-grp late">${T("過期還沒完成")}</p>` + late.map(row).join("") : "", day = "";
+  let html = late.length ? `<p class="cal-grp late">${T("過期還沒完成")}</p>` + late.map(row).join("") : "", day = ""; const rpSeen = new Set();
   for (const e of allEvents().filter(e => e.date >= td).sort((a, b) => a.date.localeCompare(b.date) || !!a.time - !!b.time || sortEv(a, b))) {
-    if (e.date >= farFrom) { if (e.r || e.rp || (e.d0 && e.d0 !== e.date)) continue; if (day !== "far") { day = "far"; html += `<p class="cal-grp">${T("之後的重要日子")}</p>`; } html += farRow(e); continue; }
+    if (e.rp && !e.r) { const k = aheadKey(e); if (e.date >= farFrom && rpSeen.has(k)) continue; if (!e.done) rpSeen.add(k); }
+    if (e.date >= farFrom) { if (e.r || (e.d0 && e.d0 !== e.date)) continue; if (day !== "far") { day = "far"; html += `<p class="cal-grp">${T("之後的重要日子")}</p>`; } html += farRow(e); continue; }
     if (e.date !== day) { day = e.date; html += `<p class="cal-grp">${dayLabel(day)}</p>`; }
     html += row(e);
   }
@@ -5076,7 +5091,7 @@ $("calList").addEventListener("click", e => {
   if (ed) startEdit(ed);
 });
 // 線上會議的連結：程式從 Google 活動找到的（u），沒有就看地點是不是會議室網址。說明頁、錄影、下載頁不算（跟 gcal.py 的 MEET 同一套）
-const MEET_URL = /https:\/\/(?:meet\.google\.com\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup\/[\w-]+)|(?:[\w-]+\.)*zoom\.us\/(?:j|w|my|s)\/[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+|teams\.(?:microsoft|live)\.com\/(?:l\/meetup-join|meet)\/[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+|(?:[\w-]+\.)*webex\.com\/(?:meet|join|[\w-]+\/j\.php)[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]*)/i;
+const MEET_URL = /https:\/\/(?:meet\.google\.com\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup\/[\w-]+)|(?:[\w-]+\.)*zoom\.us\/(?:j|w|my|s|wc\/join|wc(?=\/\d))\/[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+|teams\.(?:microsoft\.com|live\.com|cloud\.microsoft)\/(?:l\/meetup-join|meet)\/[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+|(?:[\w-]+\.)*webex\.com\/(?:(?:meet|join)\/|[\w-]+\/j\.php)[^\s<>"'\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]*)/i;
 const meetOf = e => !e ? "" : e.u || (String(e.note || "").match(MEET_URL) || [])[0] || "";
 // 今天的、開始前 15 分到結束：現在可以加入
 const joinNow = e => { const u = meetOf(e); if (!u || e.done || e.date !== todayStr() || !e.time) return ""; const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), [s, x] = evSpan(e); return m >= s - 15 && m < x ? u : ""; };
@@ -5264,22 +5279,23 @@ function readQuick() {
 }
 // 打字時那一行預覽。沒寫上午下午的放一顆按鈕，猜錯了按一下就換
 let apFlip = "";   // 換過的是哪個時間字樣（「3:」），那幾個字改了就不算
-let tmPlain = false;   // 按了「改成行程」「改成今天」：這句照行程讀
+let tmForce = false, tmPlain = false;   // 按了「改成行程」「改成今天」：這句照行程讀
 let fromTodo = "";   // 從待辦按「加日期」進來的那一筆
 function previewQuick() {
-  const v = $("calInput").value, tm = !editing && !tmPlain && !fromTodo && parseTimer(v);
-  if (!v) { tmPlain = false; if (fromTodo) endFromTodo(); }
+  const v = $("calInput").value, tm = !editing && !tmPlain && !fromTodo && parseTimer(v, tmForce);
+  if (!v) { tmPlain = tmForce = false; if (fromTodo) endFromTodo(); }
   if (!editing && !tmPlain && !tm && isTodo(v)) {
     const td = fromTodo && todos.find(x => x.id === fromTodo), tail = tailTimer(v);
     if (td) calSay(T("幫「{t}」加日期或幾點", { t: td.title }), T("取消"), cancelTodo);
     else calSay(T("→ 待辦，做完前一直列著　{x}", { x: v.trim().slice(0, 80) }), ...(tail ? [T("改成計時"), () => { $("calInput").value = tail; previewQuick(); }] : []), T("改成今天"), () => { tmPlain = true; previewQuick(); });
     return;
   }
-  if (tm) { calSay(T("→ 計時 {d}，{t} 提醒　{x}", { d: tmDur(tm.min), t: hm(new Date(Date.now() + tm.min * 6e4)), x: tm.title }), T("改成行程"), () => { tmPlain = true; previewQuick(); }); return; }
+  if (tm) { calSay(T("→ 計時 {d}，{t} 提醒　{x}", { d: tmDur(tm.min), t: hm(new Date(Date.now() + tm.min * 6e4)), x: tm.title }), T("改成行程"), () => { tmPlain = true; tmForce = false; previewQuick(); }); return; }
   const q = readQuick();
   if (!q || q.tw !== apFlip) apFlip = "";
   const h = q && q.pm ? (+q.time.slice(0, 2) + 12) % 24 : 0;
   const acts = q && q.pm ? [T(h < 12 ? "改成早上" : h < 18 ? "改成下午" : "改成晚上"), () => { apFlip = apFlip === q.tw ? "" : q.tw; previewQuick(); }] : [];
+  if (!editing && !fromTodo && parseTimer(v, true)) acts.push(T("改成計時"), () => { tmForce = true; tmPlain = false; previewQuick(); });
   calSay(quickLine(q), ...acts, ...(editing ? [T("取消"), stopEdit] : fromTodo ? [T("取消"), cancelTodo] : []));
   $("calParse").classList.toggle("warn", !!(q && q.odd));
 }
@@ -5305,8 +5321,8 @@ function delEvent(id) {
 $("calInput").addEventListener("input", previewQuick);
 $("calQuick").addEventListener("submit", e => {
   e.preventDefault();
-  const v = $("calInput").value, pl = tmPlain, tm = !pl && !editing && !fromTodo && parseTimer(v);
-  tmPlain = false;
+  const v = $("calInput").value, pl = tmPlain, tm = !pl && !editing && !fromTodo && parseTimer(v, tmForce);
+  tmPlain = tmForce = false;
   if (tm) { addTimer(tm); return; }
   if (!pl && !editing && isTodo(v)) { if (fromTodo) renameTodo(v); else addTodo(v); return; }
   const q = readQuick();
@@ -5422,9 +5438,17 @@ function showNotice(when, text, imp = false, ev = "", marks = [], again = false)
   if (!again) bounceNotice();
 }
 // 跳三下引起注意；放大不超過視窗留的邊（16px），不然兩側會被切平
+// 島是用 translate 對齊的，放大縮小時位移也會跟著變；扣回來，左右各長一半（放在角落也是），才不會蓋到旁邊的小圓
+function scaleAt(s) {
+  const v = k => parseFloat(desk.style.getPropertyValue(k)) || 0;
+  return { scale: s, translate: `${-(.5 + 2 * v("--txn")) * (parseFloat(island.style.width) || 400) * (s - 1)}px ${-v("--tyn") * (parseFloat(island.style.height) || 38) * (s - 1)}px` };
+}
 function bounceNotice() {
   if (noticeImp && !island.classList.contains("open") && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-    island.animate([{ scale: 1 }, { scale: 1 + Math.min(.07, 24 / (parseFloat(island.style.width) || 400)) }, { scale: 1 }], { duration: 600, iterations: 3, delay: 350, easing: "ease-in-out" });
+{
+    const a = scaleAt(1);
+    island.animate([a, scaleAt(1 + Math.min(.07, 14 / (parseFloat(island.style.width) || 400))), a], { duration: 600, iterations: 3, delay: 350, easing: "ease-in-out" });
+  }
 }
 // 重要的一直留到按了為止；設定關掉、或全螢幕（簡報、遊戲）時只留 1 分鐘，不要一直擋著
 function armNotice() {
@@ -5601,7 +5625,7 @@ setInterval(() => {
 
 // ---------- 計時器：「25分 煮麵」「半小時後 關火」「in 30 minutes pills」 ----------
 // 長度後面要接空白、逗號、結尾或「後」；1～1440 分；後面又寫了日期或幾點就當行程。英文單字母 m、h 不收（3 m tape 是三公尺）
-function parseTimer(str) {
+function parseTimer(str, any) {   // any：名稱裡有日期也算計時（按了「改成計時」）
   const s = String(str || "").trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
     .replace(/[零〇一二兩三四五六七八九十]+(?=\s*(個半|個|小時|鐘頭|分))/g, zhToNum).replace(/(\d+)\s*個半\s*(?:小時|鐘頭)/, (_, n) => +n + .5 + "小時")
     .replace(/^((?:計時|倒數)?\s*)半\s*(?:個)?\s*(?:小時|鐘頭)/, "$130分");
@@ -5611,13 +5635,13 @@ function parseTimer(str) {
   const min = Math.round((+m[2] || 0) * 60 + (+m[3] || 0)), title = m[5].trim();
   if (min < 1 || min > 1440) return null;
   const q = title && parseQuick(title);
-  if (q && !q.bad && (q.time || q.dated)) return null;
+  if (!any && q && !q.bad && (q.time || q.dated)) return null;
   return { min, title: title.slice(0, 60) };
 }
 const tmDur = m => m < 60 ? T("{n} 分鐘", { n: m }) : m % 60 ? T("{h} 小時 {m} 分", { h: Math.floor(m / 60), m: m % 60 }) : T("{h} 小時", { h: m / 60 });
 const clock3 = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600); return (h ? h + ":" + pad2(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ":" + pad2(s % 60); };
 const tmLive = () => timers.filter(t => t.end > Date.now()).sort((a, b) => a.end - b.end);
-const tmSave = () => store.set("timers", timers);
+const tmSave = () => { store.set("timers", timers); syncRaw.timers = localStorage.getItem("lyricIsland.timers") || ""; };
 const tmKey = t => "tm:" + t.id, isTm = k => String(k).startsWith("tm:");
 const tmAgo = t => { const l = Math.floor((Date.now() - t.end) / 6e4); return l < 1 ? T("時間到") : l < 60 ? T("時間到，{n} 分鐘前", { n: l }) : T("時間到，{h} 小時 {m} 分鐘前", { h: Math.floor(l / 60), m: l % 60 }); };
 // 時間寫在後面（煮麵 25分）或黏在前面（3分鐘泡麵）：換成「25分 煮麵」，讀不到回空的
@@ -5651,7 +5675,7 @@ function tmTick() {
     document.querySelectorAll("[data-tl]").forEach(b => { const x = timers.find(y => y.id === b.dataset.tl); if (x) b.textContent = clock3(x.end - now); });
     if (idle) { $("icText").textContent = t.title; $("icTime").textContent = clock3(r); $("idleC").className = "layer compact idlel ev"; const k = t.id + $("icTime").textContent.length; if (k !== tmLen) { tmLen = k; fit(); } }
     $("xtmTime").textContent = T("剩 {t}", { t: clock3(r) });
-    if ($("xtmText").textContent !== t.title || document.querySelector(".xn-tm").hidden) renderNext(); else if (island.classList.contains("open")) xnFit();
+    if ($("xtmText").textContent !== t.title || (document.querySelector(".xn-tm").hidden && !island.classList.contains("xjoin"))) renderNext(); else if (island.classList.contains("open")) xnFit();
   } else if (was) { tmLen = ""; renderNext(); if (idle) { renderIdle(); fit(); } }
   if (was !== !!t) { calBadgeUpd(); if (APP) appRegion(); }
   if (!timers.length && tmIv) { clearInterval(tmIv); tmIv = 0; } else if (timers.length && !tmIv) tmIv = setInterval(tmTick, 500);
@@ -5719,6 +5743,9 @@ function lrShow() {
   // 換一份：第幾份、那一份的歌名和歌手（看得出是不是 Live 版或別人唱的）
   const f = spTrack, r = f && f.raw, l = f && f.alts, i = l ? f.altI || 0 : 0;
   $("lrAlt").textContent = T("換一份歌詞"); $("lrAlt").disabled = !f || f.lyrics === "loading" || !!(f.altBusy || f.altNone);
+  $("lrFind").textContent = T("換一份歌詞");
+  island.classList.toggle("lrf", !!f && (f.lyrics === "none" || f.lyrics === "offline") && !f.altNone && !$("tLyr").hidden);
+  if ($("lrFind").offsetWidth) island.style.setProperty("--lf", $("lrFind").offsetWidth + "px");
   $("lrAltN").textContent = l && !f.altSay ? `${i + 1}/${l.length}` : "";
   $("lrAltT").textContent = !f ? "" : f.altSay ? T(f.altSay) : l ? i ? [l[i].name, l[i].artist].join(" · ") : T(l[0] ? "原本的" : "原本的（沒有歌詞）") : r && r.pick ? [r.name, r.artist].join(" · ") : "";
 }
@@ -5728,19 +5755,19 @@ function sameLrc(A, B, Z) {
   const f = l => l.map(x => [x[0], lrcKey(Z ? toSimp(x[1], Z) : x[1])]).filter(x => x[1] && x[1] !== "♪"), a = f(A), b = f(B), m = new Map();
   b.forEach(([s, w]) => m.set(w, [...(m.get(w) || []), s]));
   const d = a.filter(x => m.has(x[1])).map(([s, w]) => Math.min(...m.get(w).map(u => Math.abs(u - s)))).sort((x, y) => x - y);
-  return !!a.length && d.length >= .8 * Math.max(a.length, b.length) && d[d.length >> 1] < .4;
+  return !!a.length && d.length >= .8 * Math.max(a.length, b.length) && d[d.length >> 1] < .4 && d[d.length * .8 | 0] < 1;
 }
 // 找這首歌的其他份：長度差 10 秒內（人在看，比自動抓的 4 秒寬）、有時間、至少 4 句；歌手對得上的先，最多 8 份。第 1 份是原本會抓到的
 async function altFind(info) {
   const nm = cleanTitle(info.name), got = new Map(), miss = [];
   const q = async (p, keep) => { lrcFail = false; const l = await lrclib("search", p); if (lrcFail) miss.push(1); (Array.isArray(l) ? l : []).forEach(x => { if (hasLrc(x) && !x.instrumental && Math.abs((x.duration || 0) - info.dur) <= 10 && (!keep || keep(x))) got.set(x.id, x); }); };
   await q({ track_name: nm, artist_name: info.first }); await q({ q: `${nm} ${info.first}` });
-  const Z = /[\u4e00-\u9fff]/.test(info.name + info.first) ? await loadZhConv() : null;
+  const Z = /[\u4e00-\u9fff]/.test(info.name + info.first + [...got.values()].map(x => x.syncedLyrics).join("")) ? await loadZhConv() : null;
   if (!got.size && Z) await q({ q: `${toSimp(nm, Z)} ${toSimp(info.first, Z)}` });
   if (!got.size) await q({ q: nm }, x => normT(x.trackName) === normT(info.name));
   // 現在放的是上次換的那一份：原本的要重新找
-  const now = info.raw && info.lyrics !== "none" && info.lyrics !== "offline" ? info.raw : null, c = { ...info }, o = now && now.pick ? await fetchLine(c, true) : now, out = [o];
-  if (now && !o && c.netFail) return { list: [], at: 0, fail: true };
+  const off = info.lyrics === "offline", now = info.raw && info.lyrics !== "none" && !off ? info.raw : null, c = { ...info }, o = off || (now && now.pick) ? await fetchLine(c, true) : now, out = [o];
+  if ((now || off) && !o && c.netFail) return { list: [], at: 0, fail: true };
   [...got.values()].sort((x, y) => otherArtist(x, info) - otherArtist(y, info) || Math.abs(x.duration - info.dur) - Math.abs(y.duration - info.dur)).forEach(x => {
     const p = parseLRC(x.syncedLyrics), lrc = p && dropPairs(p);
     if (!lrc || lrc.length < 4 || out.some(y => y && sameLrc(y.lrc, lrc, Z))) return;
@@ -5763,6 +5790,7 @@ if (!APPSET && !sideOff && store.get("sideOff", false)) store.set("sideOff", fal
 $("tLyr").addEventListener("click", () => { island.classList.toggle("lyrow"); lrShow(); fit(); });
 $("lrSide").addEventListener("click", () => { const v = !sideOff; store.set("sideOff", v); if (v) store.set("sideOffDay", day5()); applySideOff(v); });
 document.querySelector(".x-lrow2").addEventListener("click", e => e.stopPropagation());
+$("lrFind").addEventListener("click", e => { e.stopPropagation(); $("tLyr").click(); $("lrAlt").click(); });
 $("lrAlt").addEventListener("click", async () => {
   const f = spTrack;
   if (!f || f.altBusy) return;
@@ -5837,7 +5865,7 @@ const tdList = () => !todos.length ? "" : `<p class="cal-grp">${T("待辦")}</p>
 document.addEventListener("change", e => { const x = e.target.closest("[data-td]"); if (x) { e.stopPropagation(); todoDone(x.dataset.td, x.checked); } }, true);
 document.addEventListener("click", e => {
   if (e.target.closest(".td-t")) { e.stopPropagation(); return; }   // 預覽裡的勾選框：只打勾，不要打開一週
-  if (e.target.closest("[data-tdmore]")) { e.stopPropagation(); setCalView("list"); renderCal(); return; }
+  if (e.target.closest("[data-tdmore]")) { e.stopPropagation(); document.querySelector('.cal-tabs [data-view="list"]').click(); return; }
   const a = e.target.closest("[data-tdd]"), t = a && todos.find(x => x.id === a.dataset.tdd);
   if (!t) return;
   e.stopPropagation(); e.preventDefault();
@@ -6074,7 +6102,7 @@ $("calPeek").addEventListener("pointerenter", () => clearTimeout(peekT));
 $("calPeek").addEventListener("pointerleave", () => { clearTimeout(peekT); peekT = setTimeout(hidePeek, 250); });
 $("calPeek").addEventListener("click", openWeek);
 $("ixEvents").addEventListener("click", e => { e.stopPropagation(); openWeek(); });
-$("ixEvents").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openWeek(); } });
+$("ixEvents").addEventListener("keydown", e => { if (e.target !== e.currentTarget) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openWeek(); } });
 document.querySelectorAll(".cal-tabs button").forEach(b => b.addEventListener("click", () => { morphPanel($("pnCal"), () => { setCalView(b.dataset.view); placePanel($("pnCal"), $("satCal")); renderCal(); $("calList").scrollTop = 0; }); if (APP_SATS) { appPanelNow = null; appPanel(); } }));
 $("calWeek").addEventListener("click", e => {
   const nv = e.target.closest("[data-wk]"), mr = e.target.closest("[data-more]");
@@ -6196,6 +6224,7 @@ const SYNC = {
   },
   sideOff: () => { if (APPSET) return; const v = !!store.get("sideOff", false) && store.get("sideOffDay", "") === day5(); if (v !== sideOff) applySideOff(v); },
   songOff: () => { songOffId = null; lrShow(); },
+  timers: () => { timers = loadTimers(); tmTick(); renderCal(); },
   songPick: () => { loadPick(); songOffId = null; lrShow(); },
   todos: () => { todos = loadTodos(); renderCal(); },
   lyricOffset: () => { const v = +store.get("lyricOffset", 0); lyrOffset = isFinite(v) ? Math.max(-2, Math.min(2, v)) : 0; renderOffset(); },
@@ -6215,7 +6244,7 @@ async function syncGcal() {
   const r = await appCall("gcal", gSnap ? gSnap.v : null);
   if (!r || !Array.isArray(r.events)) return;
   gSnap = r;
-  gEvents = r.events.map(e => ({ id: e.id, k: e.k || e.id, ah: +e.ah || 0, sure: !!e.sure, to: e.to || "", et: e.et || "", d0: e.d0 || e.date, r: !!e.r && !REP_DUE.test(e.title), rp: !!e.r, date: e.date, time: e.time, end: e.end, title: e.title.replace(GDONE, "") || T("（沒有標題）"), note: e.note, tick: GDONE.test(e.title), g: true, u: /^https:\/\//.test(e.u || "") ? e.u : "" }));
+  gEvents = r.events.map(e => ({ id: e.id, k: e.k || e.id, ah: +e.ah || 0, sure: !!e.sure, to: e.to || "", et: e.et || "", d0: e.d0 || e.date, r: !!e.r && !REP_DUE.test(e.title), rp: !!e.r, date: e.date, time: e.time, end: e.end, title: e.title.replace(GDONE, "") || T("（沒有標題）"), note: e.u ? String(e.note || "").replace(/https:\/\/\S+$/, x => e.u.startsWith(x) ? e.u : x) : e.note, tick: GDONE.test(e.title), g: true, u: /^https:\/\//.test(e.u || "") ? e.u : "" }));
   gEvents.forEach(e => { e.done = e.tick || !!gDone[gDoneKey(e)]; });
   // 自己打的又加到 Google 了：打過的勾帶過去，自己那筆就不留了（之後在 Google 改期或刪掉，舊的才不會又冒出來）
   if (APP) {
@@ -7424,7 +7453,7 @@ function buildQuick() {
   QUICK.forEach(id => {
     const src = $(id), row = document.createElement("div"), lab = document.createElement("label"), out = document.createElement(src.type === "range" ? "output" : "span"), c = src.cloneNode(true);
     row.className = "row"; c.id = "q_" + id; lab.htmlFor = c.id; lab.textContent = { font: "字體", size: "字的大小", sideSize: "兩側字的大小", posSel: "位置", lyrOff: "歌詞時間" }[id];
-    if (id === "lyrOff") { const h = document.createElement("span"); h.className = "q-hint"; h.textContent = "歌詞太慢往右拉，太快往左拉"; lab.append(h); }
+    if (id === "lyrOff") { const h = document.createElement("span"); h.className = "q-hint"; h.textContent = "太慢往右拉。只有這首不準：移到島上按音符圖示"; lab.append(h); }
     out.dataset.dyn = "";
     row.append(lab, c, out); $("quick").append(row); qMap[id] = { src, c, out, row };
     const send = t => c.addEventListener(t, () => { src.value = c.value; src.dispatchEvent(new Event(t, { bubbles: true })); syncQuick(); });
@@ -7515,6 +7544,15 @@ const FIND_MORE = { sideInk: "黑色 白色 看不清楚 看不到字 顏色 字
 const FIND_EXTRA = [["換樣式", "style", () => $("presetsSide").previousElementSibling, "島上 上面 放回 改回 兩側 不要兩側 外觀 主題 theme style"],
   ["回到原本的樣子", "home", () => $("rstBtn").closest(".row"), "還原 原本 重設 重來 復原 預設 改壞 回到 恢復 reset undo restore"],
   ["版本和更新", "home", () => $("verRow"), "更新 新版 版本 升級 update version"]];
+// 島上的功能不在設定裡：搜到就寫在哪裡，不能按
+const FIND_HOW = [["待辦", "按島左邊的日曆小圓，直接打「買牛奶」", "待辦 代辦 清單 todo to-do"],
+  ["計時", "按島左邊的日曆小圓，打「25分 煮麵」", "計時 倒數 鬧鐘 番茄鐘 timer"],
+  ["加行程", "按島左邊的日曆小圓，打「明天 14:00 考試」", "加行程 新增行程 加考試 加截止 event"],
+  ["複製空檔", "日曆小圓 → 一週，在日期旁邊", "空檔 有空 約時間 沒空 free"],
+  ["加入會議", "開始前 15 分鐘起，在提醒和日曆小圓裡", "會議 開會 meet zoom teams join"],
+  ["調歌詞：這首早一點、晚一點，換一份", "滑鼠移到島上，按音符圖示", "這首 調歌詞 換歌詞 換一份 歌詞不對 歌詞錯 抓錯 別份 沒有歌詞 找不到歌詞 收起兩側 收兩側 wrong lyrics"],
+  ["先藏起來", "滑鼠移到島上，按眼睛圖示", "藏起來 先藏 隱藏 收起來 暫時 hide"]];
+const findHow = q => { const k = q.toLowerCase().replace(/\s+/g, ""); return !k ? [] : FIND_HOW.filter(([n, , m]) => (n + T(n)).toLowerCase().replace(/\s+/g, "").includes(k) || m.split(" ").some(x => x.length > 1 && (k.includes(x) || (k.length > 1 && x.includes(k))))).slice(0, 3); };
 const PG_NAME = p => $("setnav").querySelector(`[data-p="${p}"]`).textContent;
 function findSet(q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [], all = words.join("");
@@ -7547,7 +7585,8 @@ if (APPSET) {
   const go = f => { close(); inp.value = ""; if (f.off) { showPage("style"); return; } goSection(f.el, true); };
   const draw = () => {
     found = findSet(inp.value); box.hidden = !inp.value.trim();
-    box.innerHTML = found.map((f, i) => `<button type="button" data-i="${i}"${i ? "" : ' class="first"'}>${esc(f.name)}<span>${f.off ? T("現在的樣式用不到") : esc(PG_NAME(f.pg))}</span></button>`).join("") || `<p>${T("找不到。換個說法，例如「大小」「透明」「提醒」。")}</p>`;
+    const how = findHow(inp.value).map(([n, w]) => `<div class="fhow"><b>${esc(T(n))}</b><small>${esc(T(w))}</small></div>`).join("");
+    box.innerHTML = found.map((f, i) => `<button type="button" data-i="${i}"${i ? "" : ' class="first"'}>${esc(f.name)}<span>${f.off ? T("現在的樣式用不到") : esc(PG_NAME(f.pg))}</span></button>`).join("") + how || `<p>${T("找不到。換個說法，例如「大小」「透明」「提醒」。")}</p>`;
   };
   inp.addEventListener("input", draw); inp.addEventListener("focus", () => { if (inp.value.trim()) draw(); });
   inp.addEventListener("keydown", e => {

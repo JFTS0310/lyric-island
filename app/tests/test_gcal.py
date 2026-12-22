@@ -148,6 +148,12 @@ class Parse(unittest.TestCase):
             ("Meet 欄位先、說明有 Zoom", dict(X_GOOGLE_CONFERENCE=G, DESCRIPTION=Z), G),
             ("教室", dict(LOCATION="電機館 203"), ""),
             ("Webex", dict(LOCATION="https://thu.webex.com/meet/prof"), "https://thu.webex.com/meet/prof"),
+            ("Webex 說明頁", dict(DESCRIPTION="https://www.webex.com/meetings"), ""),
+            ("密碼直接接在後面", dict(DESCRIPTION="線上會議：" + Z + "（密碼 1234）"), Z),
+            ("全形逗號接在後面", dict(DESCRIPTION="https://us02web.zoom.us/j/812，密碼：1234"), "https://us02web.zoom.us/j/812"),
+            ("Teams 新網址", dict(DESCRIPTION="https://teams.cloud.microsoft/meet/123?p=a"), "https://teams.cloud.microsoft/meet/123?p=a"),
+            ("Zoom 網頁版", dict(DESCRIPTION="https://app.zoom.us/wc/join/812 "), "https://app.zoom.us/wc/join/812"),
+            ("Zoom 網頁版首頁", dict(DESCRIPTION="https://app.zoom.us/wc/home"), ""),
         ]
         for name, props, want in CASES:
             with self.subTest(name):

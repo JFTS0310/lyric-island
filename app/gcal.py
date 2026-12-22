@@ -39,9 +39,9 @@ TEMPLATE = """# 把 Google 行事曆的「iCal 格式的私人網址」貼在最
 # 只認「進會議室」的網址：電話撥入、錄影、說明頁、下載頁都不算
 MEET = re.compile(r"""https://(?:
     meet\.google\.com/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup/[\w-]+)
-  | (?:[\w-]+\.)*zoom\.us/(?:j|w|s|my)/[^\s<>"'\\]+
-  | teams\.(?:microsoft|live)\.com/(?:l/meetup-join|meet)/[^\s<>"'\\]+
-  | (?:[\w-]+\.)*webex\.com/(?:meet|join|[\w-]+/j\.php)[^\s<>"'\\]*
+  | (?:[\w-]+\.)*zoom\.us/(?:j|w|s|my|wc/join|wc(?=/\d))/[^\s<>"'\\\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+
+  | teams\.(?:microsoft\.com|live\.com|cloud\.microsoft)/(?:l/meetup-join|meet)/[^\s<>"'\\\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+
+  | (?:[\w-]+\.)*webex\.com/(?:(?:meet|join)/|[\w-]+/j\.php)[^\s<>"'\\\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]*
 )""", re.I | re.X)
 SAFE = re.compile(r"https://[\w.-]+\.safelinks\.protection\.outlook\.com/[^\s<>\"']*?[?&]url=([^&\s<>\"']+)[^\s<>\"']*", re.I)
 GOOGLE = re.compile(r"https://www\.google\.com/url\?(?:[^\s<>\"']*?&)?q=([^&\s<>\"']+)[^\s<>\"']*", re.I)
