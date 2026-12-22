@@ -49,6 +49,17 @@ class Parse(unittest.TestCase):
                                  "DTSTART;TZID=Asia/Taipei:20261215T100000\r\nDTEND;TZID=Asia/Taipei:20261215T110000\r\nSUMMARY:補課\r\nEND:VEVENT\r\nEND:VCALENDAR")
         self.assertEqual([(e["date"], e["title"]) for e in gcal.parse(text, MON, tz=TPE, days=14)], [("2026-12-15", "補課")])
 
+    def test_one_renamed_class_is_single(self):
+        def one(name):
+            base = ["DTSTART;TZID=Asia/Taipei:20260907T091000", "DTEND;TZID=Asia/Taipei:20260907T120000", "RRULE:FREQ=WEEKLY;BYDAY=MO", "SUMMARY:電子學"]
+            text = ics(base).replace("END:VCALENDAR", "BEGIN:VEVENT\r\nUID:0@x\r\nRECURRENCE-ID;TZID=Asia/Taipei:20261221T091000\r\n"
+                                     f"DTSTART;TZID=Asia/Taipei:20261221T091000\r\nDTEND;TZID=Asia/Taipei:20261221T120000\r\nSUMMARY:{name}\r\nEND:VEVENT\r\nEND:VCALENDAR")
+            a, b = gcal.parse(text, MON, tz=TPE, days=14)
+            return a["r"], b["r"], a["k"] == b["k"]
+        self.assertEqual(one("電子學 期末考"), (True, False, False))
+        self.assertEqual(one("電子學（停課）"), (True, True, True))
+        self.assertEqual(one("電子學"), (True, True, True))
+
     def test_week_back_and_six_weeks_ahead(self):
         base = ["DTSTART;TZID=Asia/Taipei:20260907T091000", "DTEND;TZID=Asia/Taipei:20260907T120000", "RRULE:FREQ=WEEKLY;BYDAY=MO", "SUMMARY:課"]
         r = gcal.parse(ics(base), MON, tz=TPE, back=7)
@@ -291,7 +302,9 @@ class AddAndClear(unittest.TestCase):
             self.assertEqual(c.add(f"  {URL}\n"), "ok")
             self.assertEqual(c.add(URL), "same")
             self.assertEqual(c.add(URL.replace("0123", "9999")), "ok")
-            self.assertEqual(len(gcal.read_urls(c._read_file())[0]), 2)
+            self.assertEqual(gcal.read_urls(c._read_file())[0], [URL.replace("0123", "9999")])   # 重設過網址：換掉舊的
+            self.assertEqual(c.add(URL.replace("me", "other", 1)), "ok")
+            self.assertEqual(len(gcal.read_urls(c._read_file())[0]), 2)   # 別的日曆不受影響
             c.clear()
             self.assertEqual(gcal.read_urls(c._read_file()), ([], 0))
 

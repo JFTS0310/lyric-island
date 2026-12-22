@@ -1852,7 +1852,7 @@ const EN = {
   "第 {n} 個捷徑的名稱": "Name of shortcut {n}", "第 {n} 個捷徑的網址": "Link of shortcut {n}", "刪除第 {n} 個捷徑": "Delete shortcut {n}", "名稱": "Name",
   "在 Spotify 繼續播放": "Resume on Spotify", "繼續播放「{t}」": "Resume “{t}”",
   "{n} 分鐘後": "In {n} min", "{t}（剛剛）": "{t} (just now)", "這是行程提醒的樣子": "This is what a reminder looks like",
-  "連結裡的行程讀不出來": "Couldn't read the plans in that link", "換成新的 {n} 筆": "Replaced with {n} plans", "加入了 {n} 筆": "Added {n} plans", "這些行程已經在裡面了": "These plans are already in your list", "，{n} 筆日期看不懂，放在今天": "; {n} had an unreadable date and went to today",
+  "連結裡的行程讀不出來": "Couldn't read the plans in that link", "換成新的 {n} 筆": "Replaced with {n} plans", "加入了 {n} 筆": "Added {n} plans", "這些行程已經在裡面了": "These plans are already in your list", "，{n} 筆日期看不懂，放在今天": "; {n} had an unreadable date and went to today", "，{n} 筆時間看不懂，當成整天": "; {n} had an unclear time and became all-day",
   "螢幕兩側": "Screen sides", "歌詞在螢幕左右兩邊輪流出現，中文日文直排、英文橫排（可以改）；島上只放歌名和控制。": "Lyrics take turns on the left and right of the screen: vertical for Chinese and Japanese, horizontal for English (you can change it). The island only shows the title and controls.",
   "直排或橫排": "Direction", "中文歌": "Chinese songs", "日文歌": "Japanese songs", "英文歌": "English songs", "直排": "Vertical", "橫排": "Horizontal",
   "英文字體": "English font", "日文字體": "Japanese font", "字體名稱": "Font name", "看每個英文字體的樣子": "See the English fonts", "看每個日文字體的樣子": "See the Japanese fonts", "例如：Georgia": "e.g. Georgia", "例如：Yu Mincho": "e.g. Yu Mincho",
@@ -3228,7 +3228,8 @@ let l2Key = "", l2Val = false;
 let smKey = "", smVal = 0;
 function songMaxW(seen) {
   const k = [LRC.length, LRC[0][1], LRC[1] && LRC[1][1], LRC[LRC.length - 1][1], S.font, S.fontEn, S.fontJa, S.weight, S.size, S.anim, fontsVer].join("|");
-  if (k !== smKey) { smKey = k; smVal = Math.max(...LRC.map(l => natW(l[1], S.size))); }
+  const cut = S.anim === "collage";   // 剪報每個字是一張紙片，比字寬，先估進去
+  if (k !== smKey) { smKey = k; smVal = Math.max(...LRC.map(l => natW(l[1], S.size) * (cut ? 1.1 : 1) + (cut ? [...l[1]].length * (S.size * .27 + 2) : 0))); }
   if (CHAR_MODES.includes(S.anim)) smVal = Math.max(smVal, seen);
   return smVal;
 }
@@ -4390,7 +4391,8 @@ function fitAlt() {
 
 // ---------- 行程 ----------
 let events = [];
-const validDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? v.trim() : null;
+const realDay = s => { const [y, m, d] = s.split("-").map(Number), x = new Date(y, m - 1, d); return x.getMonth() === m - 1 && x.getDate() === d; };   // 2/30 這種不算
+const validDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) && realDay(v.trim()) ? v.trim() : null;
 const validTime = v => {
   const m = typeof v === "string" && v.trim().match(/^(\d{1,2}):(\d{2})$/);
   return m && +m[1] < 24 && +m[2] < 60 ? pad2(+m[1]) + ":" + m[2] : "";
@@ -4399,8 +4401,10 @@ const validTime = v => {
 const endOf = (time, end) => { const x = validTime(time) ? validTime(end) : ""; return x && x !== validTime(time) ? { end: x, sure: true } : {}; };
 function loadEvents() {
   const v = store.get("events", []);
-  events = (Array.isArray(v) ? v : []).filter(e => e && typeof e === "object" && validDate(e.date) && String(e.title || "").trim())
-    .map(e => ({ id: String(e.id || uid()), date: validDate(e.date), time: validTime(e.time), ...endOf(e.time, e.end), title: String(e.title), note: String(e.note || ""), done: !!e.done }));
+  // 以前匯入時會收下 2/30 這種日期：換成真正的那天（3/2），不要丟掉
+  const day = x => validDate(x) || (typeof x === "string" && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x.trim()) ? ymd(new Date(+x.trim().slice(0, 4), +x.trim().slice(5, 7) - 1, +x.trim().slice(8))) : null);
+  events = (Array.isArray(v) ? v : []).filter(e => e && typeof e === "object" && day(e.date) && String(e.title || "").trim())
+    .map(e => ({ id: String(e.id || uid()), date: day(e.date), time: validTime(e.time), ...endOf(e.time, e.end), title: String(e.title), note: String(e.note || ""), done: !!e.done }));
 }
 loadEvents();
 const sortEv = (a, b) => (a.date + (a.time || "99:99")).localeCompare(b.date + (b.time || "99:99"));
@@ -4417,8 +4421,8 @@ function setDone(id, on) {
   if (!ev.g) { ev.done = on; saveEvents(); return; }
   const old = ymd(new Date(Date.now() - 60 * 864e5));
   gDone = loadGDone();
-  for (const k in gDone) if (k.split("|")[1] < old) delete gDone[k];
-  if (on) gDone[gDoneKey(ev)] = 1; else delete gDone[gDoneKey(ev)];
+  for (const k in gDone) if ((typeof gDone[k] === "string" ? gDone[k] : k.split("|")[1]) < old) delete gDone[k];   // 期間用最後一天算；以前存的是 1
+  if (on) gDone[gDoneKey(ev)] = ev.to || ev.date; else delete gDone[gDoneKey(ev)];
   store.set("gdone", gDone);
   gEvents.forEach(e => { if (gDoneKey(e) === gDoneKey(ev)) e.done = on; });
   renderCal();
@@ -4572,12 +4576,12 @@ async function checkAhead() {
       if (was > 60) { checkReminders(); if (noticeOn) return; }
     }
     // 寫到幾點；今天的一件一件說，之後的同時好幾件就合成一則。口試、考試快到了就把地點也寫出來
-    const when = e => goneBy(e) ? pastText(e) : tonight(e) ? T("今晚 24:00 前") : inDays(daysTo(e.date)) + (e.time || hasDue(e) ? " " + spanText(e) : ""), one = e => showNotice(() => when(e), e.title + (isExam(e) && e.note && daysTo(e.date) <= 1 && !/^https?:/.test(e.note) ? "\n" + e.note.slice(0, 24) : ""), true, e.id, () => marksOf([e]));
+    const when = e => goneBy(e) ? pastText(e) : tonight(e) ? T("今晚 24:00 前") : inDays(daysTo(e.date)) + (e.time || hasDue(e) ? " " + spanText(e) : ""), place = e => isExam(e) && e.note && daysTo(e.date) <= 1 && !/^https?:/.test(e.note) ? "\n" + e.note.slice(0, 24) : "", one = e => showNotice(() => when(e), () => nameNow(e)() + place(evOf(e.id) || e), true, e.id, () => marksOf([e]));
     hit.forEach(([a, b, m]) => { const x = () => `${a.time} ${a.title}\n${b.time} ${b.title}`; x.ids = () => [a.id, b.id]; showNotice(T("{d} 撞期", { d: md(a.date) }), x, true, "", [m]); });
     if (due.length === 1) one(due[0]);
     else if (due.length) {   // 一件一行，最近的 5 件；輪到跳的時候才列，已經打勾的不念
       const left = () => { const ids = new Set(allEvents().filter(e => !e.done).map(e => e.id)); return due.filter(e => ids.has(e.id) && daysTo(e.date) >= 0); };
-      const say = () => { const l = left(); return l.slice(0, 5).map(e => `${when(e)} ${e.title}`).join("\n") + (l.length > 5 ? "\n" + T("還有 {n} 件，點日曆小圓看", { n: l.length - 5 }) : ""); };
+      const say = () => { const l = left(); return l.slice(0, 5).map(e => `${when(e)} ${nameNow(e)()}`).join("\n") + (l.length > 5 ? "\n" + T("還有 {n} 件，點日曆小圓看", { n: l.length - 5 }) : ""); };
       say.ids = () => left().slice(0, 5).map(e => e.id);
       showNotice(() => T("{n} 件快到了", { n: left().length }), say, true, "", () => marksOf(due));
     }
@@ -4601,7 +4605,7 @@ const md = ds => { const d = new Date(ds + "T00:00"); return `${d.getMonth() + 1
 // 幾點結束：跨夜的寫「隔天 01:30」，跨好幾天的寫「12/15 17:00」
 const endLabel = e => !e.et ? e.end && e.end < e.time ? T("隔天 {t}", { t: e.end }) : e.end : daysTo(e.to) - daysTo(e.date) === 1 ? T("隔天 {t}", { t: e.et }) : `${md(e.to)} ${e.et}`;
 // Google 跨好幾天的整天活動，最後一天是哪天
-const evLast = e => e.to && !e.et ? e.to : e.g ? allEvents().reduce((m, x) => x.g && aheadKey(x) === aheadKey(e) && x.date > m ? x.date : m, e.date) : e.date;
+const evLast = e => e.to && !e.et ? e.to : e.g && !e.r ? allEvents().reduce((m, x) => x.g && aheadKey(x) === aheadKey(e) && x.date > m ? x.date : m, e.date) : e.date;
 // 同時段重疊的事排成並排的幾欄：回傳 [[事, 第幾欄, 一共幾欄], ...]
 function evCols(list) {
   const out = [], sorted = list.map(e => [e, ...evSpan(e)]).sort((a, b) => a[1] - b[1] || b[2] - a[2]);
@@ -5080,7 +5084,7 @@ $("calQuick").addEventListener("submit", e => {
 // 產生連結：node scripts/island-link.mjs events.json，說明在 CLAUDE.md
 function parseImport(items) {
   return (Array.isArray(items) ? items : []).filter(x => x && typeof x === "object" && String(x.title || "").trim()).map(x => ({
-    id: uid(), badDate: !!x.date && !validDate(x.date), date: validDate(x.date) || todayStr(), time: validTime(x.time), ...endOf(x.time, x.end), title: String(x.title).trim().slice(0, 60),
+    id: uid(), badDate: !!x.date && !validDate(x.date), badTime: !!x.time && !validTime(x.time), date: validDate(x.date) || todayStr(), time: validTime(x.time), ...endOf(x.time, x.end), title: String(x.title).trim().slice(0, 60),
     note: x.note ? String(x.note).trim().slice(0, 120) : "", done: !!x.done,
   }));
 }
@@ -5102,15 +5106,16 @@ function importFromHash() {
   const list = decodePayload(m[2]);
   if (!list) { showNotice(T("行程"), T("連結裡的行程讀不出來")); return; }
   const items = parseImport(list);
+  if (list.length && !items.length) { showNotice(T("行程"), T("連結裡的行程讀不出來")); return; }   // 一筆都看不懂就不要動原本的
   if (m[1] === "replace") events = [];
   const key = x => x.date + x.time + x.title, have = new Set(events.map(key));
   const fresh = items.filter(x => !have.has(key(x)));
-  const bad = fresh.filter(x => x.badDate).length;
-  fresh.forEach(x => { delete x.badDate; });
+  const bad = fresh.filter(x => x.badDate).length, badT = fresh.filter(x => x.badTime).length;
+  fresh.forEach(x => { delete x.badDate; delete x.badTime; });
   events.push(...fresh);
   saveEvents();
   showNotice(T("行程"), m[1] === "add" && items.length && !fresh.length ? T("這些行程已經在裡面了")
-    : T(m[1] === "replace" ? "換成新的 {n} 筆" : "加入了 {n} 筆", { n: fresh.length }) + (bad ? T("，{n} 筆日期看不懂，放在今天", { n: bad }) : ""));
+    : T(m[1] === "replace" ? "換成新的 {n} 筆" : "加入了 {n} 筆", { n: fresh.length }) + (bad ? T("，{n} 筆日期看不懂，放在今天", { n: bad }) : "") + (badT ? T("，{n} 筆時間看不懂，當成整天", { n: badT }) : ""));
 }
 window.addEventListener("hashchange", importFromHash);
 setTimeout(importFromHash, 700);
@@ -5136,6 +5141,7 @@ let noticeImp = false;   // 重要的提醒：島「先藏起來」時也先露�
 let noticeCur = null, noticeAt = 0, noticeTimed = false;
 const valOf = x => typeof x === "function" ? x() : x;
 const evOf = id => { const l = id ? allEvents().filter(e => e.id === id) : []; return l.find(startsHere) || l[0]; };   // 跨日的每天一筆：拿算期限的那一筆
+const nameNow = e => () => (evOf(e.id) || e).title;   // 提醒留著的時候在 Google 改了名稱，跟著換
 const pushNotice = q => { const i = q[5] ? -1 : noticeQ.findIndex(x => x[5]); i < 0 ? noticeQ.push(q) : noticeQ.splice(i, 0, q); };   // 被插隊的排最後
 function showNotice(when, text, imp = false, ev = "", marks = [], again = false) {
   let q = [when, text, imp, ev, marks, again];
@@ -5274,21 +5280,21 @@ const goneBy = e => hasDue(e) ? minsLeft(e) + (vague(e) ? toMin(e.end) - toMin(e
 const pastText = e => { const n = daysTo(e.date), t = hasDue(e) ? vague(e) ? e.end : dueAt(e) : ""; return (n === 0 ? "" : (n === -1 ? T("昨天") : md(e.date)) + " ") + (t ? T("{t} 已經截止", { t }) : T("已經截止")); };
 function checkCut(e) {
   let m = minsLeft(e), end = false;
-  const ck = "倒" + aheadKey(e), seenAt = k => { const o = String(aheadSaw()[k] || "").split("|"); return o[0] === e.date ? +o[1] : 999; }, wait = (k, mk) => pending(k, mk) || laterHit(k, mk, true) || (later30.get(k + mk)?.t || 0) > Date.now();
+  const ck = "倒" + aheadKey(e), seenAt = k => { const o = String(aheadSaw()[k] || "").split("|"); return o[0] === e.date && (o[2] ?? dueAt(e)) === dueAt(e) ? +o[1] : 999; }, wait = (k, mk) => pending(k, mk) || laterHit(k, mk, true) || (later30.get(k + mk)?.t || 0) > Date.now();
   // 期限不明的（17:00～18:00），過了開始時間還沒結束：結束前 10 分鐘再說一次；前面都沒看到的馬上說
   if (m <= 0 && vague(e) && daysTo(e.date) === 0 && m + toMin(e.end) - toMin(e.time) > 0) { m += toMin(e.end) - toMin(e.time); end = true; if (m > 10 && seenAt(ck) <= 10) return; }
   // 剛過期限、最後一次倒數沒看到的：回到電腦時說一次（12 小時內）
   if (m <= 0) {
-    const k = "過" + aheadKey(e), mark = `${e.date}|0`;
+    const k = "過" + aheadKey(e), mark = `${e.date}|0|${dueAt(e)}`;
     if (m < -720 || quiet() || idleSec > 60 || seenAt(ck) <= 10 || seenAt(ck + "末") <= 10 || seenAt(k) === 0 || wait(k, mark)) return;
-    return showNotice(() => pastText(e), e.title, true, e.id, [[k, mark]]);
+    return showNotice(() => pastText(e), nameNow(e), true, e.id, [[k, mark]]);
   }
   if (m > 180 || (quiet() && m > 60) || (idleSec > 60 && m > 10)) return;
-  const st = [10, 60, 180].find(x => m <= x), k = ck + (end ? "末" : ""), mark = `${e.date}|${st}`;
+  const st = [10, 60, 180].find(x => m <= x), k = ck + (end ? "末" : ""), mark = `${e.date}|${st}|${dueAt(e)}`;
   if (st === 10 && !M.calEarly && seenAt(k) < 999) return;
   if (seenAt(k) <= st || pending(k, mark) || laterHit(k, mark, st === 10) || (later30.get(k + mark)?.t || 0) > Date.now()) return;
   const left = () => end ? daysTo(e.date) * 1440 + toMin(e.end) - toMin(hm(new Date())) : minsLeft(e);
-  showNotice(() => left() > 0 ? `${timeText(e)}${UI_LANG === "en" ? ", " : "，"}${leftText(left())}` : goneBy(e) ? pastText(e) : timeText(e), e.title, true, e.id, [[k, mark], ...(daysTo(e.date) === 0 ? marksOf([e]) : [])]);
+  showNotice(() => left() > 0 ? `${timeText(e)}${UI_LANG === "en" ? ", " : "，"}${leftText(left())}` : goneBy(e) ? pastText(e) : timeText(e), nameNow(e), true, e.id, [[k, mark], ...(daysTo(e.date) === 0 ? marksOf([e]) : [])]);
 }
 function checkReminders() {
   if (!M.modCal || !M.calRemind) return;
@@ -5305,9 +5311,9 @@ function checkReminders() {
       notified.add(e.id + "@0"); notified.add(e.id + "@10");
       if (imp) markSeen(marksOf([e]));   // 當天的說過了，不用再跳一次「今天」
       const t = imp || hasDue(e) ? spanText(e) : e.time;
-      const at0 = Date.now(); showNotice(() => em === mins || Date.now() - at0 > 6e5 ? t : T("{t}（剛剛）", { t }), e.title, imp, e.id);
+      const at0 = Date.now(); showNotice(() => em === mins || Date.now() - at0 > 6e5 ? t : T("{t}（剛剛）", { t }), nameNow(e), imp, e.id);
     } else if (M.calEarly && !e.r && em > mins && em - mins <= 10 && !notified.has(e.id + "@10")) {   // 每週固定的課只在時間到說一次
-      notified.add(e.id + "@10"); showNotice(() => { const x = new Date(), n = em - x.getHours() * 60 - x.getMinutes(); return n > 0 && n <= 10 ? T("{n} 分鐘後", { n }) : imp || hasDue(e) ? spanText(e) : e.time; }, e.title, imp, e.id);
+      notified.add(e.id + "@10"); showNotice(() => { const x = new Date(), n = em - x.getHours() * 60 - x.getMinutes(); return n > 0 && n <= 10 ? T("{n} 分鐘後", { n }) : imp || hasDue(e) ? spanText(e) : e.time; }, nameNow(e), imp, e.id);
     }
   }
 }

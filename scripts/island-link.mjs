@@ -15,6 +15,8 @@ if (!Array.isArray(items)) throw new Error("要是一個 JSON 陣列");
 items.forEach((e, i) => {
   const n = `第 ${i + 1} 筆`;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(e?.date ?? "")) throw new Error(`${n}的 date 要是 YYYY-MM-DD`);
+  const [y, m, d] = e.date.split("-").map(Number), x = new Date(Date.UTC(y, m - 1, d));
+  if (x.getUTCMonth() !== m - 1 || x.getUTCDate() !== d) throw new Error(`${n}的 date 沒有這一天：${e.date}`);
   if (e.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)) throw new Error(`${n}的 time 要是 HH:MM，沒有時間就給 ""`);
   if (!String(e.title ?? "").trim()) throw new Error(`${n}沒有 title`);
 });

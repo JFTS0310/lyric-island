@@ -24,6 +24,7 @@ FAR = 125          # 再往後到第幾天只列單次活動（口試、放榜�
 EVERY = 300        # 幾秒重抓一次
 RETRY = 60         # 抓失敗時幾秒後再試
 MAX_BYTES = 30 * 2 ** 20
+NO_CLASS = re.compile(r"停課|取消|放假|不上課|no class|cancel", re.I)
 AHEAD = re.compile(r"提前提醒\s*[:：]?\s*(\d{1,2})\s*天")   # 活動說明裡寫了就照這個天數提早提醒（說明的其他內容不給網頁）
 URL_OK = re.compile(r"https://calendar\.google\.com/calendar/ical/([^/\s?#]+)/(?:private-[\w-]+|public)/basic\.ics")
 TEMPLATE = """# 把 Google 行事曆的「iCal 格式的私人網址」貼在最下面，一行一個，存檔後幾秒內島就會讀到。
@@ -122,6 +123,7 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
     last, end_far = today + dt.timedelta(days=days - 1), today + dt.timedelta(days=max(far, days) - 1)
     repeats = {str(ev.get("UID")) for ev in cal.walk("VEVENT") if ev.get("RRULE") or ev.get("RDATE") or ev.get("RECURRENCE-ID")}
     repeats -= {str(ev.get("UID")) for ev in cal.walk("VEVENT") if _few(ev)}   # 「連兩天的口試」不是每週的課
+    names = {str(ev.get("UID")): str(ev.get("SUMMARY") or "").strip() for ev in cal.walk("VEVENT") if not ev.get("RECURRENCE-ID")}
     out = []
     # 前後多抓一天：活動的時區跟這台電腦不同時，換算後可能落在隔壁那天
     for ev in _occurrences(cal, since - dt.timedelta(days=1), end_far + dt.timedelta(days=2)):
@@ -135,10 +137,14 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
             d1 = (end - dt.timedelta(microseconds=1)).date() if end > start else d0
         else:
             d0, d1 = start, end - dt.timedelta(days=1) if end > start else start
+        uid, name = str(ev.get("UID")), str(ev.get("SUMMARY") or "").strip()
+        # 每週的課只把其中一次改名（「電子學 期末考」）：那次當成單次的事，提醒也跟整串分開
+        own = uid in repeats and ev.get("RECURRENCE-ID") and name != names.get(uid, name) and not NO_CLASS.search(name)
+        tag = "|" + ev["RECURRENCE-ID"].dt.isoformat() if own else ""
         key = hashlib.sha1(f'{owner}|{ev.get("UID")}|{start.isoformat()}'.encode()).hexdigest()[:12]
         # k：同一個活動（改時間也一樣）用同一個，提早提醒的設定記在這上面
-        k = "g" + hashlib.sha1(f'{owner}|{ev.get("UID")}'.encode()).hexdigest()[:12]
-        base = {"id": "g" + key, "k": k, "d0": d0.isoformat(), "r": str(ev.get("UID")) in repeats, "title": " ".join(str(ev.get("SUMMARY") or "").split())[:80],
+        k = "g" + hashlib.sha1(f'{owner}|{uid}{tag}'.encode()).hexdigest()[:12]
+        base = {"id": "g" + key, "k": k, "d0": d0.isoformat(), "r": uid in repeats and not own, "title": " ".join(str(ev.get("SUMMARY") or "").split())[:80],
                 "note": " ".join(str(ev.get("LOCATION") or "").split())[:80]}
         until = last if base["r"] else end_far   # 每週重複的只列前 6 週
         if d0 > until:
@@ -148,7 +154,7 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
             base["ah"] = min(int(m[1]), 60)
         # sure：「16:00～17:00 截止」真正的期限是結束時間。說明寫了「期限 17:00」「17:00 前」、xx:59、或長度是自己拉的才算；
         # 自己在 Google 加的 17:00 截止會被自動拉成 17:00～18:00，不能當成 18:00
-        clock = rf"(?<!\d)0?{end.hour}[:：]{end.minute:02d}(?!\d)" if timed else ""
+        clock = rf"(?<!\d)(?:0?{end.hour}{'|24' if end.time() == dt.time(0) else ''})[:：]{end.minute:02d}(?!\d)" if timed else ""
         if timed and (end.minute == 59 or end - start not in (dt.timedelta(minutes=30), dt.timedelta(hours=1))
                       or re.search(rf"(?:期限|截止|due)[^\d\n]{{0,6}}{clock}|{clock}\s*(?:前|截止|止)", str(ev.get("DESCRIPTION") or ""), re.I)):
             base["sure"] = 1
@@ -180,6 +186,8 @@ def _fetch(url):
         data = r.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES or not data.lstrip().startswith(b"BEGIN:VCALENDAR"):
         raise NotCalendar
+    if b"END:VCALENDAR" not in data[-200:]:
+        raise OSError("cut short")   # 下載到一半斷掉：當成沒連上，留著上次的行程
     return data.decode("utf-8", "replace")
 
 
@@ -250,7 +258,15 @@ class Calendar:
         new = [u for u in new if u not in have]
         if not new:
             return "same"
-        self._write_file(old.rstrip("\n") + "\n" + "\n".join(new) + "\n")
+        # 同一個日曆重設過網址：舊的換掉，不然會一直說讀不到
+        ids, keep = {URL_OK.fullmatch(u)[1] for u in new}, []
+        for line in old.splitlines():
+            urls, _ = read_urls(line)
+            if urls and URL_OK.fullmatch(urls[0])[1] in ids:
+                self._gone.add(urls[0])
+            else:
+                keep.append(line)
+        self._write_file("\n".join(keep).rstrip("\n") + "\n" + "\n".join(new) + "\n")
         self.reload()
         return "ok"
 
