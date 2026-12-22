@@ -407,6 +407,9 @@
   /* 欄後面是亮的：黑字白暈（每一邊自己判斷） */
   .sidebox.ink-dark { color: #111;
     text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 3px rgba(255,255,255,.7), 0 0 10px rgba(255,255,255,.5), 0 0 22px rgba(255,255,255,.3); }
+  /* 每個字自己判斷（S.sideInk = "char"） */
+  .sc.inkd { color: #111;
+    text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 3px rgba(255,255,255,.7), 0 0 10px rgba(255,255,255,.5), 0 0 22px rgba(255,255,255,.3); }
   /* 一行一個 .sline（sideFit 排好）：第二行起每行往下錯開兩個字 */
   .sline { display: block; inline-size: max-content; white-space: nowrap; }
   /* 橫排：左邊那句貼左上、右邊那句貼右下（上一句在左上、下一句在右下，輪流），每行往右錯開一階 */
@@ -1584,6 +1587,8 @@
       <div class="row" data-for="tilt"><label for="tilt">歪斜程度</label><input type="range" id="tilt" min="0" max="100"><output for="tilt"></output></div>
       <div class="row" data-for="side"><label for="sideAvoid">滑鼠靠近時</label>
         <select id="sideAvoid"><option value="fade">變透明</option><option value="slide">滑到螢幕外</option><option value="none">不動</option></select><span></span></div>
+      <div class="row" data-for="side"><label for="sideInk">黑字或白字</label>
+        <select id="sideInk"><option value="char">每個字看自己後面</option><option value="line">整句同一個顏色</option></select><span></span></div>
       <div class="row"><label for="anim">換句動畫</label>
         <select id="anim">
           <option value="slide">往上滑</option>
@@ -1855,7 +1860,7 @@ const EN = {
   "雜誌標題": "Magazine", "細緻古典": "Fine classic", "電影片名": "Film title", "濃黑海報": "Bold poster", "窄長海報": "Tall poster", "寬體未來感": "Wide, futuristic", "藝廊": "Gallery", "科技": "Tech", "復古幾何": "Retro geometric", "七〇年代": "Seventies", "隨手寫": "Handwritten", "花體": "Script", "麥克筆": "Marker", "打字機": "Typewriter", "像素": "Pixel", "歌德體": "Blackletter",
   "典雅明朝": "Elegant Mincho", "古書": "Old book", "裝飾明朝": "Decorative Mincho", "毛筆": "Brush", "細筆手寫": "Fine pen", "圓圓手寫": "Round handwriting", "圓胖": "Chubby", "粗筆": "Fat brush", "厚重海報": "Heavy poster", "熱血漫畫": "Manga", "活潑": "Lively", "火柴棒": "Matchstick", "點陣": "Dot matrix", "立體空心": "3D outline", "雙線": "Double line",
   "直排離左右邊": "Vertical: side gap", "直排離上面": "Vertical: top gap", "橫排離左右邊": "Horizontal: side gap", "橫排離上下邊": "Horizontal: top/bottom gap", "出現方式": "Entrance", "淡入": "Fade in",
-  "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "不動": "Stay", "歌詞在螢幕兩側": "Lyrics on both sides",
+  "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "黑字或白字": "Black or white text", "每個字看自己後面": "Per character", "整句同一個顏色": "One color per line", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "不動": "Stay", "歌詞在螢幕兩側": "Lyrics on both sides",
   "下載 Windows 版": "Download for Windows", "跟著 Spotify 電腦版顯示歌詞，不用登入": "Follows the Spotify desktop app. No login needed.",
   "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Color & background", "歌詞": "Lyrics", "位置": "Position", "捷徑、行程": "Shortcuts & schedule",
   "Lyricify 舞台、封面流體、模糊封面、黑曜光暈、紙墨消光：截圖、錄影拍得到島。其他樣式是玻璃，要先把「毛玻璃」關掉（在常用頁或系統匣）。": "Lyricify stage, Cover fluid, Blurred cover, Obsidian and Matte grain show up in screenshots and recordings. The other styles are glass; turn off “Frosted glass” in the tray menu first.",
@@ -2094,7 +2099,7 @@ const ALBUMS = [
 
 const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass", bg: "#000000", alpha: 22, blur: 18, radius: 30,
   jump: 30, tilt: 40, typeSpeed: 15, showNext: false, cover: false, eq: false, stroke: false, glow: false, wordShine: true, expandMode: "stack",
-  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideSize: 100, sideFx: "hop", sideEdge: 2.5, sideTop: 16, hzEdge: 2.5, hzTop: 16, sideZh: "v", sideJa: "v", sideEn: "h", fontEn: "", fontJa: "", springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
+  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideInk: "char", sideSize: 100, sideFx: "hop", sideEdge: 2.5, sideTop: 16, hzEdge: 2.5, hzTop: 16, sideZh: "v", sideJa: "v", sideEn: "h", fontEn: "", fontJa: "", springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
 const FIRST_STYLE = "sideWen";   // 沒存過樣式的人看到的；已經在用的人照自己存的
 const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
 const PRESETS = [
@@ -3258,7 +3263,7 @@ function sideGeom() {
   // 橫排：一行大約放得下螢幕寬的三成（字很大時放寬，但不到一半，中間才不會碰在一起）
   ds.setProperty("--sdW", (hz ? Math.min(W * .46, Math.max(W * .3, fs * 13)) : fs * 1.6 * 3).toFixed(1) + "px");
   sideClear();
-  requestAnimationFrame(() => sideTone());
+  requestAnimationFrame(() => askSideTone());
 }
 // 島（和小圓）擋到某一邊的歌詞時，那一邊只用島上面或下面比較長的那一段；展開蓋到時先變淡
 let sideTurning = false;
@@ -3436,24 +3441,44 @@ function sideFit(d) {
   while (sz(last) > H + 1 && cells.length > 2) { cells.pop().remove(); cells[cells.length - 1].textContent = "…"; }
 }
 const sideOf = k => (k % 2 ? $("sideR") : $("sideL"));
-// 每一邊看自己後面亮不亮：平均亮度 > .5 換黑字白暈，< .4 換回白字黑暈，中間維持原狀（才不會一直換）。
+// 看字後面亮不亮：平均亮度 > .5 用黑字白暈，< .4 用白字黑暈，中間維持原狀（才不會一直換）。
+// 每個字各看各的（sideInk = "char"），或整句看同一塊（"line"）。
 // 網頁從桌布 canvas 取；電腦版由程式每秒截一次（縮很小）回傳亮度。量的是字佔的那一塊，欄位可以放三行，大半是空的
 const sideToneRect = id => { const b = $(id), r = b.getBoundingClientRect(); return sideRect(b) || [r.left, r.top, r.right, r.bottom]; };
+function toneSpots() {
+  if (S.sideInk === "line") return ["sideL", "sideR"].map(id => ({ box: $(id), r: sideToneRect(id) }));
+  const d = desk.getBoundingClientRect(), out = [];
+  document.querySelectorAll(".scol:not(.out)").forEach(c => {
+    const b = c.parentElement, x0 = d.left + b.offsetLeft + c.offsetLeft, y0 = d.top + b.offsetTop + c.offsetTop;
+    // 用排版的位置，不管字正跳到哪裡
+    c.querySelectorAll(".sc:not(.sp)").forEach(e => { const x = x0 + e.offsetLeft, y = y0 + e.offsetTop; out.push({ el: e, r: [x, y, x + e.offsetWidth, y + e.offsetHeight] }); });
+  });
+  return out;
+}
 let askSideTone = () => sideTone();
-function sideTone(lums) {
-  ["sideL", "sideR"].forEach((id, k) => {
-    const b = $(id);
+function sideTone(lums, spots = toneSpots()) {
+  const each = S.sideInk !== "line";
+  if (each) ["sideL", "sideR"].forEach(id => $(id).classList.remove("ink-dark")); else document.querySelectorAll(".sc.inkd").forEach(e => e.classList.remove("inkd"));
+  const Ls = spots.map(({ r }, k) => {
     let L = lums && lums[k];
     if (L == null && !APP) {
-      const c = $("wall"), dpr = window.devicePixelRatio || 1, r = sideToneRect(id), d = desk.getBoundingClientRect();
+      const c = $("wall"), dpr = window.devicePixelRatio || 1, d = desk.getBoundingClientRect();
       const x = Math.min(c.width - 1, Math.max(0, (r[0] - d.left) * dpr)), y = Math.min(c.height - 1, Math.max(0, (r[1] - d.top) * dpr)), w = Math.max(1, (r[2] - r[0]) * dpr), h = Math.max(1, (r[3] - r[1]) * dpr);
       const px = c.getContext("2d").getImageData(x, y, Math.min(w, c.width - x), Math.min(h, c.height - y)).data;
       let sum = 0, n = 0;
       for (let i = 0; i < px.length; i += 4 * 16) { sum += lum([px[i], px[i + 1], px[i + 2]]); n++; }
       L = n ? sum / n : 0;
     }
-    if (L == null) return;
-    if (L > .5) b.classList.add("ink-dark"); else if (L < .4) b.classList.remove("ink-dark");
+    return L;
+  });
+  const dark = spots.map((s, k) => Ls[k] > .5 || !(Ls[k] < .4) && (each ? s.el.classList.contains("inkd") : s.box.classList.contains("ink-dark")));
+  spots.forEach((s, k) => {
+    if (Ls[k] == null) return;
+    if (!each) return s.box.classList.toggle("ink-dark", dark[k]);
+    // 前後兩個字一樣、只有自己不同，而且亮度不到非黑即白：跟著前後，才不會一個字一個字跳色
+    const a = spots[k - 1], b = spots[k + 1], line = s.el.closest(".sline");
+    const alone = a && b && a.el.closest(".sline") === line && b.el.closest(".sline") === line && dark[k - 1] === dark[k + 1] && dark[k] !== dark[k - 1];
+    s.el.classList.toggle("inkd", alone && Ls[k] > .25 && Ls[k] < .65 ? dark[k - 1] : dark[k]);
   });
 }
 // room：離同一邊的下一句還有幾秒，雨要在那之前下完
@@ -4106,7 +4131,7 @@ function renderMine() {
   $("presetsMine").replaceChildren(b);
 }
 // 兩側歌詞的大小、位置、出現和讓開的方式是照自己的螢幕調的，不算樣式的一部分：換樣式時留著，調一次就好
-const SIDE_KEEP = ["sideSize", "sideEdge", "sideTop", "sideFx", "sideAvoid", "hzEdge", "hzTop", "sideZh", "sideJa", "sideEn"];
+const SIDE_KEEP = ["sideInk", "sideSize", "sideEdge", "sideTop", "sideFx", "sideAvoid", "hzEdge", "hzTop", "sideZh", "sideJa", "sideEn"];
 const sidePrefs = () => Object.fromEntries(SIDE_KEEP.filter(k => k in S).map(k => [k, S[k]]));
 // 展開樣子（滑鼠移上去、島變大以後的排法）：標準，或 Lyricify 的左封面右歌詞。雙欄右邊要一次看到好幾句，只有「往上捲動」做得到，選了就一起換；換回標準時還原
 const XP = [["stack", "標準", "封面、歌詞、播放鍵由上往下排。", '<rect x="52" y="10" width="136" height="70" rx="12" fill="#12161f"/><rect x="62" y="18" width="14" height="14" rx="3" fill="#9fb0c8"/><rect x="82" y="20" width="44" height="4" rx="2" fill="#dfe5ee"/><rect x="82" y="27" width="28" height="3" rx="1.5" fill="#76839a"/><rect x="76" y="42" width="88" height="6" rx="3" fill="#fff"/><rect x="64" y="57" width="112" height="2.500" rx="1.200" fill="#59657a"/><circle cx="108" cy="70" r="3" fill="#dfe5ee"/><circle cx="120" cy="70" r="4" fill="#fff"/><circle cx="132" cy="70" r="3" fill="#dfe5ee"/>'],
@@ -4149,7 +4174,7 @@ function usePreset(id) {
 
 ["font", "weight", "size", "anim", "jump", "tilt", "colorMode", "hi", "fg", "material", "bg", "alpha", "blur", "radius",
  "typeSpeed", "showNext", "cover", "eq", "stroke", "glow", "wordShine",
- "feather", "hollow", "fxParticles", "widthMode", "width", "height", "peek", "sideAvoid", "sideSize", "sideFx", "sideEdge", "sideTop", "hzEdge", "hzTop", "sideZh", "sideJa", "sideEn", "springBounce", "lineBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
+ "feather", "hollow", "fxParticles", "widthMode", "width", "height", "peek", "sideAvoid", "sideInk", "sideSize", "sideFx", "sideEdge", "sideTop", "hzEdge", "hzTop", "sideZh", "sideJa", "sideEn", "springBounce", "lineBounce", "springDur", "fxPulse", "fxRim", "fxRipple", "fxSpectrum", "fxHop", "fxAmbient", "beatAmt", "glowColor"].forEach(k => {
   const el = $(k);
   el.addEventListener("input", () => {
     S[k] = el.type === "checkbox" ? el.checked : (el.type === "range" || k === "weight") ? Number(el.value) : el.value;
@@ -6877,7 +6902,7 @@ function syncQuick() {
   $("cnCalGo").textContent = !s || !s.cals ? T("連上 Google 日曆") : ok ? T("管理") : T("去看看"); $("cnCalGo").classList.toggle("go-btn", !!(s && !ok));
 }
 // 找設定：用平常的說法也找得到
-const FIND_MORE = { font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 language english", lkReset: "重設 還原", size: "字級 大小 放大 縮小 文字 太小 太大 看不清楚 size", sideSize: "大小 放大 縮小", weight: "粗體 細", anim: "動畫 效果 換行", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚", blur: "霧 看不清楚",
+const FIND_MORE = { sideInk: "黑色 白色 看不清楚 看不到字 顏色 字色 color", font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 language english", lkReset: "重設 還原", size: "字級 大小 放大 縮小 文字 太小 太大 看不清楚 size", sideSize: "大小 放大 縮小", weight: "粗體 細", anim: "動畫 效果 換行", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚", blur: "霧 看不清楚",
   radius: "圓 方", colorMode: "顏色 文字顏色", width: "長度 寬", height: "大小 高", posSel: "移動 搬 上面 下面 靠左 靠右 左 右 角落", lyrOff: "太快 太慢 慢 快 延遲 對不上 同步 提早", toTrad: "簡體 繁體 翻譯", cover: "圖片 封面", eq: "跳動 音樂",
   xpStyle: "展開樣式 展開版型 展開 lyricify 雙欄 大封面 舞台 播放器 expand", xpHome: "", calHold: "通知 提醒 一直 停留 消失 自動收 太快不見", calRemind: "通知 提醒", calEarly: "通知 提醒 10分鐘 十分鐘", calAuto: "通知 提醒 提前", modCal: "行事曆 關掉 小圓", modLinks: "小圓 關掉", gcalBox: "行事曆 綁定 連動 連接 同步 google calendar 帳號", cnSp: "spotify 綁定 連動 連接 登入 帳號 音樂", lkAdd: "連結 網址 網站 捷徑", localFonts: "離線 沒網路" };
 const PG_NAME = p => $("setnav").querySelector(`[data-p="${p}"]`).textContent;
@@ -6960,7 +6985,8 @@ function appInit() {
     setInterval(() => { if (sideShown()) appCall("cursor").then(p => { if (p) sideAvoid(p[0], p[1]); }); }, 40);
     askSideTone = () => {
       if (!sideShown()) return;
-      appCall("side_lum", ["sideL", "sideR"].map(sideToneRect)).then(l => sideTone(l || [0, 0]));   // 量不到（不透明的背景）就用白字黑暈，不要停在上一次的顏色
+      const spots = toneSpots();
+      if (spots.length) appCall("side_lum", spots.map(s => s.r)).then(l => sideTone(l || spots.map(() => 0), spots));   // 量不到（不透明的背景）就用白字黑暈，不要停在上一次的顏色
     };
     setInterval(() => askSideTone(), 1000);
     // 島或小圓在動時每格對齊一次，停下來就只偶爾看一下
