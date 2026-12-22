@@ -55,7 +55,7 @@ def meet_url(ev):
             s = wrap.sub(lambda m: urllib.parse.unquote(m[1]), s)
         m = MEET.search(s)
         if m:
-            return m[0].rstrip(".,;:!?)]}>、。，；：！？）】」』")[:600]
+            return m[0].rstrip(".,;:!?([{<)]}>、。，；：！？）】」』")[:600]
     return ""
 
 

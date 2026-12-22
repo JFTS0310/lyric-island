@@ -150,6 +150,7 @@ class Parse(unittest.TestCase):
             ("Webex", dict(LOCATION="https://thu.webex.com/meet/prof"), "https://thu.webex.com/meet/prof"),
             ("Webex 說明頁", dict(DESCRIPTION="https://www.webex.com/meetings"), ""),
             ("密碼直接接在後面", dict(DESCRIPTION="線上會議：" + Z + "（密碼 1234）"), Z),
+            ("半形括號接在後面", dict(DESCRIPTION=Z + "(密碼 1234)"), Z),
             ("全形逗號接在後面", dict(DESCRIPTION="https://us02web.zoom.us/j/812，密碼：1234"), "https://us02web.zoom.us/j/812"),
             ("Teams 新網址", dict(DESCRIPTION="https://teams.cloud.microsoft/meet/123?p=a"), "https://teams.cloud.microsoft/meet/123?p=a"),
             ("Zoom 網頁版", dict(DESCRIPTION="https://app.zoom.us/wc/join/812 "), "https://app.zoom.us/wc/join/812"),
