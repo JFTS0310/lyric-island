@@ -37,7 +37,7 @@
   /* ---------- 模擬桌面 ---------- */
   /* 預覽區固定在頁面頂端，往下捲到設定時還看得到島 */
   html { scroll-padding-top: calc(clamp(260px, 42vh, 340px) + 12px); }
-  html:not(.app, .appset) .desk:has(.island.idle.open) { height: min(500px, 80vh); }
+  html:not(.app, .appset) .desk:has(.island.idle.open) { height: min(500px, 80vh); margin-bottom: calc(clamp(260px, 42vh, 340px) - min(500px, 80vh)); }   /* 變高的部分疊在下面的內容上，不把整頁往下推 */
   .desk { position: sticky; top: 0; z-index: 5; height: clamp(260px, 42vh, 340px); overflow: hidden; background: #222; box-shadow: 0 6px 18px rgba(0,0,0,.22); }
   #wall { position: absolute; inset: 0; display: block; }
   .desk::after {
@@ -667,6 +667,7 @@
   html.appset .gc-steps { border-color: #d3d8e1; background: #f8f9fb; }
   .gc-more { margin: 2px 0 10px; font-size: 13px; } .gc-more summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
   @media (max-width: 560px) { .conns { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { html:lang(en) .conns { grid-template-columns: 1fr; } }   /* 英文按鈕比較長，兩欄會把字擠成一個字一行 */
   .setnav button { flex: none; font: inherit; font-size: 13px; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
   .setnav button:hover { background: rgba(0,0,0,.06); }
   .setnav button[aria-current="true"] { background: var(--ink); color: #fff; }
@@ -2478,7 +2479,7 @@ window.goSection = (x, flash) => {
   const el = typeof x === "string" ? $(x) : x, pg = el && el.closest("[data-pg]");
   if (!pg) return;
   showPage(pg.dataset.pg);
-  if (el !== pg && !$("setFind").contains(el)) {
+  if (!$("setFind").contains(el)) {   // 樣式頁的元素自己就有 data-pg，也要捲
     document.documentElement.style.scrollPaddingTop = (document.documentElement.classList.contains("nopv") ? 0 : desk.offsetHeight) + $("setnav").offsetHeight + 16 + "px";
     Element.prototype.scrollIntoView.call(el, { block: flash ? "center" : "start", behavior: "instant" });
   }
@@ -2487,7 +2488,7 @@ window.goSection = (x, flash) => {
 if (APPSET) {
   $("setnav").querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => showPage(b.dataset.p)));
   // 舊版程式是直接叫這幾塊 scrollIntoView，接過來換頁
-  ["linkSettings", "calSettings", "gcalBox"].forEach(id => { $(id).scrollIntoView = () => goSection(id); });
+  ["linkSettings", "calSettings", "gcalBox", "grpSide"].forEach(id => { $(id).scrollIntoView = () => goSection(id); });
 }
 let glassKey = "";
 const BD = { on: false, v: 0, rect: [0, 0, 0, 0], img: null, at: 0, lum: -1 };
@@ -5753,7 +5754,9 @@ $("lkEdit").addEventListener("click", e => {
   const up = +(e.target.closest("[data-up]")?.dataset.up || 0);
   if (up) {
     links = links.map((l, i) => ({ ...l, color: linkColor(l, i) }));   // 沒指定顏色的照順序配色，先記下來才不會換位置就變色
+    const g = $("lkEdit").querySelector(".lk-gone"), gi = g ? [...$("lkEdit").children].indexOf(g) : -1;   // 剛刪的「復原」重畫後放回原位
     [links[up - 1], links[up]] = [links[up], links[up - 1]]; saveLinks(); renderLinkEditor();
+    if (g) $("lkEdit").insertBefore(g, $("lkEdit").children[gi] || null);
     const r = $("lkEdit").querySelectorAll(".lk-row")[up - 1]; r.querySelector(up > 1 ? "[data-up]" : "input").focus();
     return;
   }
@@ -7275,8 +7278,12 @@ const origStyle = p => ({ ...BASE, ...p.s, ...(APP_HOST ? { feather: 0 } : {}), 
 function styleFrom() {
   const m = matchPreset();
   if (m !== "mine" && store.get("styleFrom", "") !== m) store.set("styleFrom", m);
-  const id = store.get("styleFrom", "");
-  return PRESETS.find(p => p.id === id) || PRESETS.find(p => p.id === (S.anim === "side" ? FIRST_STYLE : "classic"));
+  const id = store.get("styleFrom", ""), hit = PRESETS.find(p => p.id === id);
+  if (hit) return hit;
+  // 舊存檔沒記從哪張改的：找差最少的那張記下來（載入途中的 S 還不是存檔，不記）
+  const near = PRESETS.filter(p => !(RHYTHM_OFF && p.group === "beat")).reduce((a, p) => changedNames(p).length < changedNames(a).length ? p : a);
+  if (!booting) store.set("styleFrom", near.id);
+  return near;
 }
 function changedNames(p) {
   const o = origStyle(p), out = new Set();
