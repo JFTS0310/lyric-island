@@ -445,7 +445,8 @@
   .sm span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 500; color: var(--fg); }
   [data-anim="side"] .x-lyric { display: none; }
   /* 兩側是空的時候，島上歌手後面說明原因 */
-  [data-anim="side"] :is(#smArtist, #xArtist)[data-note]::after { content: " · " attr(data-note); }
+  [data-anim="side"] #smArtist[data-note]::after { content: " · " attr(data-note); }
+  [data-anim="side"] #xArtist[data-note]::before { content: attr(data-note) " · "; }   /* 放前面：歌手、專輯太長會變「…」 */
   .sidebox { display: none; position: absolute; z-index: 1; top: var(--sdTop); height: var(--sdH); width: var(--sdW); pointer-events: none;
     font-family: var(--fontZh, var(--font)), "Noto Sans SC", "Microsoft JhengHei", sans-serif; font-weight: var(--weight, 700);
     font-size: var(--sdFs, 30px); line-height: 1.3; color: #fff;
@@ -853,10 +854,10 @@
   .island.nthide .notel .nt-act button.hb { height: var(--btn-m); padding: 0 12px; font-size: 13px; color: var(--hi); background: var(--fill); box-shadow: none; }
   /* 一般的會議提醒沒有「知道了」，只多一顆「加入會議」 */
   .island:is(.ntjoin, .nthide) .notel { justify-content: flex-start; padding-right: 8px; }   /* 膠囊裡的膠囊：右邊跟上下一樣空 8 */
-  .island.ntjoin .nt-act { display: flex; margin-left: auto; } .island.ntjoin .nt-act button:not([data-nt="join"]) { display: none; }
+  .island.ntjoin .nt-act { display: flex; flex: none; margin-left: auto; } .island.ntjoin .nt-act button:not([data-nt="join"]) { display: none; }
   .island.ntjoin .nt-act button[data-nt="join"]:not([hidden]) { height: var(--btn-m); padding: 0 12px; font-size: 13px; color: var(--hi); background: var(--fill); box-shadow: none; }
   .island.ntjoin .nt-act button[data-nt="join"]:hover { background: var(--fillH); }
-  .pk-b .pk-join { position: absolute; right: 8px; top: 50%; translate: 0 -50%; height: var(--btn-s); padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); font: var(--w-main) var(--t-m)/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #10141c; background: #f2f3f6; cursor: pointer; }
+  .pk-b .pk-join { position: absolute; right: 8px; top: 50%; translate: 0 -50%; height: var(--btn-s); padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); font: var(--w-main) var(--t-m)/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--onLight); background: var(--pkHi); cursor: pointer; }
   .pk-b.hasjoin { padding-right: 92px; }
   .ix-cal .pk-join { color: var(--hiOn, #10141c); background: var(--hi); }   /* 在島上：跟著桌布深淺反過來 */
   .island.nthide .notel .nt-act button.hb:hover { background: var(--fillH); }
@@ -868,9 +869,9 @@
   .td-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; } .td-row.wk { margin: 0 0 0 auto; flex-wrap: nowrap; }
   .td-c { display: inline-flex; align-items: center; gap: 6px; max-width: 200px; height: var(--btn-m); padding: 0 var(--btn-x); border-radius: 8px; background: rgba(143,163,196,.42); font-size: 13px; color: var(--pkHi, #f2f3f6); white-space: nowrap; }
   .td-c i { font-style: normal; overflow: hidden; text-overflow: ellipsis; } .td-c b { flex: none; font-variant-numeric: tabular-nums; font-weight: 700; }
-  .td-c button, .wk-nav .td-c button { all: unset; cursor: pointer; opacity: .7; padding: 0 2px; } .td-c button:hover { opacity: 1; } .wk-nav .td-c b { min-width: 0; flex: none; text-align: left; }
+  .td-c button, .wk-nav .td-c button { all: unset; cursor: pointer; opacity: .88; padding: 0 2px; } .td-c button:hover { opacity: 1; } .wk-nav .td-c b { min-width: 0; flex: none; text-align: left; }
   .idlel .ic-time, #xnxTime, #xtmTime { font-variant-numeric: tabular-nums; }
-  .td-t { cursor: pointer; background: rgba(143,163,196,.2); } .td-t input { margin: 0; width: 14px; height: 14px; accent-color: #8fd18f; color-scheme: dark; flex: none; cursor: pointer; }
+  .td-t { cursor: pointer; background: rgba(143,163,196,.2); } .td-t input { margin: 0; }
   .td-c.done i, .ev.tdv.done b { text-decoration: line-through; opacity: .55; }
   .td-more { all: unset; cursor: pointer; display: inline-flex; align-items: center; height: var(--btn-m); padding: 0 var(--btn-x); border-radius: 8px; background: rgba(143,163,196,.2); font-size: var(--t-m); font-weight: var(--w-name); color: var(--pkHi, #f2f3f6); }
   .nt-act button { flex: none; height: var(--btn-l); padding: 0 var(--btn-lx); border: 0; border-radius: 999px; background: #1d1200; color: #fff; font: 600 14px/1.2 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; white-space: nowrap; cursor: pointer; }
@@ -879,6 +880,7 @@
   .island:not(.ntundo) .nt-act [data-nt="undo"], .island.ntundo .nt-act button:not([data-nt="undo"]), .nt-act button[hidden], .island:not(.ntlater) .nt-act .lt, .island.ntlater .nt-act button:not(.lt) { display: none; }
   .island.ntbig .notel { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; grid-template-rows: 22px auto; align-content: center; align-items: center; gap: 2px 16px; padding: 0 16px 0 24px; border-radius: inherit; background: #ffb340; cursor: pointer; }
   .island.ntbig .nt-dot { grid-row: 1 / 3; width: 12px; height: 12px; background: #c2260f; box-shadow: 0 0 0 6px rgba(194,38,15,.28); }
+  .island.ntbig:not(.ntmul) .nt-text { white-space: pre; text-overflow: clip; overflow: clip; overflow-clip-margin: 16px; }   /* 量過放得下一行：島彈一下的途中不要折行、不要變「…」；16＝到按鈕的間距 */
   .island.ntbig.ntmul .notel .nt-dot { grid-row: 1; }   /* 好幾行：紅點跟第一行（時間）對齊 */
   .island.ntbig.notice .notel .nt-time { grid-column: 2; grid-row: 1; font-size: var(--t-xl); font-weight: var(--w-title); color: #8a1c08; }
   .island.ntbig .nt-text { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 27px; font-weight: 700; color: #1d1200; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -894,6 +896,7 @@
     font: 600 14px/1 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; color: #fff; background: rgba(24,25,30,.96); box-shadow: var(--sh-pn), inset 0 0 0 1px rgba(255,255,255,.1);
     opacity: 0; visibility: hidden; transform: translateY(-10px); pointer-events: none; transition: opacity var(--d2) ease, transform var(--d3) var(--e-out), visibility 0s linear var(--d3); }
   .island.open.notice .x-notice { opacity: 1; visibility: visible; transform: none; transition: opacity var(--d2) ease, transform var(--d3) var(--e-out); }
+  .island.ntbig:not(.open) .x-notice { transition: none; }   /* 橘色和排法只有展開時有：收合時不淡出，不然會閃一下黑的 */
   .island.open.ntbig .x-notice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; height: auto; min-height: 60px; padding: 10px 14px 10px 18px; }
   .island.open.ntbig .x-notice .nt-dot { grid-row: 1; } .island.open.ntbig.ntrow .x-notice .nt-dot { grid-row: 1 / 3; } .x-notice .nt-act { grid-column: 1 / 3; grid-row: 3; justify-content: flex-end; margin-top: 6px; pointer-events: auto; } .x-notice .nt-act button { padding: 0 var(--btn-lx); }
   .island.open.ntbig .x-notice b { font-size: 13px; line-height: 1.4; }
@@ -939,21 +942,26 @@
   .pk-all { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .pk-chip { box-sizing: border-box; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 10px; border-left: 3px solid var(--kc, #8fa3c4); border-radius: var(--r-m); font-size: 14px; line-height: 24px;
     color: var(--pkHi, #f2f3f6); background: color-mix(in srgb, var(--kc, #8fa3c4) 24%, transparent); }
-  .pk-chip small { margin-left: 6px; color: var(--pkFg, #a9adb8); font-size: 13px; }
+  .pk-chip small { margin-left: 6px; color: color-mix(in srgb, var(--pkHi, #f2f3f6) 82%, transparent); font-size: 13px; }
   .pk-past { margin: 0 0 6px; font-size: 13px; color: var(--pkFg, #a9adb8); }
   .pk-tt { display: grid; gap: 6px; }
   .pk-tmr { margin: 12px 0 10px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--pkHi) 8%, transparent); font-size: 14px; font-weight: 600; color: var(--pkHi, #f2f3f6); }
   .pk-row { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 10px; }
-  .pk-row > span { font-size: 13px; line-height: 27px; color: var(--pkFg, #a9adb8); font-variant-numeric: tabular-nums; }
+  .pk-row > span { font-size: 13px; line-height: 27px; color: var(--pkHi, #f2f3f6); font-variant-numeric: tabular-nums; }
+  .pk-row.past > span { color: var(--pkFg, #a9adb8); }   /* 還沒到的亮，過了的灰 */
   .pk-area { position: relative; }
   .pk-b, .wk-b { position: absolute; box-sizing: border-box; overflow: hidden; padding: 1px 6px; border-left: 3px solid var(--kc, #8fa3c4); border-radius: 6px;
     background: color-mix(in srgb, var(--kc, #8fa3c4) 22%, transparent); color: var(--pkHi, #f2f3f6); font-size: 12px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
   .pk-b { padding: 4px 10px; border-radius: 8px; font-size: 14px; line-height: 19px; }
   .pk-b b { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
-  .pk-b small, .wk-b small { margin-left: 5px; color: var(--pkFg, #a9adb8); font-size: 12px; }
+  .pk-b small, .wk-b small { margin-left: 5px; color: color-mix(in srgb, var(--pkHi, #f2f3f6) 82%, transparent); font-size: 12px; }
+  .pk-b.past small, .wk-b.past small { color: var(--pkFg, #a9adb8); }
   .pk-b em { font-style: normal; font-variant-numeric: tabular-nums; opacity: .8; }
   .pk-b small { margin-left: 8px; font-size: 13px; } .pk-b b + small { display: block; margin-left: 0; }
   .pk-b.nowev, .wk-b.nowev { background: color-mix(in srgb, var(--kc, #8fa3c4) 40%, transparent); }
+  /* 課表的色塊跟面板的底色混，不透明，整點的線才不會穿過字 */
+  .wk-b { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kc, #8fa3c4) 34%, transparent); }   /* 細邊：淺色桌布時灰藍的那種才不會融進今天那一欄 */
+  .wk-b.wk-b.wk-b { background: color-mix(in srgb, var(--kc, #8fa3c4) var(--km, 26%), var(--pnBase, #25282f)); } .wk-b.nowev { --km: 42%; } .wk-b.past { --km: 10%; }
   .wk-chip.k-due, .wk-chip.k-exam, .wk-chip.k-meet, .wk-chip.k-cls { border-color: var(--kc); background: color-mix(in srgb, var(--kc) 24%, transparent); }
   .k-leg { float: right; display: inline-flex; flex-wrap: wrap; gap: 0 12px; color: var(--pkFg, #a9adb8); font-size: 12px; }
   .k-leg i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--kc); }
@@ -962,7 +970,7 @@
   .pk-lab { margin: 14px 0 4px; font-size: 13px; color: var(--pkFg, #a9adb8); }
   .pk-nxs { display: grid; grid-template-columns: minmax(116px, auto) minmax(0, 1fr); column-gap: 10px; }
   .pk-nx { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; font-size: 14px; line-height: 27px; color: var(--pkHi, #f2f3f6); }
-  .pk-nx span { color: var(--pkFg, #a9adb8); font-variant-numeric: tabular-nums; }
+  .pk-nx span { color: var(--pkHi, #f2f3f6); font-variant-numeric: tabular-nums; }
   .pk-nx b { padding-left: 9px; line-height: 18px; border-left: 3px solid var(--kc, #8fa3c4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
   .pk-nx.due span, .pk-b small.due { color: var(--pkDue, #ffbe6b); }
   .pk-more { margin: 6px 0 0; font-style: normal; font-size: 13px; color: var(--pkDue, #ffbe6b); }
@@ -979,7 +987,7 @@
 
   /* ---------- 一週課表（行程面板） ---------- */
   .cal-sync { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--pkFg); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; }
-  .cal-sync[hidden] { display: none; } .cal-sync:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .cal-sync[hidden] { display: none; } .cal-sync:hover { background: var(--pnFill); color: var(--pkHi); }
   .cal-sync svg { width: var(--ic-s); height: var(--ic-s); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .cal-sync.busy svg { animation: syncSpin 1s linear infinite; }
   @keyframes syncSpin { to { transform: rotate(360deg); } }
@@ -988,36 +996,40 @@
   .cal-tabs button[aria-pressed="true"] { background: var(--pnOn); color: var(--pkHi); }
   .cal-tabs + .pn-btn { margin-left: 0; } #pnCal .pn-head > * { white-space: nowrap; flex: none; } .cal-tabs button { white-space: nowrap; }
   #pnCal:not(.week) #calToday { display: none; }
-  .panel.morph { overflow: hidden; } .panel.morph > #calWeek, .panel.morph > #calList { width: var(--inw); }
+  .panel.morph { overflow: hidden; } .panel.morph > #calWeek { width: var(--inw); } .panel.morph > #calList { width: calc(var(--inw) + 12px); }   /* 加上清單左右多出來的 4 和 8，動畫完才不會再排一次 */
   #pnCal.week #calList, #pnCal:not(.week) #calWeek { display: none; }
   /* 面板本身不捲，裡面的課表、清單、捷徑自己捲：面板捲的話，毛玻璃底色蓋不到捲軸那一條，會露出桌面 */
   #pnCal, #pnLinks { display: flex; flex-direction: column; overflow: hidden; }
   #pnCal > *, #pnLinks > * { flex: none; }
-  #pnCal > #calList, #pnLinks > #lkGrid { flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.28) transparent; }
-  #pnCal > #calList { margin-right: -8px; padding-right: 8px; }
+  #pnCal > #calWeek { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #calWeek > * { flex: none; } #calWeek > .wk-scroll { flex: 0 1 auto; min-height: 120px; }
+  #pnCal > #calList, #pnLinks > #lkGrid { flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--pnBar, rgba(255,255,255,.28)) transparent; }
+  #pnCal > #calList { margin: 0 -8px 0 -4px; padding: 0 8px 0 4px; }   /* 左邊留 4px 給勾選框的外框 */
   .wk-nav { display: flex; align-items: center; gap: 6px; margin: 2px 0 8px; }
   .wk-nav b { min-width: 7.5em; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .wk-nav button { font: inherit; font-size: var(--t-s); font-weight: var(--w-name); height: var(--btn-m); min-width: var(--btn-m); padding: 0 var(--btn-x); border: 0; border-radius: 999px; background: var(--pnFill); color: var(--pkHi); cursor: pointer; }
-  .wk-nav button:hover { background: rgba(255,255,255,.18); }
+  .wk-nav button:hover { background: var(--pnOn); }
   .wk-nav .wk-now { margin-left: auto; }
+  .wk-nav [data-wk="-1"], .wk-nav [data-wk="1"] { padding: 0 0 3px; font-size: 18px; line-height: 1; }
   /* 這一列很擠時縮計時的名稱，按鈕不要折成兩行 */
   .wk-nav button { white-space: nowrap; flex: none; } .td-row.wk { min-width: 0; } .td-row.wk .td-c { min-width: 0; flex: 0 1 auto; } .td-row.wk .td-more { flex: none; }
-  .wk-free { position: absolute; left: 0; right: 2px; border: 1.5px dashed rgba(255,255,255,.62); border-radius: 6px; background: var(--pnFill); pointer-events: none; animation: wkFree 4s both; }
+  .wk-free { position: absolute; left: 0; right: 2px; border: 1.5px dashed var(--pkFg); border-radius: 6px; background: var(--pnFill); pointer-events: none; animation: wkFree 4s both; }
   @keyframes wkFree { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .wk-free { animation: none; } }
   .wk-cp { user-select: text; } .wk-cp span { white-space: nowrap; }
   .wk-hd, .wk-all { display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); column-gap: 2px; }
   .wk-hd span { padding: 2px 0 4px; text-align: center; font-size: var(--t-s); line-height: var(--lh-name); color: var(--pkFg); }
   .wk-hd span.td { color: var(--pkHi); font-weight: 600; }
-  .wk-hd span.td i { display: inline-block; padding: 0 5px; border-radius: 6px; background: #566d95; font-style: normal; }
+  .wk-hd span.td i { color: #fff; display: inline-block; padding: 0 5px; border-radius: 6px; background: #566d95; font-style: normal; }
   .wk-hd span i { font-style: normal; }
-  .wk-all { grid-auto-rows: 20px; align-items: start; row-gap: 2px; padding: 3px 0; border-top: 1px solid rgba(255,255,255,.08); }
+  .wk-all { grid-auto-rows: 20px; align-items: start; row-gap: 2px; padding: 3px 0; border-top: 1px solid var(--pnLine); }
+  .wk-all > em, .wk-less.wk-less { margin-left: -8px; padding-right: 4px; text-align: right; white-space: nowrap; }
   .wk-all > em { grid-column: 1; grid-row: 1; font-style: normal; font-size: 12px; color: var(--pkFg); line-height: 20px; }
   .wk-less { grid-column: 1; grid-row: 1; padding: 0; border: 0; background: none; color: var(--pkLink); font: inherit; font-size: 12px; line-height: 20px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .wk-chip.more { text-align: center; }
   .wk-chip { height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; border: 0; border-radius: var(--r-s); font: inherit; font-size: 12px; line-height: 20px; text-align: left; cursor: pointer;
     color: var(--pkHi); background: color-mix(in srgb, #8fa3c4 24%, transparent); }
-  .wk-body { position: relative; display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); column-gap: 2px; border-top: 1px solid rgba(255,255,255,.08); }
+  .wk-body { position: relative; display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); column-gap: 2px; border-top: 1px solid var(--pnLine); }
   .wk-tm { position: relative; }
   .wk-tm span { position: absolute; right: 4px; transform: translateY(-50%); font-size: 12px; color: var(--pkFg); font-variant-numeric: tabular-nums; }
   .wk-tm span:first-child { transform: none; top: -3px !important; }
@@ -1027,21 +1039,22 @@
   .wk-b.lowb { padding: 0 4px; font-size: var(--t-xs); line-height: 12px; }
   .wk-b b.one { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wk-b.lowb i { font-weight: 500; opacity: .8; }
-  .wk-b.sel, .wk-chip.sel { outline: 1.5px solid #fff; outline-offset: 0; z-index: 2; opacity: 1; }
+  .wk-b.sel, .wk-chip.sel { outline: 1.5px solid var(--pkHi); outline-offset: 0; z-index: 2; opacity: 1; }
   .wk-b.nar { padding: 0 3px; font-size: 11px; line-height: 12px; } .wk-b.nar b { text-overflow: clip; }
   .wk-b b { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; word-break: keep-all; overflow-wrap: anywhere; padding-bottom: 2px; margin-bottom: -2px; }   /* 留 2px 給 g、y 的下緣 */
+  .wk-b.nar b { padding-bottom: 1px; margin-bottom: -1px; }
   .wk-b.clash { box-shadow: inset 0 0 0 1.5px var(--nowRed); }
   .wk-b small { display: block; margin: 0; white-space: nowrap; } .wk-b.lowb small, .wk-b.nar small { font-size: 11px; line-height: 12px; }
-  .wk-now-ln { position: absolute; left: 0; right: 0; height: 2px; background: var(--nowRed); pointer-events: none; }
+  .wk-now-ln { position: absolute; z-index: 3; left: 0; right: 0; height: 2px; background: var(--nowRed); pointer-events: none; }
   .wk-now-ln::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--nowRed); }
-  .wk-scroll { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.28) transparent; border-top: 1px solid rgba(255,255,255,.08); }
+  .wk-scroll { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--pnBar, rgba(255,255,255,.28)) transparent; border-top: 1px solid var(--pnLine); }
   .wk-scroll .wk-body { border-top: 0; }
   .wk-b i { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 3px; }
   .wk-info { min-height: 1.5em; margin: 8px 2px 0; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.08); font-size: var(--t-m); line-height: 22px; color: var(--pkHi); overflow-wrap: anywhere; }
   .wk-info small { color: var(--pkFg); }
   .wk-due { color: var(--pkDue); }
   .wk-link { padding: 0; border: 0; background: none; color: var(--pkLink); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-  .wk-link:hover { color: #fff; }
+  .wk-link:hover { color: var(--pkHi); }
   .cal-parse button { height: var(--btn-s); margin-left: 8px; padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); background: var(--pnFill); color: var(--pkHi); font: inherit; font-weight: var(--w-name); cursor: pointer; }
   .cal-parse.warn { color: var(--pkDue); }
   .wk-note { margin: 2px 2px 0; font-size: 12px; color: var(--pkFg); }
@@ -1100,45 +1113,62 @@
   .panel :focus-visible { outline: 2px solid #9cc2ff; outline-offset: 1px; }
   .lk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .lk { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px 6px; border-radius: var(--r-xl); color: inherit; text-decoration: none; font-size: 12px; text-align: center; }
-  .lk:hover { background: rgba(255,255,255,.08); }
+  .lk:hover { background: var(--pnLine); }
   .lk i { width: 46px; height: 46px; border-radius: var(--r-xl); display: grid; place-items: center; font-style: normal; font-weight: var(--w-title); font-size: var(--t-xl); color: #fff;
     background: linear-gradient(160deg, color-mix(in srgb, var(--lc) 80%, #fff), var(--lc)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 10px rgba(0,0,0,.25); }
   /* 捷徑圖示一律同一種灰白，不用每個捷徑一種顏色 */
-  .lk i { background: var(--pnFill); color: var(--pkHi); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  .lk i { background: var(--pnFill); color: var(--pkHi); box-shadow: inset 0 0 0 1px var(--pnFill); }
   .lk:hover i { background: var(--pnOn); }
   .lk span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lk-empty { grid-column: 1 / -1; margin: 6px 0; color: var(--pkFg); font-size: 13px; }
-  .cal-add { display: flex; gap: 6px; }
+  .cal-add { display: flex; gap: 8px; } .panel .cal-add input:focus-visible { outline-offset: -2px; }
   .cal-add input { flex: 1; min-width: 0; font: inherit; font-size: 14px; height: var(--btn-l); padding: 0 var(--btn-x); border-radius: var(--r-l); border: 1px solid rgba(255,255,255,.14); background: var(--pnFill); color: var(--pkHi); }
   .cal-add input::placeholder { color: var(--pkFg); }
   .cal-add button { font: inherit; font-size: var(--t-m); font-weight: var(--w-main); padding: 0 var(--btn-lx); border: 0; border-radius: var(--r-l); background: var(--pkHi); color: var(--onLight); cursor: pointer; }
   .cal-parse:empty { display: none; } .cal-add:has(+ .cal-parse:empty) { margin-bottom: 12px; }
-  .cal-parse { overflow-wrap: anywhere; margin: 6px 2px 4px; min-height: 1.5em; font-size: 12px; color: var(--pkFg); }
+  .cal-parse { overflow-wrap: anywhere; margin: 8px 2px 10px; min-height: 1.5em; font-size: var(--t-m); color: var(--pkHi); }
+  .cal-parse button { font-size: var(--t-s); }
   .cal-grp { margin: 10px 0 2px; font-size: 12px; color: var(--pkFg); }
-  .cal-grp.late { color: var(--pkDue); }
-  .ev { display: grid; grid-template-columns: 20px 3.4em minmax(0, 1fr) 26px; align-items: start; gap: 6px; padding: 5px 0; border-top: 1px solid var(--pnLine); }
-  .ev input { margin: 3px 0 0; accent-color: #8fd18f; }
-  .ev .t { white-space: nowrap; color: var(--pkFg); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .cal-grp.late { color: var(--pkDue); } .cal-grp b { font-size: var(--t-m); font-weight: var(--w-main); color: var(--pkHi); } #calList > .cal-grp:first-child { margin-top: 0; }
+  .ev { display: grid; grid-template-columns: 20px 52px minmax(0, 1fr) auto; align-items: start; gap: 6px; padding: 6px 0; border-top: 1px solid var(--pnLine); }
+  .ev input { margin: 3px 0 0; }
+  .ev input, .td-t input { appearance: none; box-sizing: border-box; flex: none; width: 15px; height: 15px; border: 1.5px solid var(--pkFg); border-radius: 4px; cursor: pointer; }
+  .ev input:hover, .td-t:hover input { border-color: var(--pkHi); }
+  .ev input:checked, .td-t input:checked { border-color: var(--pnOk, #8fd18f); background: var(--pnOk, #8fd18f) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.500 6.300 5 8.700 9.500 3.500' fill='none' stroke='%2310141c' stroke-width='1.800' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
+  .ev .t { white-space: nowrap; color: var(--pkHi); font-variant-numeric: tabular-nums; font-size: 13px; line-height: 21px; }
+  .ev .x { grid-column: 3 / -1; padding-left: 9px; border-left: 3px solid var(--kc, #8fa3c4); }
+  .ev:is(.tmv, .tdv) .x { border-color: transparent; } .ev.tmv .x { grid-column: 3; } .ev.tdv > span:last-child { display: none; }
+  .ev.ad .t, .ev.done .t, .ev.past :is(.t, .x b) { color: var(--pkFg); } .ev.due .t { color: var(--pkDue); }
+  .ev:is(.past, .done) .x { border-color: color-mix(in srgb, var(--kc, #8fa3c4) 50%, transparent); }
   .ev .x b { display: block; font-weight: 500; overflow-wrap: anywhere; }
   .ev .x small { display: block; color: var(--pkFg); font-size: 12px; overflow-wrap: anywhere; }
   .gcal-how { margin: 4px 0 10px; padding-left: 1.5em; }
   .ev i.g { width: 8px; height: 8px; margin: 7px 0 0 3px; border-radius: 50%; background: #8ab4f8; }
-  .ev.g .x { grid-column: 3 / -1; }
+  .ev.sel { margin: 0 -4px; padding-left: 4px; padding-right: 4px; }   /* 剛加的那一列，白框不要壓到勾選框 */
   .ev.done .x b { text-decoration: line-through; color: var(--pkFg); }
   .ev button { width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: var(--pkFg); cursor: pointer; font-size: 16px; line-height: 1; }
-  .ev button:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .ev button:hover { background: var(--pnFill); color: var(--pkHi); }
+  .ev button.del { float: right; height: var(--btn-s); margin: -1px 0; }
   .ev button.ed { float: right; width: auto; height: var(--btn-s); margin: -1px 0 0 2px; padding: 0 var(--btn-x); font: inherit; font-size: 12px; line-height: 1; color: var(--pkFg); }
   .ev button.ed { font-weight: var(--w-name); }
-  .wk-act { display: inline-flex; flex-wrap: wrap; gap: 0 2px; margin-left: .5em; } .wk-act .wk-link { min-width: 32px; padding: 0 8px; }
+  .wk-act { display: inline-flex; flex-wrap: wrap; gap: 2px 6px; margin-left: 1em; }
+  .wk-info .nm { padding-left: 9px; border-left: 3px solid var(--kc, #8fa3c4); font-size: var(--t-l); font-weight: var(--w-main); }
+  /* 面板裡的小按鈕同一種：改、刪除、做完了、加入會議、提早提醒 */
+  .wk-link.btn, .wk-act .wk-link { height: var(--btn-s); padding: 0 var(--btn-x); border-radius: var(--r-pill); background: var(--pnFill); color: var(--pkHi); font: var(--w-name) var(--t-s)/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; text-decoration: none; }
+  .wk-link.btn:hover, .wk-act .wk-link:hover { background: var(--pnOn); }
+  .wk-link.btn.go { background: var(--pkHi); color: var(--onLight); font-weight: var(--w-main); }
   .ev button.bell, .wk-info .bell { float: right; display: inline-flex; align-items: center; gap: 4px; width: auto; height: var(--btn-s); margin: -1px 0 -1px 6px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; font: inherit; font-size: 12px; line-height: 1; color: var(--pkFg); }
-  .ev button.bell.on, .wk-info .bell.on { color: var(--pkDue); }
+  .ev button.bell.on, .wk-info .bell.on { color: var(--pkFg); } .bell.on:not(.tick) svg path { fill: currentColor; }
   .ev button.bell:not(.on) { color: var(--pkFg); }
-  .wk-info .bell { color: var(--pkFg); } .wk-info .bell:hover { background: rgba(255,255,255,.1); }
+  .wk-info .bell.bell { margin: 0 0 0 6px; padding: 0 var(--btn-x); border-radius: var(--r-pill); background: var(--pnFill); color: var(--pkHi); font-weight: var(--w-name); } .wk-info .bell.bell:hover { background: var(--pnOn); }
   .bell em { font-style: normal; }
-  .wk-info .bell.tick { color: var(--pkHi); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); } .wk-info .bell.tick.on { color: #8fd18f; }
-  .ev.sel { border-radius: 8px; outline: 1.5px solid #fff; outline-offset: -1.5px; }
+  .wk-info .bell.bell.tick.on { color: var(--pnOk, #8fd18f); }
+  .ev.sel { border-radius: 8px; outline: 1.5px solid var(--pkHi); outline-offset: -1.5px; }
   .ev input, .ev .t { cursor: pointer; } .ev .x { cursor: default; }
   .ev button.wk-link { width: auto; height: auto; padding: 2px 0; border-radius: 0; background: none; color: var(--pkLink); font: inherit; }
+  .ev .x small.jn { display: inline-block; margin: 3px 6px 1px 0; }
+  .ev button.wk-link.pill { height: var(--btn-s); padding: 0 var(--btn-x); border-radius: var(--r-pill); background: var(--pnFill); color: var(--pkHi); font: var(--w-name) var(--t-s)/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; text-decoration: none; }
+  .ev button.wk-link.pill:hover { background: var(--pnOn); } .ev button.wk-link.pill.go { background: var(--pkHi); color: var(--onLight); font-weight: var(--w-main); }
   .bells { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 3 / -1; padding: 2px 0 4px; } .wk-info .bells { margin-top: 4px; }
   .ev .bells button, .wk-info .bells button { width: auto; height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--pnFill); color: var(--pkHi); font: inherit; font-size: var(--t-s); font-weight: var(--w-name); cursor: pointer; }
   .ev .bells button:hover, .wk-info .bells button:hover { background: var(--pnOn); } .ev .bells button[aria-pressed="true"], .wk-info .bells button[aria-pressed="true"] { background: #ffbe6b; color: #1d1200; font-weight: 600; }
@@ -1146,7 +1176,7 @@
   .ev button.bell:not(.on) em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ev .bell svg, .wk-info .bell svg { width: var(--ic-s); height: var(--ic-s); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .cal-empty { margin: 8px 2px 2px; font-size: 13px; color: var(--pkFg); }
-  .cal-conn { flex: none; display: block; width: 100%; margin: 0 0 8px; padding: 8px 12px; border: 0; border-radius: 10px; background: rgba(120,160,255,.2); color: #dfe8ff; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+  .cal-conn { flex: none; display: block; width: 100%; margin: 0 0 8px; padding: 8px 12px; border: 0; border-radius: 10px; background: rgba(120,160,255,.2); color: var(--pkHi); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
   .cal-conn:hover { background: rgba(120,160,255,.32); }
 
   /* ---------- 新功能的設定 ---------- */
@@ -3061,12 +3091,13 @@ function drawBgStage(now) {
   if (!cv) return;
   const r = island.getBoundingClientRect(), W = r.width || island.offsetWidth, H = r.height || island.offsetHeight;
   const rad = island.classList.contains("open") ? Math.min(S.radius, S.expandMode === "stage" ? 24 : 34) : (S.radius >= 30 ? H / 2 : Math.min(S.radius, 30));
+  const wait = S.material === "coverblur" && performance.now() < sizingUntil;   // 島變大小的途中不畫，停下來才畫
   if (S.material === "coverfluid") renderCoverFluid(cv, W, H, now);
   else if (S.material === "coverblur") renderCoverBlur(cv, W, H, now);
   else if (S.material === "grain") renderGrain(cv, W, H);
   else if (S.material === "lyricify") renderLyricifyMesh(cv, W, H, now);
-  bgDirty = false;
-  if (S.material !== "grain") satFromStage(cv);
+  bgDirty = bgDirty && wait;
+  if (S.material !== "grain" && !bgDirty) satFromStage(cv);   // 還沒畫到新封面就量，會拿到上一首的顏色
 }
 
 desk.addEventListener("pointermove", e => {
@@ -3348,7 +3379,8 @@ function fit() {
   // 展開的寬度要放得下放大 1.35 倍的最長那句；有一句放不下就整首留兩行高
   const two = songNeeds2(maxW), stage = S.expandMode === "stage";
   // 雙欄固定一個寬度：右欄的長句會換行，寬度跟著每句變的話整欄會一直重排
-  const ow = stage ? Math.min(600, maxW) : Math.min(Math.max(400, (fixed ? S.width : songMaxW(mainNat) + chrome) + 60, songMaxW(mainNat) * 1.38 + 42), maxW);
+  const ow0 = open && spTrack && spTrack.lyrics === "loading" ? parseFloat(island.style.getPropertyValue("--openW")) : 0;   // 展開著換歌、還在找歌詞：寬度先不動
+  const ow = stage ? Math.min(600, maxW) : ow0 ? Math.min(ow0, maxW) : Math.min(Math.max(400, (fixed ? S.width : songMaxW(mainNat) + chrome) + 60, songMaxW(mainNat) * 1.38 + 42), maxW);
   const oh = nextH() + (stage ? 264 : 158 + S.size * 3.3 + (roll ? S.size * 1.35 * 1.5 * 1.4 + 8 : 0) + (two ? S.size * 1.35 * 1.5 : 0));
   island.style.setProperty("--openW", ow + "px");
   island.style.setProperty("--openH", oh + "px");
@@ -4894,7 +4926,7 @@ function peekBody(withDay, fold = false, max = 99, noDay = false) {
         gap = most < 2 ? 0 : Math.min(...r.items.flatMap(a => r.items.filter(b => b[1] === a[1] && b[3] > a[3]).map(b => b[3] - a[3]))),
         H = Math.max(30 * most, r.e <= at ? 0 : Math.min(104, (r.e - r.s) / 60 * 32), gap ? Math.min(180, 30 * (r.e - r.s) / Math.max(20, gap)) : 0),   // 同一欄疊很多件、接得很近時拉高，才不會互相蓋到
         only = r.items.length < 2 && hasDue(r.items[0][0]) && !vague(r.items[0][0]) ? dueAt(r.items[0][0]) : "";
-      return `<div class="pk-row"><span>${only || hmOf(r.s)}</span><div class="pk-area" style="height:${H.toFixed(0)}px">` + r.items.map(([e, c, n, s, x]) => {
+      return `<div class="pk-row${r.e <= at ? " past" : ""}"><span>${only || hmOf(r.s)}</span><div class="pk-area" style="height:${H.toFixed(0)}px">` + r.items.map(([e, c, n, s, x]) => {
         const hh = Math.max(28, (x - s) / (r.e - r.s) * H - 2), top = Math.min((s - r.s) / (r.e - r.s) * H, H - hh);   // 深夜的短行程不能掉到下一列
         const tt = (n > 1 && e.time !== hmOf(r.s) ? `<em>${esc(e.time)}</em> ` : "") + esc(e.title), cls = (x <= at ? " past" : s <= at ? " nowev" : "") + kindCls(e), lines = Math.max(1, Math.floor((hh - 6) / 19)), du = n < 2 && hasDue(e) && !vague(e), to = du || (e.end && e.end !== e.time) ? `<small${du ? ' class="due"' : ""}>${du ? timeText(e) : T("到 {t}", { t: endLabel(e) })}${lines > 1 && n < 2 && e.note && !/https?:/.test(e.note) ? "　" + esc(e.note) : ""}</small>` : "";
         const jn = at >= 0 && !!joinNow(e);
@@ -4913,7 +4945,7 @@ function peekBody(withDay, fold = false, max = 99, noDay = false) {
     else if (!allday.length && !rest0.length) h += `<p class="pk-past">${T("今天沒有行程")}</p>`;
     h += `<p class="pk-tmr">${dayLabel(tm)}</p>` + chips(l.filter(e => !e.time), tm) + table(l.filter(e => e.time), -1, "明天還有 {n} 件") + (l.length ? "" : `<p class="pk-none">${T("明天沒有行程")}</p>`);
   } else {
-    const timed = fold ? all.filter(e => evSpan(e)[1] > nm) : all;
+    const timed = fold || all.length - rest0.length > 2 ? rest0 : all;   // 結束三件以上就縮成一行，還沒到的才在最上面
     if (all.length > timed.length) h += `<p class="pk-past">${T("已結束 {n} 件", { n: all.length - timed.length })}</p>`;
     h += table(timed, nm, "今天還有 {n} 件");
     if (!allday.length && !all.length) h += `<p class="pk-none">${T("今天沒有行程")}</p>`;
@@ -4931,9 +4963,9 @@ function peekBody(withDay, fold = false, max = 99, noDay = false) {
 }
 // 畫進小卡；太高就先縮已經結束的，再一列一列收，到放得下為止
 function fillPeek() {
-  const box = $("calPeekIn"), room = (parseFloat($("calPeek").style.maxHeight) || 540) - 30, foot = () => `<p class="pk-foot">${T("點一下看一週")}${legend(allEvents().filter(e => !e.done && daysTo(e.date) >= 0 && daysTo(e.date) < 2))}</p>`;
-  box.innerHTML = peekHTML(true) + foot();
-  for (let max = 99; box.offsetHeight > room && max > 1; max = max === 99 ? 98 : max === 98 ? 10 : max - 1) box.innerHTML = peekHTML(true, true, max === 98 ? 99 : max) + foot();
+  const box = $("calPeekIn"), room = (parseFloat($("calPeek").style.maxHeight) || 540) - 30, foot = h => `<p class="pk-foot">${T("點一下看一週")}<span class="k-leg">${Object.keys(KINDS).filter(k => h.includes("k-" + k)).map(k => `<span class="k-${k}"><i></i>${T(KINDS[k])}</span>`).join("")}</span></p>`, put = (...a) => { const h = peekHTML(true, ...a); box.innerHTML = h + foot(h); };   // 圖例：卡片上有的顏色都寫
+  put();
+  for (let max = 99; box.offsetHeight > room && max > 1; max = max === 99 ? 98 : max === 98 ? 10 : max - 1) put(true, max === 98 ? 99 : max);
 }
 const hmOf = m => `${pad2(Math.floor(m / 60) % 24)}:${pad2(m % 60)}`;
 // 小圓右上角：今天還有的＋3 天內截止的；有截止的變橘色。島藏起來時有這些就留著小圓
@@ -4954,12 +4986,13 @@ const wkStart = off => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate
 const gcalDay = e => `https://calendar.google.com/calendar/r/day/${e.date.split("-").map(Number).join("/")}`;
 function evInfo(e) {
   const to = !e.time && evLast(e) > e.date ? evLast(e) : "";
-  const link = (u, x) => `<button type="button" class="wk-link" data-open="${esc(u)}">${x}</button>`;
+  const link = (u, x, c = " btn") => `<button type="button" class="wk-link${c}" data-open="${esc(u)}">${x}</button>`, meet = u => link(u, T("加入會議"), joinNow(e) ? " btn go" : " btn");
   // 地點點了開地圖；寫成網址的（線上會議）點了就打開
-  const place = !e.note ? "" : /^https:\/\/\S+$/.test(e.note) ? link(e.note, T(meetOf(e) ? "加入會議" : "打開連結")) : e.g ? link("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(e.note), esc(e.note)) : `<small>${esc(e.note)}</small>`;
-  const t = e.time ? clockText(e) : to ? T("整天，到 {d}", { d: md(to) }) : T("整天");
-  const due = hasDue(e) && dueAt(e) !== e.time ? `　<span class="wk-due">${T("期限 {t}", { t: dueAt(e) })}</span>` : "";
-  return `${isSpan(e) && e.d0 && e.d0 < e.date ? md(e.d0) + "～" : ""}${dayLabel(e.date)} ${t}${due}　<b>${esc(e.title)}</b>${place ? "　" + place : ""}${e.u && !String(e.note || "").includes(e.u) ? "　" + link(e.u, T("加入會議")) : ""}${e.g ? "　" + link(gcalDay(e), T("在 Google 日曆改")) : `<span class="wk-act"><button type="button" class="wk-link" data-edit="${esc(e.id)}">${T("改")}</button><button type="button" class="wk-link" data-del="${esc(e.id)}">${T("刪除")}</button>${gSnap && gSnap.cals && !e.done && e.date >= todayStr() ? link(gcalNew(e), T("加到 Google 日曆")) : ""}</span>`}`;
+  const place = !e.note ? "" : /^https:\/\/\S+$/.test(e.note) ? meetOf(e) ? meet(e.note) : link(e.note, T("打開連結")) : e.g ? link("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(e.note), esc(e.note), "") : `<small>${esc(e.note)}</small>`;
+  const cutOnly = hasDue(e) && !isSpan(e) && e.time && !vague(e) && evSpan(e)[1] - evSpan(e)[0] <= 60;
+  const t = cutOnly ? `<span class="wk-due">${timeText(e)}</span>` : e.time ? clockText(e) : to ? T("整天，到 {d}", { d: md(to) }) : T("整天");
+  const due = !cutOnly && hasDue(e) && dueAt(e) !== e.time ? `　<span class="wk-due">${T("期限 {t}", { t: dueAt(e) })}</span>` : "";
+  return `<b class="nm${kindCls(e)}">${esc(e.title)}</b>　${isSpan(e) && e.d0 && e.d0 < e.date ? md(e.d0) + "～" : ""}${dayLabel(e.date)} ${t}${due}${place ? "　" + place : ""}${e.u && !String(e.note || "").includes(e.u) ? "　" + meet(e.u) : ""}${e.g ? "　" + link(gcalDay(e), T("在 Google 日曆改")) : `<span class="wk-act"><button type="button" class="wk-link" data-edit="${esc(e.id)}">${T("改")}</button><button type="button" class="wk-link" data-del="${esc(e.id)}">${T("刪除")}</button>${gSnap && gSnap.cals && !e.done && e.date >= todayStr() ? link(gcalNew(e), T("加到 Google 日曆")) : ""}</span>`}`;
 }
 // 一週課表：星期一到日；沒時間的放在那天日期正下方（跨好幾天的拉成一條），有時間的照時間畫色塊
 function renderWeek() {
@@ -4986,15 +5019,15 @@ function renderWeek() {
   const timed = evs.filter(e => e.time), spans = timed.map(evSpan);
   // 這週有今天的話，時間軸也要包含現在（紅線才看得到）
   const nowIn = ds.includes(td) ? [Math.floor(nm / 60), Math.ceil((nm + 1) / 60)] : [8, 22];
-  const h0 = Math.min(8, nowIn[0], ...spans.map(x => Math.floor(x[0] / 60))), h1 = Math.max(22, nowIn[1], ...spans.map(x => Math.ceil(x[1] / 60))), HH = 26, top = m => (m - h0 * 60) / 60 * HH;
+  const h0 = Math.min(8, nowIn[0], ...spans.map(x => Math.floor(x[0] / 60))), h1 = Math.max(22, nowIn[1], ...spans.map(x => Math.ceil(x[1] / 60))), HH = 28, top = m => (m - h0 * 60) / 60 * HH;
   h += `<div class="wk-scroll"><div class="wk-body" style="--hh:${HH}px;height:${(h1 - h0) * HH}px"><div class="wk-tm">${[...Array(h1 - h0)].map((_, i) => `<span style="top:${i * HH}px">${pad2(h0 + i)}:00</span>`).join("")}</div>`;
   const bang = new Set(clashes().flat().map(e => e.id));
   ds.forEach(d => {
     h += `<div class="wk-day${d === td ? " td" : ""}">` + evCols(timed.filter(e => e.date === d)).map(([e, c, n, s, x]) => {
-      const hh = Math.max(16, top(x) - top(s) - 2), sm = hh < 44 || n > 1, due = hasDue(e) && !vague(e), at = due ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time, cls = (d < td || (d === td && x <= nm) ? " past" : d === td && s <= nm ? " nowev" : "") + kindCls(e) + (e.done ? " past" : "") + (bang.has(e.id) ? " clash" : "");
+      const hh = Math.max(14, top(x) - top(s) - 2), sm = hh < 44 || n > 1, due = hasDue(e) && !vague(e), at = due ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time, cls = (d < td || (d === td && x <= nm) ? " past" : d === td && s <= nm ? " nowev" : "") + kindCls(e) + (e.done ? " past" : "") + (bang.has(e.id) ? " clash" : "");
       if (due && sm && n < 2 && hh >= 24) return `<div class="wk-b${cls} lowb" data-ev="${esc(e.id)}" title="${esc(at + " " + e.title)}" style="top:${top(s).toFixed(0)}px;height:${hh.toFixed(0)}px;left:0;width:calc(100% - 2px)"><b class="one">${e.done ? "✓ " : ""}${esc(e.title)}</b><i>${at}</i></div>`;
       // 名稱先寫，放得下三行才在下面寫時間（並排的太窄，只寫到幾點）
-      const end = e.end && e.end !== e.time, room = Math.floor(sm ? hh / 12 : (hh - 2) / 14), two = end && room >= 3, tm = n > 1 ? "–" + esc(endLabel(e)) : due ? at : `${e.time}–${esc(endLabel(e))}`;
+      const end = e.end && e.end !== e.time, room = Math.floor(sm ? hh / 12 : (hh - 2) / 14), two = end && room >= 3 && n < 3, tm = n > 1 ? "–" + esc(endLabel(e)) : due ? at : `${e.time}–${esc(endLabel(e))}`;
       return `<div class="wk-b${cls}${n > 1 ? " nar" : sm ? " lowb" : ""}" data-ev="${esc(e.id)}" title="${esc(e.time + " " + e.title)}" style="top:${top(s).toFixed(0)}px;height:${hh.toFixed(0)}px;left:${(c / n * 100).toFixed(1)}%;width:calc(${(100 / n).toFixed(1)}% - 2px)"><b style="-webkit-line-clamp:${Math.max(1, room - (two ? 1 : 0))}">${e.done ? "✓ " : ""}${esc(e.title)}${!two && n < 2 && (due || !/:00$/.test(e.time)) ? ` <i>${at}</i>` : ""}</b>${two ? `<small>${tm}</small>` : ""}</div>`;
     }).join("") + (d === td && nm >= h0 * 60 && nm <= h1 * 60 ? `<i class="wk-now-ln" style="top:${top(nm).toFixed(0)}px"></i>` : "") + `</div>`;
   });
@@ -5009,7 +5042,7 @@ function renderWeek() {
   if (wkJump || old == null) {
     const first = spans.length ? Math.min(...spans.map(x => x[0])) : 8 * 60;
     const m = Math.floor((ds.includes(td) ? nm : first) / 60 - 1) * 60;   // 從整點開始，不要切掉半行
-    sc.scrollTop = m <= h0 * 60 ? 0 : top(m) - 9;
+    sc.scrollTop = m <= h0 * 60 ? 0 : Math.max(0, Math.min(top(m), Math.floor((sc.scrollHeight - sc.clientHeight + 9) / HH) * HH) - 9);
     wkJump = false;
   } else sc.scrollTop = old;
   if (wkSel && evs.some(e => e.id === wkSel.id)) showWkInfo(wkSel.id); else wkSel = null;
@@ -5074,7 +5107,7 @@ function renderNext() {
 function xnFit() {
   const ev = document.querySelector(".xn-ev");
   ev.hidden = !$("xnxText").textContent;
-  if (!ev.hidden && !document.querySelector(".xn-tm").hidden && island.classList.contains("open")) ev.hidden = ev.offsetWidth < 100;
+  if (!ev.hidden && !document.querySelector(".xn-tm").hidden && island.classList.contains("open")) { const n = $("xnxText"); ev.hidden = n.offsetWidth < Math.min(24, n.scrollWidth); }
 }
 function saveEvents() { store.set("events", events); syncRaw.events = localStorage.getItem("lyricIsland.events") || ""; renderCal(); }
 // 自己剛打的、剛改的：現在這一次的提早提醒不用再跳，人就在看；之後幾天、當天的照常
@@ -5109,12 +5142,12 @@ function dayLabel(ds) {
 function renderCal() {
   const td = todayStr();
   // 備註裡的網址換成「打開連結」
-  const noteOf = e => { const u = (String(e.note || "").match(/https:\/\/[^\s\u3000-\u303f\u4e00-\u9fff\uff00-\uffef<>"]+/) || [])[0], x = String(e.note || "").replace(u || "\0", "").trim(), m = meetOf(e), same = !!m && !!u && u.startsWith(m), btn = (y, l) => `<small><button type="button" class="wk-link" data-open="${esc(y)}">${T(l)}</button></small>`;
+  const noteOf = e => { const u = (String(e.note || "").match(/https:\/\/[^\s\u3000-\u303f\u4e00-\u9fff\uff00-\uffef<>"]+/) || [])[0], x = String(e.note || "").replace(u || "\0", "").trim(), m = meetOf(e), same = !!m && !!u && u.startsWith(m), btn = (y, l) => `<small class="jn"><button type="button" class="wk-link pill${l === "加入會議" && joinNow(e) ? " go" : ""}" data-open="${esc(y)}">${T(l)}</button></small>`;
     return (x ? `<small>${esc(x)}</small>` : "") + (u ? btn(same ? m : u, same ? "加入會議" : "打開連結") : "") + (m && !same ? btn(m, "加入會議") : ""); };
-  const row0 = e => e.g ? `<div class="ev g${e.done ? " done" : ""}">${e.tick ? `<i class="g" title="${T("Google 日曆")}"></i>` : `<input type="checkbox" class="g" data-id="${esc(e.id)}" title="${T("做完了就打勾，不再提醒")}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`}<span class="t">${e.tl || (hasDue(e) && !vague(e) ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time) || T("整天")}</span><span class="x"><button type="button" class="ed" data-open="${esc(gcalDay(e))}" title="${T("在 Google 日曆改")}">${T("改")}</button><b>${esc(e.title)}</b>${noteOf(e)}</span></div>`
-    : `<div class="ev${e.done ? " done" : ""}"><input type="checkbox" data-id="${esc(e.id)}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`
-    + `<span class="t">${e.tl || (e.end && hasDue(e) ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time) || T("整天")}</span><span class="x"><button type="button" class="ed" data-edit="${esc(e.id)}" aria-label="${T("改「{t}」", { t: esc(e.title) })}">${T("改")}</button><b>${esc(e.title)}</b>${e.end && !e.tl && !hasDue(e) ? `<small>${T("到 {t}", { t: endLabel(e) })}</small>` : ""}${noteOf(e)}</span>`
-    + `<button type="button" data-del="${esc(e.id)}" aria-label="${T("刪除「{t}」", { t: esc(e.title) })}">×</button></div>`;
+  const nm0 = hm(new Date()), mark = e => kindCls(e) + (e.done ? " done" : e.date === td && e.time && evSpan(e)[1] <= toMin(nm0) ? " past" : isDl(e) && e.date >= td && daysTo(e.date) <= 3 ? " due" : !e.time && !e.tl ? " ad" : "");
+  const row0 = e => e.g ? `<div class="ev g${mark(e)}">${e.tick ? `<i class="g" title="${T("Google 日曆")}"></i>` : `<input type="checkbox" class="g" data-id="${esc(e.id)}" title="${T("做完了就打勾，不再提醒")}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`}<span class="t">${e.tl || (hasDue(e) && !vague(e) ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time) || T("整天")}</span><span class="x"><button type="button" class="ed" data-open="${esc(gcalDay(e))}" title="${T("在 Google 日曆改")}">${T("改")}</button><b>${esc(e.title)}</b>${noteOf(e)}</span></div>`
+    : `<div class="ev${mark(e)}"><input type="checkbox" data-id="${esc(e.id)}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`
+    + `<span class="t">${e.tl || (e.end && hasDue(e) ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time) || T("整天")}</span><span class="x"><button type="button" class="ed" data-edit="${esc(e.id)}" aria-label="${T("改「{t}」", { t: esc(e.title) })}">${T("改")}</button><button type="button" class="del" data-del="${esc(e.id)}" aria-label="${T("刪除「{t}」", { t: esc(e.title) })}">×</button><b>${esc(e.title)}</b>${e.end && !e.tl && !hasDue(e) ? `<small>${T("到 {t}", { t: endLabel(e) })}</small>` : ""}${noteOf(e)}</span></div>`;
   // 鈴鐺一律在右上角（使用者連按時不會跳走），設了就在旁邊寫幾天前；已經開始的跨日活動不放
   const row = e => e.done || e.date < td || (e.d0 && e.d0 !== e.date && !isSpan(e)) ? row0(e) : row0(e).replace("<b>", () => bellBtn(e) + "<b>").replace(/<\/div>$/, () => bellRow(e) + "</div>"), whenText = e => !e.g && e.end ? spanText(e) : timeText(e);
   // 兩週以後的另外放一區，一筆一行寫日期
@@ -5125,7 +5158,7 @@ function renderCal() {
   for (const e of allEvents().filter(e => e.date >= td).sort((a, b) => a.date.localeCompare(b.date) || !!a.time - !!b.time || sortEv(a, b))) {
     if (e.rp && !e.r) { const k = aheadKey(e); if (e.date >= farFrom && rpSeen.has(k)) continue; if (!e.done) rpSeen.add(k); }
     if (e.date >= farFrom) { if (e.r || (e.d0 && e.d0 !== e.date)) continue; if (day !== "far") { day = "far"; html += `<p class="cal-grp">${T("之後的重要日子")}</p>`; } html += farRow(e); continue; }
-    if (e.date !== day) { day = e.date; html += `<p class="cal-grp">${dayLabel(day)}</p>`; }
+    if (e.date !== day) { day = e.date; html += `<p class="cal-grp">${day === td ? `<b>${dayLabel(day)}</b>` : dayLabel(day)}</p>`; }
     html += row(e);
   }
   // 「重要」：只留截止、口試、放榜，一行寫日期、還剩幾天；做完的排最後
@@ -5626,7 +5659,10 @@ function endNotice() {
   if (m.length) markSeen(m);
   if (APP && appHidden && noticeImp) { noticeImp = false; appHide(); noticeTimer = setTimeout(endNotice, 350); return; }   // 先淡出，再換回平常的內容
   noticeImp = false; noticeCur = null;
+  const xn = document.querySelector(".x-notice"), cut = island.classList.contains("ntbig");
+  if (cut) xn.style.transition = "none";   // 重要的直接收掉，不淡出（橘色沒了會閃一下黑的）
   noticeOn = false; undoId = ""; island.classList.remove("notice", "ntbig", "ntrow", "ntsm", "ntlater", "ntundo", "ntjoin");
+  if (cut) { xn.offsetWidth; getComputedStyle(xn).opacity; xn.style.transition = ""; }
   if (!island.classList.contains("open")) useSpring("close");
   fit();
   if (APP) appHide();
@@ -6107,6 +6143,11 @@ function morphPanel(pn, change) {
   a.onfinish = a.oncancel = end;
   if (APP) appKick(ms + 100);
 }
+// 換分頁時右邊不動：分頁、設定、加入都靠右，再按別的分頁時滑鼠不用追著跑
+function holdRight(pn, right) {
+  const l = parseFloat(pn.style.left), w = parseFloat(pn.style.width), n = Math.max(8, Math.min(window.innerWidth - w - 8, right - w));
+  pn.style.left = n + "px"; pn.style.setProperty("--ox", parseFloat(pn.style.getPropertyValue("--ox")) + l - n + "px");
+}
 // 面板（和預覽小卡）放在小圓下面，空間不夠就往上開。行程的一週課表比較寬
 function placePanel(pn, sat, settled = false) {
   const r0 = sat.getBoundingClientRect(), vh = window.innerHeight, r = { left: r0.left, width: r0.width, top: r0.top, bottom: r0.bottom };
@@ -6116,7 +6157,7 @@ function placePanel(pn, sat, settled = false) {
   }
   // 大提醒還留著：從提醒的外側打開，提醒和面板都看得到、都按得到
   if (APP && island.classList.contains("ntbig") && !island.classList.contains("open")) { const q = k => parseFloat(desk.style.getPropertyValue(k)) || 0, n = anchorRect(q("--iw"), q("--ih")), y = desk.getBoundingClientRect().top; r.top = Math.min(r.top, n[1] + y); r.bottom = Math.max(r.bottom, n[3] + y); }
-  const W = Math.min(pn.id === "calPeek" ? 400 : pn.id === "pnCal" ? calView === "week" ? 760 : UI_LANG === "en" ? 460 : 420 : 360, window.innerWidth - 16);
+  const W = Math.min(pn.id === "calPeek" ? 400 : pn.id === "pnCal" ? calView === "week" ? 760 : UI_LANG === "en" ? 480 : 420 : 360, window.innerWidth - 16);
   pn.style.width = W + "px";
   const left = Math.max(8, Math.min(window.innerWidth - W - 8, r.left + r.width / 2 - W / 2));
   // 島在下半部、或下面空間不夠時，面板往上開
@@ -6127,7 +6168,7 @@ function placePanel(pn, sat, settled = false) {
   pn.style.maxHeight = Math.min(540, up ? above : below) + "px";
   pn.style.setProperty("--ox", r.left + r.width / 2 - left + "px");
   pn.style.setProperty("--oy", up ? "100%" : "0");
-  if (pn.id === "calPeek" || (pn.id === "pnCal" && calView === "week")) pn.style.maxHeight = Math.min(pn.id === "pnCal" ? 720 : 680, up ? above : below) + "px";
+  if (pn.id === "calPeek" || (pn.id === "pnCal" && calView === "week")) pn.style.maxHeight = Math.min(pn.id === "pnCal" ? 740 : 680, up ? above : below) + "px";
 }
 // 面板開著時大提醒來了或收了：只上下讓開，左右不動，才不會按到別的
 function seatPanel() {
@@ -6157,7 +6198,7 @@ async function appPanel() {
   if (r === "outside" && seq === appPanelSeq) closePanels();
 }
 $("satLinks").addEventListener("click", () => togglePanel("pnLinks", $("satLinks")));
-$("satCal").addEventListener("click", () => { hidePeek(); if (!$("pnCal").classList.contains("on")) { wkOff = 0; wkJump = true; wkSel = null; wkMore = false; bellAt = ""; } renderCal(); togglePanel("pnCal", $("satCal")); placePanel($("pnCal"), $("satCal")); renderWeek(); });
+$("satCal").addEventListener("click", () => { hidePeek(); if (!$("pnCal").classList.contains("on")) { wkOff = 0; wkJump = true; wkSel = null; wkMore = false; bellAt = ""; } renderCal(); togglePanel("pnCal", $("satCal")); placePanel($("pnCal"), $("satCal")); wkJump = true; renderWeek(); });
 // 日曆小圓滑過去 0.3 秒跳出預覽，點小卡（或展開島裡那一塊）打開一週課表
 let peekT = 0;
 function showPeek() {
@@ -6176,7 +6217,7 @@ function openWeek() {
   }
   setCalView("week"); renderCal();
   togglePanel("pnCal", $("satCal"));
-  renderWeek();   // 面板定位好（高度定了）再排一次課表的高度
+  wkJump = true; renderWeek();   // 面板定位好（高度定了）再排一次課表的高度
 }
 $("satCal").addEventListener("pointerenter", () => { clearTimeout(peekT); peekT = setTimeout(showPeek, 300); });
 $("satCal").addEventListener("pointerleave", () => { clearTimeout(peekT); peekT = setTimeout(hidePeek, 250); });
@@ -6185,7 +6226,7 @@ $("calPeek").addEventListener("pointerleave", () => { clearTimeout(peekT); peekT
 $("calPeek").addEventListener("click", openWeek);
 $("ixEvents").addEventListener("click", e => { e.stopPropagation(); openWeek(); });
 $("ixEvents").addEventListener("keydown", e => { if (e.target !== e.currentTarget) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openWeek(); } });
-document.querySelectorAll(".cal-tabs button").forEach(b => b.addEventListener("click", () => { morphPanel($("pnCal"), () => { setCalView(b.dataset.view); placePanel($("pnCal"), $("satCal")); renderCal(); $("calList").scrollTop = 0; }); if (APP_SATS) { appPanelNow = null; appPanel(); } }));
+document.querySelectorAll(".cal-tabs button").forEach(b => b.addEventListener("click", () => { morphPanel($("pnCal"), () => { const p = $("pnCal"), right = parseFloat(p.style.left) + parseFloat(p.style.width); setCalView(b.dataset.view); placePanel(p, $("satCal")); holdRight(p, right); renderCal(); $("calList").scrollTop = 0; }); if (APP_SATS) { appPanelNow = null; appPanel(); } }));
 $("calWeek").addEventListener("click", e => {
   const nv = e.target.closest("[data-wk]"), mr = e.target.closest("[data-more]");
   if (e.target.closest("#wkFree")) { copyFree(); return; }
