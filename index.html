@@ -383,6 +383,8 @@
   .seek:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; border-radius: 4px; }
   .seek .track { transition: height var(--d1) ease; }
   .seek:hover .track, .seek.drag .track { height: 6px; }
+  .seek { position: relative; } .sk-t { position: absolute; bottom: calc(100% - 3px); left: 0; padding: 3px 7px; border-radius: var(--r-pill); font: 600 12px/1.2 "Inter", sans-serif; font-variant-numeric: tabular-nums; color: var(--hiOn, #10141c); background: var(--hi); translate: -50% 0; opacity: 0; pointer-events: none; transition: opacity var(--d1) ease; }
+  .seek:hover .sk-t, .seek.drag .sk-t { opacity: 1; }
   .track { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 45%, transparent); overflow: hidden; }
   .track div { height: 100%; width: 100%; transform: scaleX(0); transform-origin: 0 50%; background: var(--hi); }
   .x-ctrl { display: flex; justify-content: center; gap: 22px; margin-top: 6px; }
@@ -393,7 +395,7 @@
   }
   .x-ctrl button:hover { background: color-mix(in srgb, var(--hi) 14%, transparent); }
   .x-ctrl button:focus-visible { outline: 2px solid var(--hi); }
-  .x-ctrl svg { width: 18px; height: 18px; fill: currentColor; }
+  .x-ctrl svg { width: 18px; height: 18px; fill: currentColor; } #playIcon path { transition: d var(--d2) var(--e-out); }
   .island:not(.stage-mode) .x-ctrl { gap: 18px; margin: 4px 0 -2px; }
   .island:not(.stage-mode) .x-ctrl button { width: 36px; height: 36px; }
   .island:not(.stage-mode) .x-ctrl svg { width: 20px; height: 20px; }
@@ -977,7 +979,7 @@
     color: var(--pkHi, #f2f3f6); background: color-mix(in srgb, var(--kc, #8fa3c4) 24%, transparent); }
   .pk-chip small { margin-left: 6px; color: color-mix(in srgb, var(--pkHi, #f2f3f6) 82%, transparent); font-size: 13px; }
   .pk-past { margin: 0 0 6px; font-size: 13px; color: var(--pkFg, #a9adb8); }
-  .pk-tt { display: grid; gap: 6px; } .pk-tt + .pk-past { margin-top: 8px; }
+  .pk-late { margin-bottom: 10px; } .pk-tt { display: grid; gap: 6px; } .pk-tt + .pk-past { margin-top: 8px; }
   .pk-tmr { margin: 12px 0 10px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--pkHi) 8%, transparent); font-size: 14px; font-weight: 600; color: var(--pkHi, #f2f3f6); }
   .pk-row { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 10px; }
   .pk-row > span { font-size: 13px; line-height: 27px; color: var(--pkHi, #f2f3f6); font-variant-numeric: tabular-nums; }
@@ -1642,10 +1644,10 @@
         <div class="next-line" data-next></div>
         <p class="x-note" id="xNote" data-dyn></p>
       </div>
-      <div class="x-bar"><span id="tNow">0:00</span><div class="seek" id="seek" role="slider" tabindex="0" aria-label="播放進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="track"><div id="prog"></div></div></div><span id="tEnd">0:00</span></div>
+      <div class="x-bar"><span id="tNow">0:00</span><div class="seek" id="seek" role="slider" tabindex="0" aria-label="播放進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="track"><div id="prog"></div></div><span class="sk-t" id="skT" aria-hidden="true"></span></div><span id="tEnd">0:00</span></div>
       <div class="x-ctrl">
         <button id="bPrev" aria-label="上一句"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-        <button id="bPlay" aria-label="暫停"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+        <button id="bPlay" aria-label="暫停"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 5L11 5L11 19L7 19Z"/><path d="M13 5L17 5L17 19L13 19Z"/></svg></button>
         <button id="bNext" aria-label="下一句"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
         <button id="bStop" aria-label="停止播放"><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></svg></button>
       </div>
@@ -1923,7 +1925,8 @@
     <div class="group wide" id="spSettings">
       <h3>連動 Spotify</h3>
       <p class="sp-status" id="spStatus" data-dyn role="status">還沒連接，現在播的是示範歌曲。</p>
-      <div class="sp-row"><label for="spClient">Client ID</label><input id="spClient" class="sp-input" autocomplete="off" spellcheck="false" placeholder="貼上 Spotify 開發者後台的 Client ID"></div>
+      <div class="sp-row"><label for="spClient">Client ID</label><input id="spClient" class="sp-input" autocomplete="off" spellcheck="false" placeholder="不填就用作者的"></div>
+      <p class="note">用作者的要先請作者加你（最多 5 個人）；其他人貼自己的，申請方法在下面。</p>
       <div class="btns"><button class="sound-btn" id="spConnect" type="button">連接 Spotify</button><button class="sound-btn" id="spDisconnect" type="button" hidden>中斷連接</button></div>
       <p class="note" id="spLyr" data-dyn aria-live="polite"></p>
       <div class="row"><label for="lyrOff">歌詞時間</label><input type="range" id="lyrOff" min="-2" max="2" step="0.1"><output id="lyrOffOut" data-dyn></output></div>
@@ -2158,7 +2161,7 @@ const EN = {
   "第一次用：怎麼拿到 Client ID": "First time: how to get a Client ID", "複製": "Copy", "已複製": "Copied", "請手動選取": "Select it by hand",
   "Spotify 規定開發中的 app 擁有者要有 Premium；暫停、切歌、選專輯這些控制也需要 Premium。歌詞來自社群整理的 LRCLIB，找不到的歌只會顯示歌名。":
     "Spotify requires the owner of a development-mode app to have Premium, and pausing, skipping and picking albums need Premium too. Lyrics come from the community-run LRCLIB; songs it doesn't have show their title instead.",
-  "貼上 Spotify 開發者後台的 Client ID": "Paste the Client ID from the Spotify developer dashboard",
+  "不填就用作者的": "Leave empty to use the author's", "用作者的要先請作者加你（最多 5 個人）；其他人貼自己的，申請方法在下面。": "To use the author's, ask to be added first (5 people at most). Otherwise paste your own; steps are below.",
   "功能開關": "Features", "沒播歌時，展開島可以選專輯": "Pick an album from the island when nothing is playing",
   "顯示日曆小圓（行程）": "Show the calendar bubble", "顯示方格小圓（捷徑）": "Show the shortcuts bubble", "顯示與提醒": "Display and reminders",
   "播歌時展開島按 ■，或按下面的按鈕，就能看到沒播歌時的樣子。": "Press ■ on the expanded island, or the button below, to see the idle state.",
@@ -4304,11 +4307,11 @@ let pinned = false;
 // 展開／收合用彈簧曲線：依「彈性」和「時間」算出阻尼振盪，取樣成 CSS linear() 緩動。
 // 寬和高用略微不同的彈簧，展開時先橫向衝出、再往下添，像液體被拉長；收合比較快、幾乎不回彈。
 const LINEAR_OK = !!(window.CSS && CSS.supports("transition-timing-function", "linear(0, 1)"));
-function springEase(dur, bounce) {
+function springEase(dur, bounce, v0 = 0) {   // v0：一開始的速度（每秒走完全程的幾倍，往反方向是負的）
   const w0 = 2 * Math.PI / dur, z = Math.min(1, Math.max(.05, 1 - bounce));
   const wd = w0 * Math.sqrt(Math.max(1e-6, 1 - z * z));
-  const x = tt => z >= .999 ? 1 - Math.exp(-w0 * tt) * (1 + w0 * tt)
-    : 1 - Math.exp(-z * w0 * tt) * (Math.cos(wd * tt) + z * w0 / wd * Math.sin(wd * tt));
+  const x = tt => z >= .999 ? 1 - Math.exp(-w0 * tt) * (1 + (w0 - v0) * tt)
+    : 1 - Math.exp(-z * w0 * tt) * (Math.cos(wd * tt) + (z * w0 - v0) / wd * Math.sin(wd * tt));
   if (!LINEAR_OK) return { d: dur.toFixed(3) + "s", e: bounce > .05 ? "cubic-bezier(.34, 1.45, .55, 1)" : "cubic-bezier(.2, .9, .3, 1)" };
   let T = .05;
   for (let tt = 0; tt < dur * 4; tt += .004) if (Math.abs(1 - x(tt)) > .002) T = tt;
@@ -4350,9 +4353,27 @@ let openColorTimer = 0;
 // 收合時看不到的按鈕不能用 Tab 走進去
 const inertX = () => document.querySelectorAll(".layer.expanded, .x-tools").forEach(e => { e.inert = !island.classList.contains("open"); });
 inertX();
+// 正在變大變小時：現在多大、多快（把動畫往回撥 16 毫秒量一次）
+function midway() {
+  const as = LINEAR_OK && island.getAnimations().filter(a => /^(width|height)$/.test(a.transitionProperty) && a.playState === "running" && a.currentTime > 16);
+  if (!as?.length) return null;
+  const size = () => { const c = getComputedStyle(island); return [parseFloat(c.width), parseFloat(c.height)]; };
+  const b = size(); as.forEach(a => { a.currentTime -= 16; }); const p = size();
+  return { b, v: b.map((x, i) => (x - p[i]) / .016) };
+}
+function carryOn(m, v) {
+  const s = (S.springDur || 560) / 1000 * (v ? 1 : .82), is = island.style, to = [parseFloat(is.width), parseFloat(is.height)];
+  const sp = to.map((x, i) => { const d = x - m.b[i]; return springEase(s, 0, Math.abs(d) < 2 ? 0 : Math.max(-12, Math.min(12, m.v[i] / d))); });
+  const w = is.width, h = is.height;
+  is.transition = "none"; is.width = m.b[0] + "px"; is.height = m.b[1] + "px"; void island.offsetWidth;
+  is.transition = ""; is.width = w; is.height = h;
+  const ds = desk.style; ds.setProperty("--dW", sp[0].d); ds.setProperty("--eW", sp[0].e); ds.setProperty("--dH", sp[1].d); ds.setProperty("--eH", sp[1].e);
+}
 const setOpen = v => {
   if (!v) island.classList.remove("lyrow");
+  const mid = v !== island.classList.contains("open") && midway();
   useSpring(v ? "open" : "close"); island.classList.toggle("open", v); fit(); rowNotice();
+  if (mid) carryOn(mid, v);
   inertX();
   // 程式的毛玻璃：島變大變小後後面蓋到的範圍不一樣，展開／收起完再照新的範圍算一次顏色
   if (APP && BD.on) { clearTimeout(openColorTimer); openColorTimer = setTimeout(autoColor, (S.springDur || 560) + 60); }
@@ -4369,11 +4390,11 @@ $("tryOpen").addEventListener("click", () => {
 });
 // 面板開著時島可能因為歌詞變長自己伸到滑鼠底下，這時不展開
 // 停一下（0.18 秒）才展開，滑鼠只是路過就不會一直開開關關
-let hoverTimer = 0;
+let hoverTimer = 0, flungAt = -1e9;   // 甩出去的半秒內不展開：島滑走時還會碰到滑鼠
 island.addEventListener("mouseenter", () => {
   clearTimeout(hoverTimer);
   hoverTimer = setTimeout(() => {
-    if (!drag?.moved && !document.querySelector(".panel.on") && !island.classList.contains("welcome") && !island.classList.contains("open") && !island.classList.contains("ntbig") && !island.classList.contains("ntjoin") && !appHidden) { openedAt = performance.now(); setOpen(true); }
+    if (!drag?.moved && performance.now() - flungAt > 500 && !document.querySelector(".panel.on") && !island.classList.contains("welcome") && !island.classList.contains("open") && !island.classList.contains("ntbig") && !island.classList.contains("ntjoin") && !appHidden) { openedAt = performance.now(); setOpen(true); }
   }, 180);
 });
 // 第一次開電腦版、沒在播歌：島先出現 10 秒說開好了、設定在哪。滑鼠停在上面時不收（離開 2 秒後收），按一下馬上收；開始播歌也馬上收
@@ -4395,7 +4416,7 @@ function endWelcome() {
   } else { island.classList.remove("welcome"); useSpring("close"); fit(); }
 }
 let shrunkAt = -1e9;   // 關掉調歌詞那一列，島變矮，滑鼠會落在島外：等 1.5 秒沒移回來才收
-island.addEventListener("mouseleave", () => { clearTimeout(hoverTimer); if (pinned) return; if (performance.now() - shrunkAt < 800) { hoverTimer = setTimeout(() => { if (!pinned && !island.matches(":hover")) setOpen(false); }, 1500); return; } setOpen(false); });
+island.addEventListener("mouseleave", () => { clearTimeout(hoverTimer); if (pinned) return; if (performance.now() - shrunkAt < 800) { hoverTimer = setTimeout(() => { if (!pinned && !island.matches(":hover")) setOpen(false); }, 1500); return; } hoverTimer = setTimeout(() => { if (!pinned) setOpen(false); }, 220); });
 // 固定／取消固定時島被「按」一下（縮一點再彈回），加上右上角的圖釘，看得出現在是固定展開
 function setPinned(v, press = true) {
   pinned = v;
@@ -4429,7 +4450,9 @@ function setPlayIcon() {
   $("bPlay").setAttribute("aria-label", T(playing ? "暫停" : "播放"));
   const real = APP || spOn();
   $("bPrev").setAttribute("aria-label", T(real ? "上一首" : "上一句")); $("bNext").setAttribute("aria-label", T(real ? "下一首" : "下一句"));
-  $("playIcon").innerHTML = playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
+  const pp = $("playIcon").children;
+  pp[0].setAttribute("d", playing ? "M7 5L11 5L11 19L7 19Z" : "M7 4L13.6 8.06L13.6 15.94L7 20Z");
+  pp[1].setAttribute("d", playing ? "M13 5L17 5L17 19L13 19Z" : "M13.5 8L20 12L20 12L13.5 16Z");
 }
 $("bPlay").addEventListener("click", () => {
   playing = !playing; setPlayIcon();
@@ -5051,6 +5074,8 @@ function peekBody(withDay, fold = false, max = 99, noDay = false) {
   let h = withDay ? `<p class="pk-day">${dayLabel(td)}</p>` : noDay ? "" : `<p class="ix-lab">${dayLabel(td)}</p>`, last = td;
   // 晚上只剩截止（23:59 前交）還沒到的也算，那幾件留在上面
   const had = allEvents().filter(e => e.date === td && e.time).length, gone = fold ? [] : all.filter(dueGone), rest0 = all.filter(e => evSpan(e)[1] > nm && !gone.includes(e)), over = rest0.every(hasDue) && (nm >= 1080 || (had && !rest0.length));
+  const lateY = allEvents().filter(e => e.date === dayAgo() && isDl(e) && isCut(e) && !e.done);
+  if (lateY.length) h += `<div class="pk-nxs pk-late">` + lateY.slice(0, 3).map(e => `<div class="pk-nx"><span>${pastText(e)}</span><b class="${kindCls(e).trim()}">${esc(e.title)}</b></div>`).join("") + `</div>`;
   h += chips(allday, td);
   if (over) {
     const tm = last = tomorrowStr(), seen = new Set(allday.filter(e => e.g).map(aheadKey)), l = dayEvents(tm).filter(e => e.time || !seen.has(aheadKey(e))), open = all.filter(e => (!e.g || dueGone(e)) && !rest0.includes(e) && !gone.includes(e)).length;
@@ -6737,6 +6762,23 @@ $("posSel").addEventListener("change", () => {
 const appPresetOf = p => p.preset || presetOf(p.v === "b" && p.y === 12 ? { ...p, y: TASKBAR + 12 } : p);
 if (APPSET) $("posSel").value = appPresetOf(store.get("appPos", POS_PRESETS.tc));
 
+// 按住按鈕：每一顆都縮約 5px 的寬度（大的縮得少），放開彈回來
+let pressed = null;
+function unpress() {
+  if (!pressed) return;
+  const [b, a, from] = pressed; pressed = null;
+  const now = getComputedStyle(b).scale; a.cancel();
+  b.animate([{ scale: now, filter: from.filter }, { scale: "1", filter: "none" }], { duration: 260, easing: "cubic-bezier(.2, .9, .3, 1)" });
+}
+desk.addEventListener("pointerdown", e => {
+  const b = e.button === 0 && e.target.closest("button, .sat, .peek [role=button]");
+  if (!b || b.disabled || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  unpress();
+  const to = { scale: String(1 - Math.min(.12, 5 / b.offsetWidth)), filter: b.classList.contains("sat") ? "none" : "brightness(1.18)" };
+  pressed = [b, b.animate([{ scale: "1", filter: "none" }, to], { duration: 90, easing: "ease-out", fill: "forwards" }), to];
+}, true);
+["pointerup", "pointercancel", "blur"].forEach(k => window.addEventListener(k, unpress, true));
+
 // 拖曳：按住移動超過 6px 才算拖曳（不然就是一般的點一下）；拖的時候島收合，中心跟著游標
 let drag = null, justDragged = false, openedAt = 0;
 // 拖完放開、或滑鼠剛移上去島才展開（按鈕剛好跑到滑鼠底下）時，那一下不要按到按鈕
@@ -6786,12 +6828,20 @@ window.addEventListener("pointermove", e => {
     ds.setProperty("--oxp", "50%"); ds.setProperty("--oyp", "0%"); ds.setProperty("--dirY", 1);
     ["satCal", "satLinks"].forEach(id => { $(id).style.setProperty("--sk", id === "satCal" ? 0 : 1); $(id).style.setProperty("--sn", id === "satCal" ? -1 : 0); $(id).style.setProperty("--sg", id === "satCal" ? "0px" : "8px"); });
   }
-  drag.by = [cx - drag.from[0], top - drag.from[1]];
+  // 離吸住的位置 40px 內：越近越慢，手上就感覺得到會停在哪
+  const mag = (v, ...at) => { for (const s of at) { const d = v - s; if (Math.abs(d) < 40) return s + d * (.4 + .6 * Math.abs(d) / 40); } return v; };
+  drag.by = [mag(cx, 12 + iw / 2, W / 2, W - 12 - iw / 2) - drag.from[0], mag(top, 12, H - TASKBAR - 12 - ih) - drag.from[1]];
+  (drag.tr ??= []).push([e.timeStamp, cx, top]); while (e.timeStamp - drag.tr[0][0] > 90) drag.tr.shift();
   dragEls.forEach(el => { el.style.translate = `${drag.by[0]}px ${drag.by[1]}px`; });
 });
 async function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
-  const { moved, app, from, by } = drag;
+  const { moved, app, from, by, tr = [] } = drag;
+  // 放開前 90 毫秒的速度；停住才放開就是 0
+  const t0 = tr[0], t1 = tr.at(-1), dt = t0 && e.type === "pointerup" && e.timeStamp - t1[0] < 60 ? t1[0] - t0[0] : 0;
+  let fling = dt > 15 && !matchMedia("(prefers-reduced-motion: reduce)").matches ? [1, 2].map(i => (t1[i] - t0[i]) / dt) : [0, 0];
+  fling = Math.hypot(...fling) > .35 ? fling.map(v => Math.max(-600, Math.min(600, v * 190))) : [0, 0];
+  if (fling[0] || fling[1]) flungAt = performance.now();
   if (by) {
     desk.style.setProperty("--ax", from[0] + by[0] + "px"); desk.style.setProperty("--ay", from[1] + by[1] + "px");
     dragEls.forEach(el => { el.style.translate = ""; });
@@ -6804,6 +6854,7 @@ async function endDrag(e) {
     // 放開時游標在另一個螢幕：程式把視窗換到那個螢幕，回傳游標在新視窗裡的位置
     const p = await appCall("hop");
     if (p) {
+      fling = [0, 0];
       await new Promise(r => setTimeout(r, 120));
       const iw = parseFloat(desk.style.getPropertyValue("--iw")) || 280;
       desk.style.setProperty("--ax", Math.min(Math.max(p[0], iw / 2 + 8), desk.clientWidth - iw / 2 - 8) + "px");
@@ -6812,7 +6863,8 @@ async function endDrag(e) {
   }
   // 放開的位置決定錨點：左三分之一靠左、右三分之一靠右、中間置中；上半部往下長、下半部往上長。靠近邊緣或正中間就吸過去
   const dr = desk.getBoundingClientRect(), W = dr.width, H = dr.height, b = island.getBoundingClientRect();
-  const L = b.left - dr.left, R = dr.right - b.right, cx = L + b.width / 2, T = b.top - dr.top, B = dr.bottom - b.bottom;
+  const fx = Math.max(dr.left + 8 - b.left, Math.min(dr.right - 8 - b.right, fling[0])), fy = Math.max(dr.top + 8 - b.top, Math.min(dr.bottom - 8 - b.bottom, fling[1]));
+  const L = b.left - dr.left + fx, R = dr.right - b.right - fx, cx = L + b.width / 2, T = b.top - dr.top + fy, B = dr.bottom - b.bottom - fy;
   const SNAP = 40, np = {};
   if (cx < W / 3) Object.assign(np, { h: "l", x: L < SNAP ? 12 : Math.round(L) });
   else if (cx > W * 2 / 3) Object.assign(np, { h: "r", x: R < SNAP ? 12 : Math.round(R) });
@@ -6847,7 +6899,7 @@ const cssUrl = u => /^(https:\/\/[\w.-]+\/|data:image\/(png|jpeg|bmp|gif);base64
 const spMsg = (text, ok) => { $("spStatus").textContent = text; $("spStatus").classList.toggle("ok", !!ok); };
 
 function spRenderStatus() {
-  $("spClient").value = sp.clientId || SP_DEFAULT_CLIENT;
+  $("spClient").value = sp.clientId === SP_DEFAULT_CLIENT ? "" : sp.clientId || "";
   $("spDisconnect").hidden = !spOn();
   $("spConnect").textContent = T(spOn() ? "重新連接" : "連接 Spotify");
   $("spRedirect").textContent = spRedirect();
@@ -7352,7 +7404,11 @@ $("seek").addEventListener("pointerdown", e => {
   try { $("seek").setPointerCapture(e.pointerId); } catch {}
   seekTo(seekFrac(e) * DUR);
 });
-$("seek").addEventListener("pointermove", e => { if (seeking) seekTo(seekFrac(e) * DUR); });
+$("seek").addEventListener("pointermove", e => {
+  const f = seekFrac(e), s = Math.floor(f * DUR), w = $("seek").offsetWidth;
+  $("skT").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; $("skT").style.left = Math.max(20, Math.min(w - 20, f * w)) + "px";
+  if (seeking) seekTo(f * DUR);
+});
 $("seek").addEventListener("pointerup", e => { if (!seeking) return; seeking = false; $("seek").classList.remove("drag"); seekTo(seekFrac(e) * DUR, true); });
 $("seek").addEventListener("pointercancel", () => { seeking = false; $("seek").classList.remove("drag"); });
 $("seek").addEventListener("keydown", e => {
