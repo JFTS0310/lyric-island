@@ -85,6 +85,7 @@ class Host:
         self._queue, self._windows, self._icon = queue.SimpleQueue(), {}, icon
         self.pool = concurrent.futures.ThreadPoolExecutor(16, "api")
         self.slow = concurrent.futures.ThreadPoolExecutor(1, "slow")   # 下載字體很久，自己排隊，不要占住換歌、設定、日曆的執行緒
+        self.on_dead = None   # WebView2 整個當掉時叫一次
         ole32.OleInitialize(None)   # WebView2 要求主執行緒是 STA，要在載入 .NET 之前設
         self._proc = WNDPROC(self._wndproc)
         wc = _WNDCLASS(ctypes.sizeof(_WNDCLASS), 0, self._proc, 0, 0, None, None, user32.LoadCursorW(None, 32512), None, None,
@@ -104,10 +105,12 @@ class Host:
         self.env = self.wait(CoreWebView2Environment.CreateAsync(
             None, data_dir, CoreWebView2EnvironmentOptions(args, "zh-TW" if winutil.is_zh() else "en-US", None, False)))
 
-    def wait(self, task):
-        """在主執行緒等 .NET 的非同步工作做完，等的時候照樣處理視窗訊息。"""
-        msg = wt.MSG()
+    def wait(self, task, seconds=60):
+        """在主執行緒等 .NET 的非同步工作做完，等的時候照樣處理視窗訊息。一直沒回來就放棄，不要卡住整個程式。"""
+        msg, end = wt.MSG(), time.monotonic() + seconds
         while not task.IsCompleted:
+            if time.monotonic() > end:
+                raise TimeoutError("webview2 no answer")
             while user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):
                 user32.TranslateMessage(ctypes.byref(msg))
                 user32.DispatchMessageW(ctypes.byref(msg))
@@ -130,7 +133,10 @@ class Host:
     def quit(self):
         def close():
             for w in list(self._windows.values()):
-                w.close()
+                try:
+                    w.close()
+                except Exception as e:  # noqa: BLE001
+                    log.warning("close: %s", e)   # WebView2 已經當掉就關不了，還是要結束
             user32.PostQuitMessage(0)
         self.call(close)
 
@@ -285,7 +291,7 @@ class Window:
             if self._on_screen:
                 self._on_screen()
         elif msg == WM_CLOSE:
-            if not self.overlay:
+            if not self.overlay and self.ctrl:   # 還沒建好就先不理，不然 WebView2 會一直等不到
                 self.close()
             return 0
         elif msg == WM_ERASEBKGND and self.overlay:
@@ -324,5 +330,9 @@ class Window:
 
     def _on_process_failed(self, sender, args):
         log.warning("webview process failed: %s", args.ProcessFailedKind)
-        if "Render" in str(args.ProcessFailedKind) and self.ctrl:
+        if "Browser" in str(args.ProcessFailedKind):
+            dead, self.host.on_dead = self.host.on_dead, None   # 每個視窗都會通知，只處理一次
+            if dead:
+                dead()
+        elif "Render" in str(args.ProcessFailedKind) and self.ctrl:
             self.core.Reload()

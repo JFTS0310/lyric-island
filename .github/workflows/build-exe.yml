@@ -60,11 +60,18 @@ jobs:
         run: |
           $sha = "${{ github.sha }}".Substring(0, 7)
           $notes = "main 最新版（$sha）自動打包。下載 LyricIsland.exe 直接執行；第一次開 Windows 可能會跳「已保護您的電腦」，按「其他資訊 → 仍要執行」。"
+          # 程式的一鍵更新看這份：版本、大小、sha256（app/updater.py）。exe 換好才換它，順序不能反
+          $exe = Get-Item dist/LyricIsland.exe
+          $ver = (Get-Content ../app-version.json -Raw | ConvertFrom-Json).version
+          @{ version = $ver; size = $exe.Length; sha256 = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower() } | ConvertTo-Json -Compress | Set-Content dist/LyricIsland.json -Encoding ascii
           gh release view latest *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload latest dist/LyricIsland.exe --clobber
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            gh release upload latest dist/LyricIsland.json --clobber
+            if ($LASTEXITCODE -ne 0) { exit 1 }
             gh release edit latest --notes $notes --target ${{ github.sha }}
             git tag -f latest; git push -f origin latest
           } else {
-            gh release create latest dist/LyricIsland.exe --title "電腦版（最新）" --notes $notes --target ${{ github.sha }}
+            gh release create latest dist/LyricIsland.exe dist/LyricIsland.json --title "電腦版（最新）" --notes $notes --target ${{ github.sha }}
           }

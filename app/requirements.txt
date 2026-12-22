@@ -8,4 +8,5 @@ pillow==13.0.0
 icalendar==7.3.3             # Google 日曆（gcal.py）
 recurring-ical-events==3.10.3 # 展開每週重複的活動
 tzdata==2026.6
+certifi==2026.11.20          # 一鍵更新連 GitHub 用的根憑證
 pyinstaller==6.22.3

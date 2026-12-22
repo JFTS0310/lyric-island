@@ -129,6 +129,15 @@ def single_instance(name="LyricIsland.SingleInstance"):
     return h if kernel32.GetLastError() != 183 else None   # 183：已經有一個在跑
 
 
+def wait_pid(pid, seconds):
+    """等某個程序結束；已經不在就馬上回來。"""
+    kernel32.OpenProcess.restype, kernel32.WaitForSingleObject.argtypes = wt.HANDLE, [wt.HANDLE, wt.DWORD]
+    h = kernel32.OpenProcess(0x100000, False, pid)   # SYNCHRONIZE
+    if h:
+        kernel32.WaitForSingleObject(h, int(seconds * 1000))
+        kernel32.CloseHandle(wt.HANDLE(h))
+
+
 def open_event(name):
     """同名的 Windows 事件：第二次執行 exe 時用它通知已經開著的那個。回傳 (事件, 之前就有了沒)。"""
     h = kernel32.CreateEventW(None, False, False, name)

@@ -941,6 +941,7 @@
   .island.open.ntbig.ntrow .x-notice { grid-template-columns: auto minmax(0, 1fr) auto; }
   .island.open.ntbig.ntsm .x-notice #xnText { font-size: var(--t-l); }
   .island.open.ntbig.ntrow .x-notice .nt-act { grid-column: 3; grid-row: 1 / 3; align-self: center; margin-top: 0; }
+  .island.ntupd, .island.ntupd .x-notice { cursor: pointer; } .island.ntupd .x-notice { pointer-events: auto; }
   .x-notice b { flex: none; color: var(--pkFg); font-variant-numeric: tabular-nums; }
   .x-notice #xnText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
   .nt-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--hi); font-weight: 600; }
@@ -2122,7 +2123,10 @@ const EN = {
   "連不到歌詞網站，稍後會再找": "Can't reach the lyrics site. Will try again soon.",
   "歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞": "Lyric Island is running. Play a song on Spotify to see lyrics.",
   "設定：滑鼠移到島上，按最右下角的圖示": "Settings: point at the island and click the last icon in the corner",
-  "程式有新版": "New version available", "打開設定就能下載": "Open settings to download it", "下載": "Download", "下載後，先從螢幕右下角的圖示結束現在這個，再開新的。設定都會留著。": "Download, then quit this one (tray icon) and open the new one. Your settings stay.",
+  "按一下就更新": "Click to update", "更新": "Update", "更新好了": "Updated", "再試一次": "Try again", "下載中 {n}%": "Downloading {n}%", "確認新版打得開…": "Checking the new version…", "換好了，正在重開…": "Done. Restarting…",
+  "沒下載完整，舊的照常用。等一下再試": "Download failed. Try again later", "還是沒下載完整，可以自己下載": "Still failing. Get it yourself", "這個資料夾不能寫入，請自己下載": "Can't save here. Get it yourself", "新版打不開，留著舊的。可以自己下載": "It won't open. Get it yourself",
+  "按一下自動下載、換好、重開。設定都會留著。": "One click downloads it, swaps it in and restarts. Your settings stay.", "有新版 {n}。按一下自動下載、換好、重開；設定都會留著": "Version {n} is out. One click downloads it, swaps it in and restarts. Your settings stay",
+  "程式有新版": "New version", "打開設定就能下載": "Open settings to download it", "下載": "Download", "下載後，先從螢幕右下角的圖示結束現在這個，再開新的。設定都會留著。": "Download, then quit this one (tray icon) and open the new one. Your settings stay.",
   "兩側歌詞的位置": "Side lyrics position", "去調整 ›": "Adjust ›",
   "預覽（字放大過）": "Preview (text enlarged)",
   // 頁面
@@ -4394,7 +4398,7 @@ let hoverTimer = 0, flungAt = -1e9;   // 甩出去的半秒內不展開：島滑
 island.addEventListener("mouseenter", () => {
   clearTimeout(hoverTimer);
   hoverTimer = setTimeout(() => {
-    if (!drag?.moved && performance.now() - flungAt > 500 && !document.querySelector(".panel.on") && !island.classList.contains("welcome") && !island.classList.contains("open") && !island.classList.contains("ntbig") && !island.classList.contains("ntjoin") && !appHidden) { openedAt = performance.now(); setOpen(true); }
+    if (!drag?.moved && performance.now() - flungAt > 500 && !document.querySelector(".panel.on") && !island.classList.contains("welcome") && !island.classList.contains("open") && !island.classList.contains("ntbig") && !island.matches(".ntjoin, .ntupd") && !appHidden) { openedAt = performance.now(); setOpen(true); }
   }, 180);
 });
 // 第一次開電腦版、沒在播歌：島先出現 10 秒說開好了、設定在哪。滑鼠停在上面時不收（離開 2 秒後收），按一下馬上收；開始播歌也馬上收
@@ -4427,6 +4431,7 @@ function setPinned(v, press = true) {
 island.addEventListener("click", e => {
   if (island.classList.contains("welcome")) { endWelcome(); return; }
   if (!justDragged && island.classList.contains("ntbig") && !island.classList.contains("open")) { noticeClick(e.target); return; }
+  if (!justDragged && island.classList.contains("ntupd") && (!island.classList.contains("open") || e.target.closest(".x-notice"))) { updGo(sayUpd); return; }
   // 點列出來的某一句：跳過去（歌詞時間調過的要扣回來；早 0.15 秒，第一個字才不會被切掉）。不會變成固定
   const rl = !justDragged && island.classList.contains("open") && performance.now() - openedAt > 300 && !(spTrack && (island.dataset.lyr || spTrack.lyrics === "inst")) && e.target.closest(".x-lyric .rl.go"), li = rl ? rl.parentNode._rls.indexOf(rl) : -1;
   if (li >= 0 && LRC[li]) { seekTo(LRC[li][0] - (spTrack ? lyrOffset + songOff() : 0) - .15, true); return; }
@@ -5294,7 +5299,7 @@ function renderCal() {
   const farFrom = ymd(new Date(Date.now() + 14 * 864e5)), md = ds => { const d = new Date(ds + "T00:00"); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const farRow = e => row({ ...e, tl: md(e.date), note: [(d => UI_LANG === "en" ? WK_EN[d] : `週${"日一二三四五六"[d]}`)(new Date(e.date + "T00:00").getDay()), whenText(e), e.to ? T("到 {d}", { d: md(e.to) }) : "", e.note].filter(Boolean).join(" ") });
   const late = allEvents().filter(e => !e.g && e.date < td && !e.done).sort(sortEv);
-  let html = late.length ? `<p class="cal-grp late">${T("過期還沒完成")}</p>` + late.map(row).join("") : "", day = ""; const rpSeen = new Set();
+  let html = late.length ? `<p class="cal-grp late">${T("過期還沒完成")}</p>` + late.map(e => row({ ...e, tl: md(e.date), note: [dueGone(e) ? dueText(e) : whenText(e), e.note].filter(Boolean).join("　") })).join("") : "", day = ""; const rpSeen = new Set();
   for (const e of allEvents().filter(e => e.date >= td).sort((a, b) => a.date.localeCompare(b.date) || !!a.time - !!b.time || sortEv(a, b))) {
     if (e.rp && !e.r) { const k = aheadKey(e); if (e.date >= farFrom && rpSeen.has(k)) continue; if (!e.done) rpSeen.add(k); }
     if (e.date >= farFrom) { if (e.r || (e.d0 && e.d0 !== e.date)) continue; if (day !== "far") { day = "far"; html += `<p class="cal-grp">${T("之後的重要日子")}</p>`; } html += farRow(e); continue; }
@@ -5695,7 +5700,7 @@ function showNotice(when, text, imp = false, ev = "", marks = [], again = false)
   noticeEv = imp && evt && CAN_DONE.test(evt.title) ? ev : "";
   island.querySelectorAll('[data-nt="done"]').forEach(b => { b.hidden = !noticeEv; });
   if (imp && !APP && !APPSET && !$("calInput").value && document.querySelector(".panel.on")) closePanels();   // 網頁版的面板會蓋住提醒；正在打字就不關
-  noticeOn = true; noticeImp = imp; island.classList.remove("ntlater"); island.classList.add("notice"); island.classList.toggle("ntbig", imp);
+  noticeOn = true; noticeImp = imp; island.classList.remove("ntlater"); island.classList.add("notice"); island.classList.toggle("ntbig", imp); island.classList.toggle("ntupd", ev === "@upd");
   refreshNotice(false); rowNotice();
   if (APP) appHide();
   if (!island.classList.contains("open")) { useSpring("open"); fit(); setTimeout(() => spawnRipple(.9), 260); }
@@ -5719,7 +5724,7 @@ function bounceNotice() {
 function armNotice() {
   clearTimeout(noticeTimer);
   noticeTimed = !noticeImp || !M.calHold || !!quiet();
-  if (noticeTimed) noticeTimer = setTimeout(!noticeImp ? endNotice : M.calHold ? parkNotice : missNotice, !noticeImp ? island.classList.contains("ntjoin") ? 20000 : 8000 : island.classList.contains("open") ? 20000 : 60000);
+  if (noticeTimed) noticeTimer = setTimeout(!noticeImp ? endNotice : M.calHold ? parkNotice : missNotice, !noticeImp ? island.matches(".ntjoin, .ntupd") ? 20000 : 8000 : island.classList.contains("open") ? 20000 : 60000);
 }
 // 全螢幕時先收起來，結束後接著留
 function parkNotice() { const q = noticeCur; noticeMarks = []; if (q) { q[5] = true; noticeQ.push(q); } endNotice(); }
@@ -5823,7 +5828,7 @@ function endNotice() {
       island.append(o); o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease" }).onfinish = () => o.remove();
     }
   }
-  noticeOn = false; undoId = ""; island.classList.remove("notice", "ntbig", "ntrow", "ntsm", "ntlater", "ntundo", "ntjoin");
+  noticeOn = false; undoId = ""; island.classList.remove("notice", "ntbig", "ntrow", "ntsm", "ntlater", "ntundo", "ntjoin", "ntupd");
   if (cut) { xn.offsetWidth; getComputedStyle(xn).opacity; getComputedStyle(nl).opacity; xn.style.transition = nl.style.transition = ""; }
   if (!island.classList.contains("open")) useSpring("close");
   fit();
@@ -5836,7 +5841,7 @@ function nextNotice() {
   if (noticeOn || (quiet() && noticeQ.every(q => q[5]))) return;
   while (noticeQ.length) {
     const q = noticeQ.shift(), ev = q[3] && allEvents().find(e => e.id === q[3]);
-    if (!q[3] || (ev && !ev.done)) { showNotice(...q); return; }
+    if (!q[3] || q[3] === "@upd" || (ev && !ev.done)) { showNotice(...q); return; }
   }
 }
 const notified = new Set(), missed = new Set();   // missed：說的時候人不在（5 分鐘以上沒動電腦）
@@ -6777,7 +6782,7 @@ desk.addEventListener("pointerdown", e => {
   const to = { scale: String(1 - Math.min(.12, 5 / b.offsetWidth)), filter: b.classList.contains("sat") ? "none" : "brightness(1.18)" };
   pressed = [b, b.animate([{ scale: "1", filter: "none" }, to], { duration: 90, easing: "ease-out", fill: "forwards" }), to];
 }, true);
-["pointerup", "pointercancel", "blur"].forEach(k => window.addEventListener(k, unpress, true));
+["pointerup", "pointercancel"].forEach(k => window.addEventListener(k, unpress, true)); window.addEventListener("blur", unpress);
 
 // 拖曳：按住移動超過 6px 才算拖曳（不然就是一般的點一下）；拖的時候島收合，中心跟著游標
 let drag = null, justDragged = false, openedAt = 0;
@@ -7545,12 +7550,14 @@ function appLate(m) {
   }
   return false;
 }
+let artHave = { id: "", art: "" };   // 封面送過一次就留著，同一首不再要
 async function appMedia() {
   if (appBusy.media) return;
   appBusy.media = true;
   try {
-    const r = await appCall("media");
+    const r = window.pywebview.api.now ? await appCall("now", artHave.id) : await appCall("media");
     if (!r) return;
+    if (r.track) { if (r.track.same) r.track.thumb = artHave.art; else artHave = r.track.thumb ? { id: r.track.id, art: r.track.thumb } : { id: "", art: "" }; }
     appCfg = r.cfg || appCfg;
     if (typeof r.hidden === "boolean" && !hideMsg) { appHidden = r.hidden; hideKnown = true; }
     // 系統匣把毛玻璃關掉：改回深色底
@@ -7767,13 +7774,44 @@ async function appBackdrop() {
 }
 // exe 有新版：網頁會自己更新，exe 不會。網站上的 app-version.json 比程式的版本新就提示（舊版沒有 version()，當作 0）。
 // 設定視窗最上面一直顯示；島上同一版只說一次
-const VER = { st: "wait", now: 0, web: 0 };
+const VER = { st: "wait", now: 0, web: 0, job: null };
+const RELEASE = "https://github.com/jfts0310/lyric-island/releases/tag/latest";
+// 版本 12 起程式會自己下載、換掉、重開（app/updater.py）；job 是做到哪一步
+const updCan = () => !!window.pywebview?.api?.update;
+const updBusy = () => !!VER.job && VER.job.st !== "err";
+const updText = j => j.st === "get" ? T("下載中 {n}%", { n: j.pct }) : j.st === "check" ? T("確認新版打得開…") : j.st === "go" ? T("換好了，正在重開…")
+  : T(j.err === "net" ? "沒下載完整，舊的照常用。等一下再試" : j.err === "net2" ? "還是沒下載完整，可以自己下載" : j.err === "folder" ? "這個資料夾不能寫入，請自己下載" : "新版打不開，留著舊的。可以自己下載");
+let updTimer = 0, updFails = 0;
+function updGo(paint) {
+  if (updTimer) return;
+  if (VER.job && VER.job.st === "err" && VER.job.err !== "net") { openUrl(RELEASE); return; }
+  VER.job = { st: "get", pct: 0 }; paint(); appCall("update");
+  updTimer = setInterval(async () => {
+    const j = await appCall("update_state");
+    if (!updTimer || !j || !j.st) return;
+    VER.job = j.st === "same" ? null : j;
+    if (j.err === "net" && ++updFails > 1) j.err = "net2";
+    if (!updBusy()) { clearInterval(updTimer); updTimer = 0; }
+    paint();
+  }, 300);
+}
+function sayUpd() {
+  if (!noticeOn || !noticeCur || noticeCur[3] !== "@upd") return;
+  if (!VER.job) { endNotice(); return; }
+  clearTimeout(noticeTimer); refreshNotice();
+  if (!updBusy()) armNotice();
+}
 function sayVer() {
   if (!APPSET || !$("verLab")) return;
   const { st, now, web } = VER, more = web > now;
-  $("verLab").innerHTML = `${esc(now ? T("版本 {n}", { n: now }) : T("版本"))}<span class="q-hint">${esc(st === "wait" ? T("檢查中…") : st === "bad" ? T("連不到網站，等一下再試") : more ? T("有新版 {n}。下載後先結束現在這個，再開新的；設定都會留著", { n: web }) : T("已經是最新的"))}</span>`;
-  $("verChk").textContent = more ? T("下載新版") : T("再檢查一次"); $("verChk").classList.toggle("go-btn", more); $("verChk").disabled = st === "wait";
+  $("verLab").innerHTML = `${esc(now ? T("版本 {n}", { n: now }) : T("版本"))}<span class="q-hint">${esc(st === "wait" ? T("檢查中…") : st === "bad" ? T("連不到網站，等一下再試") : more ? VER.job ? updText(VER.job) : T(updCan() ? "有新版 {n}。按一下自動下載、換好、重開；設定都會留著" : "有新版 {n}。下載後先結束現在這個，再開新的；設定都會留著", { n: web }) : T("已經是最新的"))}</span>`;
+  const act = !updCan() || (VER.job && VER.job.st === "err" && VER.job.err !== "net") ? "下載新版" : VER.job && !updBusy() ? "再試一次" : "更新";
+  $("verChk").textContent = more ? T(act) : T("再檢查一次"); $("verChk").classList.toggle("go-btn", more); $("verChk").disabled = st === "wait" || updBusy();
+  if (!updCan()) return;
+  const [b, s, a] = $("appUpd").children;
+  s.textContent = VER.job ? updText(VER.job) : T("按一下自動下載、換好、重開。設定都會留著。"); a.textContent = T(act); a.hidden = updBusy();
 }
+let updLater = 0;
 async function checkAppUpdate() {
   if (!APP && !APPSET || !window.pywebview?.api) return;
   try {
@@ -7782,15 +7820,26 @@ async function checkAppUpdate() {
     const got = window.pywebview.api.version ? await Promise.race([appCall("version"), new Promise(r => setTimeout(() => r(-1), 3000))]) : 0;
     if (got === -1) throw 0;
     const now = VER.now = got || 0;
-    const r = await fetch("app-version.json?" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(8000) });
-    if (!r.ok) throw r.status;
-    const v = +(await r.json()).version || 0;
+    let v;
+    if (window.pywebview.api.latest) { v = await appCall("latest"); if (!v) throw 0; }   // 已經打包好、真的能更新的才算
+    else {
+      const r = await fetch("app-version.json?" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw r.status;
+      v = +(await r.json()).version || 0;
+    }
     if (APPSET) { VER.st = "ok"; VER.web = v; sayVer(); $("appUpd").hidden = !(v > now); return; }
     if (!(v > now)) return;
-    if (store.get("updSeen", 0) < v && !appHidden) { store.set("updSeen", v); showNotice(T("程式有新版"), T("打開設定就能下載")); }
+    if (store.get("updSeen", 0) >= v) return;
+    // 每一版只說一次，所以等人在電腦前、不是全螢幕的時候再說
+    if (appHidden || idleSec > 60 || quiet()) { clearTimeout(updLater); updLater = setTimeout(checkAppUpdate, 6e5); return; }
+    store.set("updSeen", v);
+    if (updCan()) showNotice(T("程式有新版"), () => VER.job ? updText(VER.job) : T("按一下就更新"), false, "@upd");
+    else showNotice(T("程式有新版"), T("打開設定就能下載"));
   } catch { VER.st = "bad"; sayVer(); }
 }
-if (APPSET) $("verChk").addEventListener("click", () => VER.web > VER.now ? openUrl("https://github.com/jfts0310/lyric-island/releases/tag/latest") : checkAppUpdate());
+if (APPSET) $("verChk").addEventListener("click", () => VER.web <= VER.now ? checkAppUpdate() : updCan() ? updGo(setUpd) : openUrl(RELEASE));
+if (APPSET) $("appUpd").querySelector("a").addEventListener("click", e => { if (updCan()) { e.preventDefault(); updGo(setUpd); } });
+function setUpd() { if (VER.job) sayVer(); else checkAppUpdate(); }
 if (APPSET) setTimeout(checkAppUpdate, 300);
 
 // ---------- 設定視窗：常用頁和「找設定」 ----------
@@ -7982,6 +8031,8 @@ function appInit() {
     appMedia().then(() => { if (!store.get("welcomed", false) && idle) showWelcome(); });
     setInterval(appMedia, 500);
     appCall("lang", UI_LANG);
+    // 剛更新完：說一聲
+    if (window.pywebview.api.version) appCall("version").then(v => { const was = store.get("verRan", 0); if (!v || v === was) return; store.set("verRan", v); if (was && v > was) setTimeout(() => { if (!noticeOn) showNotice(T("更新好了"), T("版本 {n}", { n: v })); }, 2500); });
     setTimeout(checkAppUpdate, 20000); setInterval(checkAppUpdate, 12 * 3600 * 1000);
     if (!RHYTHM_OFF) setInterval(appBeat, 33);
     appBackdrop();

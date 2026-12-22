@@ -4,7 +4,7 @@
 
 網站：https://jfts0310.github.io/lyric-island/
 
-電腦版（Windows）：到 [Releases 的 latest](../../releases/tag/latest) 下載 `LyricIsland.exe` 直接執行，跟著 Spotify 電腦版播的歌顯示歌詞，不用登入（網頁版 Spotify、YouTube 不支援）。第一次開如果跳出「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」。每次改到電腦版的程式，GitHub 會自動重新打包。
+電腦版（Windows）：到 [Releases 的 latest](../../releases/tag/latest) 下載 `LyricIsland.exe` 直接執行，跟著 Spotify 電腦版播的歌顯示歌詞，不用登入（網頁版 Spotify、YouTube 不支援）。第一次開如果跳出「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」。每次改到電腦版的程式，GitHub 會自動重新打包。版本 12 起，程式有新版時島上會說一聲，按一下就自動下載、換好、重開；11 以前的要自己下載換一次。
 
 ## 可以測的東西
 

@@ -29,6 +29,8 @@
 畫面用的是網站（`?app=1`），網站更新後重新開程式就是新版；沒有網路時用 exe 裡附的那份。
 設定和紀錄在 `%APPDATA%\LyricIsland`（`log.txt` 是錯誤紀錄）。
 
+程式本身有新版時，島上會說「程式有新版」，按一下（或在設定按「更新」）就自動下載、核對、先試開一次，沒問題才換掉重開；哪一步失敗都留著舊的。換好後的檔名和位置跟原本一樣。
+
 ## 自己打包
 
 ```powershell
@@ -37,6 +39,8 @@ conda activate lyric
 pip install -r requirements.txt
 .\build.ps1          # 產生 dist\LyricIsland.exe
 ```
+
+要讓大家更新：`lyric_island.py` 的 `APP_VERSION` 和根目錄的 `app-version.json` 一起加 1，push 到 `main`。GitHub 打包完會一起放上 `LyricIsland.exe` 和 `LyricIsland.json`（版本、大小、sha256），版本 12 起的程式看後者決定有沒有新版。
 
 開發時直接跑 `python lyric_island.py --local`（用 repo 裡的 index.html）。
 
@@ -47,6 +51,7 @@ pip install -r requirements.txt
 | `media.py` | 讀 Windows 媒體控制、播放控制 |
 | `backdrop.py` | 毛玻璃：截島後面的畫面、模糊 |
 | `gcal.py` | Google 日曆：抓 iCal、展開重複的活動 |
+| `updater.py` | 一鍵更新：下載、核對 sha256、換檔、重開；沒打包時不會更新 |
 | `beat.py` | 擷取喇叭聲音、算能量和拍點（目前沒用到） |
 | `gen_zh_conv.py` | 從 OpenCC 字典產生 `zh-conv.js` |
 | `winutil.py` | 置頂、穿透滑鼠、開機啟動等 Windows API |

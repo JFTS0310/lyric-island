@@ -28,6 +28,7 @@ import qrc
 from PIL import Image, ImageDraw
 
 import gcal
+import updater
 import winutil
 import wvhost
 from backdrop import Backdrop, grab
@@ -38,7 +39,7 @@ SITE = "https://jfts0310.github.io/lyric-island/"
 DATA = os.environ.get("LYRIC_DATA") or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
 os.makedirs(DATA, exist_ok=True)
 CFG_PATH = os.path.join(DATA, "config.json")
-APP_VERSION = 11   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
+APP_VERSION = 12   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
 FROZEN = getattr(sys, "frozen", False)
 RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -132,12 +133,21 @@ class Api:
         self._wl, self._wl_lock = None, threading.Lock()
         self._gcal = gcal.Calendar(DATA)
         self._gcal.start()
+        self._upd = updater.Updater(APP_VERSION, lambda: self._leave())
+        self._leave = lambda: None
 
     def _px(self, v):
         return int(round(v * self._win.ratio))
 
     def media(self):
         return {"cfg": cfg, "track": self._media.snapshot(), "hidden": self._hidden}
+
+    def now(self, have=""):
+        """跟 media() 一樣，但封面跟網頁手上那首（have）同一首就不再送，改給 same。"""
+        r = self.media()
+        if r["track"] and have and r["track"]["id"] == have:
+            r["track"].update(thumb="", same=True)
+        return r
 
     def hide(self, on=True):
         """「先藏起來」：只記在這裡、不存檔，重開程式一定看得到。網頁每 0.5 秒從 media() 讀到。"""
@@ -356,6 +366,21 @@ class Api:
     def version(self):
         return APP_VERSION
 
+    def latest(self):
+        """已經打包好、可以更新的最新版本；連不到回 None。"""
+        try:
+            return updater.latest()["version"]
+        except Exception as e:  # noqa: BLE001
+            log.warning("latest: %s", e)
+            return None
+
+    def update(self):
+        """下載新版、換掉、重開。進度問 update_state()。"""
+        self._upd.start()
+
+    def update_state(self):
+        return self._upd.state()
+
     def gcal(self, have=None):
         """Google 行事曆的行程和連動狀態；have＝網頁手上的版本，沒變回 None。網址不會給網頁。"""
         return self._gcal.get(have)
@@ -443,6 +468,14 @@ def tray_image():
 
 
 def main():
+    if "--check" in sys.argv:   # 更新時先試開一次：該載入的都載入得了、版本也對就回 0，不開視窗
+        import clr  # noqa: F401
+        want = int(sys.argv[sys.argv.index("--check") + 1])
+        sys.stdout = sys.stderr = None
+        os._exit(0 if APP_VERSION >= want and all(os.path.exists(os.path.join(RES, f)) for f in ("index.html", "zh-conv.js", "materials.js")) else 3)
+    if "--after" in sys.argv:   # 更新或重開：等舊的完全結束
+        winutil.wait_pid(int(sys.argv[sys.argv.index("--after") + 1]), 30)
+    began = time.monotonic()
     inst = "LyricIsland.SingleInstance" + (DATA if os.environ.get("LYRIC_DATA") else "").replace("\\", "/")
     again, listening = winutil.open_event(inst + ".Again")
     if not winutil.single_instance(inst):
@@ -485,11 +518,25 @@ def main():
     api._cover()
     island._on_screen = on_screen
     api._refresh()
+    api._upd.clean()
     os.makedirs(FONT_DIR, exist_ok=True)
     island.map_folder(FONT_HOST, FONT_DIR)
     if not online:
         island.map_folder(HOST, RES)
     island.load(island_url())
+
+    def island_loaded(sender, args):
+        # 斷網時按「重新載入」或網頁當掉重來，會停在瀏覽器的錯誤頁：改用 exe 附的，連得到再換回網站
+        if args.IsSuccess or state["base"] != SITE or "Canceled" in str(args.WebErrorStatus):
+            return
+        log.warning("island page failed: %s", args.WebErrorStatus)
+        state["base"] = OFFLINE
+        island.map_folder(HOST, RES)
+        island.load(island_url())
+        later = threading.Timer(60, wait_online)   # 馬上試的話，程式連得到、網頁連不到時會一直來回換
+        later.daemon = True
+        later.start()
+    island.core.NavigationCompleted += island_loaded
 
     settings = {"win": None, "opening": False}
 
@@ -603,6 +650,24 @@ def main():
         icon.stop()
         host.quit()
 
+    def leave():
+        # 更新、重開用：新的那個在等這個結束，5 秒內一定要走
+        timer = threading.Timer(5, os._exit, (0,))
+        timer.daemon = True
+        timer.start()
+        quit_app(api._tray, None)
+    api._leave = leave
+
+    def browser_gone():
+        # WebView2 整個當掉：手上的視窗都不能用了，自己重開一次。剛開就當掉的不重開，不然會一直循環
+        if time.monotonic() - began < 60:
+            log.error("webview2 died right after start")
+            return
+        log.warning("webview2 died, restarting")
+        updater.spawn(updater.again_cmd())
+        leave()
+    host.on_dead = lambda: threading.Thread(target=browser_gone, daemon=True).start()
+
     # 藏起來時，點一下圖示（預設動作）是叫回來；平常是打開設定
     menu = pystray.Menu(
         pystray.MenuItem(lambda i: tr("顯示島", "Show the island"), lambda *_: api.hide(False),
@@ -648,5 +713,13 @@ if __name__ == "__main__":
         main()
     except Exception:
         log.exception("crash")
+        if "--check" in sys.argv:
+            os._exit(4)   # 更新時試開：不跳視窗，直接說不行
+        try:
+            if "--after" in sys.argv and updater.Updater(APP_VERSION, None).undo():
+                log.warning("back to the old version")
+                os._exit(5)
+        except Exception:  # noqa: BLE001
+            log.exception("undo failed")
         winutil.message_box("歌詞靈動島發生錯誤，詳細內容在\n" + os.path.join(DATA, "log.txt"))
         raise

@@ -390,16 +390,16 @@ class Calendar:
         while True:
             try:
                 now, pk = self._read_file(), self._poked()
-                if now != text or pk != poke or time.time() >= due or self._wake.is_set():
+                if now != text or pk != poke or time.monotonic() >= due or self._wake.is_set():
                     self._wake.clear()
                     text, poke = now, pk
                     ok = self.refresh(text)
                     # 剛開機 Wi-Fi 常常還沒連上：前幾次快點再試
-                    due = time.time() + (EVERY if ok else 10 if self._fails < 4 and not any(self._bad.values()) else RETRY)
+                    due = time.monotonic() + (EVERY if ok else 10 if self._fails < 4 and not any(self._bad.values()) else RETRY)
             except Exception as e:  # noqa: BLE001
                 # 錯誤訊息裡可能有網址，只記種類
                 log.warning("refresh failed: %s", type(e).__name__)
-                due = time.time() + RETRY
+                due = time.monotonic() + RETRY
             self._wake.wait(3)
 
     def refresh(self, text, fetch=_fetch):
