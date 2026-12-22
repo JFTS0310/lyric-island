@@ -830,6 +830,7 @@
     select, input { font-size: 16px; }
   }
   /* ---------- 網頁：介紹和下載放在示範桌面中間的視窗；往下捲就收起來，島留在上面（.scr，由 webTop 切換） ---------- */
+  html.web { overflow-anchor: none; }   /* 示範縮小時瀏覽器會自己補捲動距離，把頁面拉回最上面 */
   html.web:not(.scr) .desk.desk { position: relative; height: var(--dkF) !important; margin-bottom: 0 !important; }
   html.web:not(.scr) .desk-hint { display: none; } html.web:not(.scr) .desk:not(.isl-bottom) .wallbar { bottom: 56px; }
   html.web .wn { position: absolute; z-index: 1; left: 50%; top: calc(var(--dkF) * .19); translate: -50%; width: min(620px, 52%); border-radius: 12px; overflow: hidden; background: #fbfcfe; box-shadow: 0 16px 44px rgba(0,0,0,.34); transition: opacity .2s ease, visibility .2s; }
