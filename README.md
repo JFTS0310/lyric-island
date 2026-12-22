@@ -8,7 +8,7 @@
 
 ## 可以測的東西
 
-- **連動 Spotify**：在「新功能 → 連動 Spotify」貼上 Client ID 按「連接 Spotify」，島上就會顯示你 Spotify 正在播的歌和歌詞（歌詞來自 LRCLIB）。Client ID 的申請步驟寫在網頁上。Spotify 規定開發中的 app 擁有者要有 Premium，一個 Client ID 最多給 5 個人用，要先把對方的 Spotify email 加進 app 的 User Management
+- **連動 Spotify**：在「Spotify、位置、捷徑、行程 → 連動 Spotify」貼上 Client ID 按「連接 Spotify」，島上就會顯示你 Spotify 正在播的歌和歌詞（歌詞來自 LRCLIB）。Client ID 的申請步驟寫在網頁上。Spotify 規定開發中的 app 擁有者要有 Premium，一個 Client ID 最多給 5 個人用，要先把對方的 Spotify email 加進 app 的 User Management
 
 - **歌詞樣式**：下面選一個樣式，再用「微調」改字體、顏色、動畫、節奏效果。上方可以換桌布，看文字顏色會不會自動變得看得清楚
 - **展開**：滑鼠移到島上會展開，點一下可以固定展開
@@ -18,7 +18,7 @@
 - **捷徑**（島右邊的小圓）：預設放東海的學生資訊系統、tMail、iLearn、約用系統，可以自己增刪
 - **英文、日文歌詞**：每個字體都配了英文和日文字體，日文歌會用日文字體（示範專輯裡有一首英文、一首日文）
 - **英文介面**：右上角可以切換中文／English
-- 這三個新功能都可以在「新功能」裡關掉
+- 這三個都可以在「Spotify、位置、捷徑、行程」裡關掉
 
 行程、捷徑、位置和調好的樣式只存在你自己的瀏覽器裡，不會上傳到任何地方。
 
