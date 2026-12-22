@@ -84,6 +84,7 @@ class Host:
     def __init__(self, data_dir, icon=None):
         self._queue, self._windows, self._icon = queue.SimpleQueue(), {}, icon
         self.pool = concurrent.futures.ThreadPoolExecutor(16, "api")
+        self.slow = concurrent.futures.ThreadPoolExecutor(1, "slow")   # 下載字體很久，自己排隊，不要占住換歌、設定、日曆的執行緒
         ole32.OleInitialize(None)   # WebView2 要求主執行緒是 STA，要在載入 .NET 之前設
         self._proc = WNDPROC(self._wndproc)
         wc = _WNDCLASS(ctypes.sizeof(_WNDCLASS), 0, self._proc, 0, 0, None, None, user32.LoadCursorW(None, 32512), None, None,
@@ -309,7 +310,7 @@ class Window:
                 r["err"] = str(e) or type(e).__name__
             body = json.dumps(r)
             self.host.call(lambda: self.ctrl and self.core.PostWebMessageAsJson(body))
-        self.host.pool.submit(work)
+        (self.host.slow if m.get("name") == "fonts" else self.host.pool).submit(work)
 
     def _on_new_window(self, sender, args):
         args.Handled = True

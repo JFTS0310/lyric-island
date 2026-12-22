@@ -581,11 +581,19 @@
   .preset:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .preset[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
   .swatch {
-    height: 28px; border-radius: 14px; margin-bottom: 10px; display: flex; align-items: center; padding: 0 12px;
+    height: 46px; flex: none; border-radius: 23px; margin-bottom: 10px; display: flex; align-items: center; padding: 0 12px;
     font-size: 13px; overflow: hidden; white-space: nowrap; color: #fff;
     background: linear-gradient(135deg, #59627a, #2b3142);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), inset 0 1px 1px rgba(255,255,255,.4);
   }
+  /* 縮圖裡的字照那個樣式的換句方式畫：em.a 正在唱、em.b 前後句 */
+  .swatch :is(i, em) { font-style: normal; } .swatch i { display: inline-block; white-space: pre; } .swatch em { display: block; line-height: 1.2; }
+  .swatch em.a { font-size: 14px; } .swatch em.b { font-size: 9.5px; line-height: 1.1; opacity: .6; } .swatch.sw-roll em.a { text-shadow: 0 0 8px rgba(255,255,255,.7); }
+  .swatch.sw-glow { text-shadow: 0 0 9px rgba(255,255,255,.95), 0 0 18px rgba(255,255,255,.5); }
+  .swatch .caret { width: 2px; height: 17px; margin-left: 3px; background: #fff; }
+  .swatch.sw-side { position: relative; height: 74px; justify-content: space-between; align-items: stretch; padding: 3px 16%; border-radius: 9px; background: linear-gradient(125deg, #3d4a60, #7c8798); box-shadow: none; font-size: 15px; line-height: 1.08; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .sw-side u { position: absolute; left: 50%; top: 6px; translate: -50%; width: 54px; height: 11px; border-radius: 6px; background: #12161f; }
+  .sw-side em:last-child { align-self: flex-end; } .swatch.sw-side em { line-height: 1.08; } .sw-side i { display: block; } .sw-side i:nth-child(odd) { translate: -2px 0; rotate: -4deg; } .sw-side i:nth-child(even) { translate: 3px 0; rotate: 5deg; }
   .preset b { display: block; font-size: 14px; margin-bottom: 3px; }
   /* 展開樣子：畫出兩種排法，點圖就換 */
   .xpick { margin: 0 0 22px; } .xpick > p { margin: 8px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
@@ -609,13 +617,11 @@
   html.appset .dl, html:not(.appset) .set-only { display: none; }
   /* 設定視窗：預覽下面固定一排跳轉，不用一直滾 */
   .setnav { display: none; }
-  html.appset .setnav { display: flex; align-items: center; gap: 2px; position: sticky; top: 200px; z-index: 6; padding: 8px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
-  html:lang(en).appset .setnav [data-p] { padding-inline: 9px; }
+  html.appset .setnav { display: flex; align-items: center; gap: 2px; position: sticky; top: 0; z-index: 8; padding: 8px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  html:lang(en).appset .setnav [data-p] { padding-inline: 7px; }
   html.appset .setnav { padding-inline: max(20px, calc((100% - 752px) / 2)); }
   html.appset .desk:has(.island.open) { overflow: visible; z-index: 7; }   /* 滑鼠移到預覽上：展開的島可以超出預覽，不要被切掉 */
-  html.appset .desk { height: 96px; } html.appset .setnav { top: 96px; }
-  html.appset.home .desk { height: 88px; } html.appset.home .setnav { top: 88px; }
-  html.appset.nopv .setnav { top: 0; }
+  html.appset .desk { top: var(--navH, 49px); height: 96px; } html.appset .desk.side-mode { height: 150px; }
   html.appset.nopv .desk { position: absolute; left: 0; right: 0; visibility: hidden; }
   html.appset.nopv .desk * { visibility: hidden !important; }
   .pg-off { display: none !important; }
@@ -647,6 +653,7 @@
   .gc-list .sound-btn { margin: 0; padding: 3px 10px; font-size: 12px; }
   .gc-steps { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid var(--ink); border-radius: 10px; background: #fff; font-size: 13px; }
   .gc-steps ol { margin: 8px 0; padding-left: 1.5em; line-height: 1.9; } .gc-steps p { margin: 0; } .gc-steps .note { margin: 4px 0 8px; }
+  html.appset .gc-steps { border-color: #d3d8e1; background: #f8f9fb; }
   .gc-more { margin: 2px 0 10px; font-size: 13px; } .gc-more summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
   @media (max-width: 560px) { .conns { grid-template-columns: 1fr; } }
   .setnav button { flex: none; font: inherit; font-size: 13px; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
@@ -668,17 +675,22 @@
   html.appset .conn:has(.st.ok) p:not(.st) { display: none; } html.appset .conns { margin-bottom: 18px; }
   html.appset .group, html.appset .conn { border-radius: 12px; box-shadow: 0 1px 2px rgba(20,28,45,.04); }
   html.appset .group { padding: 4px 18px; margin-bottom: 14px; }
-  html.appset .tune { gap: 0; }
+  @media (min-width: 861px) { html:not(.appset) .tune:has(.cards) { grid-template-rows: repeat(5, auto) 1fr; align-items: start; } html:not(.appset) .tune > .cards { grid-column: 1; grid-row: 1 / 7; } html:not(.appset) .tune > .cards ~ .group { grid-column: 2; } }
+  html.appset .tune { gap: 0; } .cards { display: grid; gap: 14px; align-content: start; min-width: 0; } html.appset .cards { gap: 0; } .group.off { display: none; }
+  html.appset .readout:empty { display: none; } html.appset .group > .fpk { margin: -4px 0 12px; } html.appset .group > .sound-btn { margin: 4px 0 12px; }
+  #sideWhere { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } #sideWhere .sound-btn { margin: 0; }
   html.appset .group > h3, html.appset #gcalBox > h3 { margin: 14px 0 6px; font-size: 14px; }
-  html.appset .group > .row, html.appset .group > .check, html.appset .app-only > .check, html.appset .pos-row { min-height: 46px; margin: 0; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
-  html.appset .group > :is(.row, .check):first-child, html.appset .group > h3 + :is(.row, .check, .pos-row, .now) { border-top: 0; }
+  html.appset .group > .row, html.appset .group > .check, html.appset .app-only > .check, html.appset .pos-row { min-height: 46px; margin: 0; padding: 8px 0; border-top: 0 solid var(--line); font-size: 13.5px; }
+  html.appset .group > :is(.row, .check):not(.off, [hidden]) ~ :is(.row, .check), html.appset .group > .now + .row, html.appset .app-only > .check, html.appset .posmap ~ .pos-row { border-top-width: 1px; }
   html.appset .row label, html.appset .pos-row label { color: var(--ink); }
-  html.appset .row, html.appset .pos-row { display: grid; grid-template-columns: minmax(7em, 1fr) minmax(0, 340px) 4em; gap: 14px; }
+  html.appset .row, html.appset .pos-row { display: grid; grid-template-columns: minmax(7em, 1fr) minmax(0, 340px) 5.4em; gap: 14px; }
   html.appset .pos-row { align-items: center; }
   html.appset #quick .q-style { display: flex; justify-content: space-between; align-items: center; justify-self: stretch; text-align: left; } .q-style i { font-style: normal; color: #5d6270; }
   html.appset select, html.appset .q-style { height: 32px; padding: 0 10px; border: 1px solid #d3d8e1; border-radius: 8px; background-color: #fff; font-size: 13.5px; }
   html.appset select:hover, html.appset .sound-btn:hover { border-color: #9aa6ba; }
-  html.appset .row output { color: var(--muted); text-align: right; }
+  html.appset .row output { color: var(--muted); text-align: right; white-space: nowrap; }
+  html.appset .row.say { display: flex; justify-content: space-between; align-items: center; gap: 16px; } .row.say label { flex: 1; min-width: 0; } .row.say .sound-btn { flex: none; margin: 0; }
+  .sound-btn:disabled { opacity: .45; cursor: default; }
   html.appset .check { flex-direction: row-reverse; justify-content: space-between; gap: 18px; line-height: 1.55; }
   html.appset .check input { appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: #c6ccd7; cursor: pointer; transition: background .16s ease; }
   html.appset .check input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .16s ease; }
@@ -694,15 +706,14 @@
   html.appset .go-btn { background: var(--acc) !important; border-color: var(--acc) !important; }
   html.appset .presets, html.appset #presetsSpecial, html.appset #presetsRoll { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
   html.appset .preset { border-radius: 12px; padding: 10px 10px 12px; }
-  html.appset .preset .swatch { height: 34px; border-radius: 17px; }
   html.appset .preset[aria-pressed="true"] { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
   html.appset .preset[aria-pressed="true"] b::after { content: "✓"; float: right; color: var(--acc); }
   html.appset .now { margin: 0 0 6px; padding: 8px 0; border: 0; background: none; }
   @media (max-width: 640px) {
     html.appset .presets, html.appset #presetsSpecial, html.appset #presetsRoll { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   
-    html.appset .row, html.appset .pos-row { grid-template-columns: 6em minmax(0, 1fr) 3.4em; }
-    html.appset .lk-row { grid-template-columns: 8em minmax(0, 1fr) 34px; } html.appset .lk-row input { font-size: 13px; }
+    html.appset .row, html.appset .pos-row { grid-template-columns: 6em minmax(0, 1fr) 5em; }
+    html.appset .lk-row { grid-template-columns: 7em minmax(0, 1fr) 34px 34px; } html.appset .lk-row input { font-size: 13px; }
   }
   @media (max-width: 760px) { html.appset .setnav { flex-wrap: wrap; } html.appset .setfind { max-width: none; flex-basis: 100%; margin-top: 4px; } }
   /* 設定視窗：現在的樣式用不到的選項直接收起來，不留一排灰的 */
@@ -1047,9 +1058,9 @@
   .btns .note { margin: 0 0 8px; }
   .group textarea, .lk-row input { width: 100%; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
   .group textarea { resize: vertical; font-family: ui-monospace, Consolas, monospace; }
-  .lk-row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 34px; gap: 6px; margin-bottom: 8px; }
+  .lk-row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 34px 34px; gap: 6px; margin-bottom: 8px; }
   .lk-row button { border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--muted); cursor: pointer; font-size: 16px; }
-  .lk-row button:hover { color: var(--bad); border-color: var(--bad); }
+  .lk-row button:hover { color: var(--bad); border-color: var(--bad); } .lk-row [data-up]:hover { color: var(--ink); border-color: #9aa6ba; } .lk-row [data-up]:disabled { opacity: .35; pointer-events: none; }
   .lk-row input.bad { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
   .lk-msg { grid-column: 2 / -1; margin: -2px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
   .lk-msg.bad { color: var(--bad); }
@@ -1077,7 +1088,7 @@
   .al i.art { background: var(--art) center / cover no-repeat, #333; }
   @media (max-width: 600px) {
     .group textarea, .lk-row input, .cal-add input { font-size: 16px; }
-    .lk-row { grid-template-columns: 6em minmax(0, 1fr) 34px; }
+    .lk-row { grid-template-columns: 6em minmax(0, 1fr) 34px 34px; }
   }
 
   /* ---------- 電腦版的設定視窗（?appset）：預覽留著但矮一點，拿掉換桌布、假工作列、小圓 ---------- */
@@ -1086,6 +1097,8 @@
   html.appset .desk::after, html.appset .wallbar, html.appset .desk-hint, html.appset .desk .sat,
   html.appset #spSettings, html.appset label:has(#modAlbums), html.appset #stopNow, html.appset .note:has(+ #stopNow) { display: none !important; }
   html.appset .pv-cap { display: block; position: absolute; left: 16px; bottom: 10px; z-index: 1; margin: 0; font-size: 12px; color: rgba(255,255,255,.75); }
+  html.appset .side-mode .pv-cap { left: 50%; translate: -50%; bottom: 12px; white-space: nowrap; }
+  html.appset .export { display: none; }
   .now { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 14px 0 18px; padding: 10px 16px; font-size: 13px; line-height: 1.6;
     background: var(--group); border: 1px solid var(--line); border-radius: 10px; }
   .now div { display: flex; gap: 10px; min-width: 0; max-width: 100%; }
@@ -1483,7 +1496,7 @@
     <!-- 第一次開電腦版：島先出現 10 秒，說開好了、設定在哪 -->
     <div class="layer compact wel">
       <svg class="ic-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
-      <div class="wl-text"><b id="welA">歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞</b><span id="welB">設定：點一下工作列右下角「^」裡的圖示</span></div>
+      <div class="wl-text"><b id="welA">歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞</b><span id="welB">設定：滑鼠移到島上，按右下角的齒輪</span></div>
     </div>
   </div>
   <button class="sat sat-l" id="satCal" type="button" aria-label="行程" aria-expanded="false" aria-controls="pnCal">
@@ -1546,84 +1559,95 @@
 
   <h2>微調</h2>
   <div class="tune">
-    <div class="group" id="grpText">
-      <h3>文字與動畫</h3>
-      <div class="row"><label for="font">字體</label>
-        <select id="font">
-          <option value="Noto Sans TC">思源黑體</option>
-          <option value="Noto Serif TC">思源宋體</option>
-          <option value="Chiron Sung HK">昭源宋體</option>
-          <option value="Cactus Classical Serif">仙人掌明體</option>
-          <option value="LXGW WenKai TC">霞鶩文楷</option>
-          <option value="LXGW WenKai Mono TC">霞鶩文楷 等寬</option>
-          <option value="Chiron GoRound TC">昭源圓體</option>
-          <option value="Huninn">粉圓</option>
-          <option value="Iansui">芫荽</option>
-          <option value="Microsoft JhengHei">微軟正黑體</option>
-        </select><span></span></div>
-      <p class="readout" id="fontInfo" data-dyn></p>
-      <div class="row"><label for="fontEn">英文字體</label><select id="fontEn" data-dyn></select><span></span></div>
-      <div class="row" id="fontEnOwnRow" hidden><label for="fontEnOwn">字體名稱</label><input type="text" id="fontEnOwn" maxlength="60" spellcheck="false" autocomplete="off" placeholder="例如：Georgia"><span></span></div>
-      <details class="fpk" id="fontEnPk"><summary>看每個英文字體的樣子</summary><div data-dyn></div></details>
-      <div class="row"><label for="fontJa">日文字體</label><select id="fontJa" data-dyn></select><span></span></div>
-      <div class="row" id="fontJaOwnRow" hidden><label for="fontJaOwn">字體名稱</label><input type="text" id="fontJaOwn" maxlength="60" spellcheck="false" autocomplete="off" placeholder="例如：Yu Mincho"><span></span></div>
-      <details class="fpk" id="fontJaPk"><summary>看每個日文字體的樣子</summary><div data-dyn></div></details>
-      <div class="app-only" hidden>
-        <label class="check"><input type="checkbox" id="localFonts"> 字體存到電腦</label>
-        <p class="note" id="localFontsInfo" data-dyn>沒網路時字體也正常。只存目前樣式用到的（大約 5～35 MB），換字體時自動補。</p>
+    <div class="cards" id="grpText">
+      <div class="group">
+        <h3>字體</h3>
+        <div class="row"><label for="font">字體</label>
+          <select id="font">
+            <option value="Noto Sans TC">思源黑體</option>
+            <option value="Noto Serif TC">思源宋體</option>
+            <option value="Chiron Sung HK">昭源宋體</option>
+            <option value="Cactus Classical Serif">仙人掌明體</option>
+            <option value="LXGW WenKai TC">霞鶩文楷</option>
+            <option value="LXGW WenKai Mono TC">霞鶩文楷 等寬</option>
+            <option value="Chiron GoRound TC">昭源圓體</option>
+            <option value="Huninn">粉圓</option>
+            <option value="Iansui">芫荽</option>
+            <option value="Microsoft JhengHei">微軟正黑體</option>
+          </select><span></span></div>
+        <p class="readout" id="fontInfo" data-dyn></p>
+        <div class="row"><label for="fontEn">英文字體</label><select id="fontEn" data-dyn></select><span></span></div>
+        <div class="row" id="fontEnOwnRow" hidden><label for="fontEnOwn">字體名稱</label><input type="text" id="fontEnOwn" maxlength="60" spellcheck="false" autocomplete="off" placeholder="例如：Georgia"><span></span></div>
+        <details class="fpk" id="fontEnPk"><summary>看每個英文字體的樣子</summary><div data-dyn></div></details>
+        <div class="row"><label for="fontJa">日文字體</label><select id="fontJa" data-dyn></select><span></span></div>
+        <div class="row" id="fontJaOwnRow" hidden><label for="fontJaOwn">字體名稱</label><input type="text" id="fontJaOwn" maxlength="60" spellcheck="false" autocomplete="off" placeholder="例如：Yu Mincho"><span></span></div>
+        <details class="fpk" id="fontJaPk"><summary>看每個日文字體的樣子</summary><div data-dyn></div></details>
+        <div class="row"><label for="weight">粗細</label>
+          <select id="weight">
+            <option value="400">一般</option><option value="500">中等</option>
+            <option value="700">粗</option><option value="900">特粗</option>
+          </select><span></span></div>
+        <div class="row" data-for="notSide"><label for="size">字的大小</label><input type="range" id="size" min="12" max="28" step="1"><output for="size"></output></div>
+        <div class="app-only" hidden>
+          <label class="check"><input type="checkbox" id="localFonts"> 字體存到電腦</label>
+          <p class="note" id="localFontsInfo" data-dyn>沒網路時字體也正常。只存目前樣式用到的（大約 5～35 MB），換字體時自動補。</p>
+        </div>
       </div>
-      <div class="row"><label for="weight">粗細</label>
-        <select id="weight">
-          <option value="400">一般</option><option value="500">中等</option>
-          <option value="700">粗</option><option value="900">特粗</option>
-        </select><span></span></div>
-      <div class="row" data-for="notSide"><label for="size">字的大小</label><input type="range" id="size" min="12" max="28" step="1"><output for="size"></output></div>
-      <div class="row" data-for="side"><label for="sideEn">直排或橫排</label><div class="dir3">
-        <label>中文歌<select id="sideZh"><option value="v">直排</option><option value="h">橫排</option></select></label>
-        <label>日文歌<select id="sideJa"><option value="v">直排</option><option value="h">橫排</option></select></label>
-        <label>英文歌<select id="sideEn"><option value="v">直排</option><option value="h">橫排</option></select></label></div><span></span></div>
-      <div class="row" data-for="side" id="sideSizeRow"><label for="sideSize">兩側字的大小</label><input type="range" id="sideSize" min="60" max="200" step="5"><output for="sideSize"></output></div>
-      <div class="row" data-for="sideV"><label for="sideEdge">直排離左右邊</label><input type="range" id="sideEdge" min="0" max="35" step="0.5"><output for="sideEdge"></output></div>
-      <div class="row" data-for="sideV"><label for="sideTop">直排離上面</label><input type="range" id="sideTop" min="2" max="60" step="1"><output for="sideTop"></output></div>
-      <div class="row" data-for="sideH"><label for="hzEdge">橫排離左右邊</label><input type="range" id="hzEdge" min="0" max="35" step="0.5"><output for="hzEdge"></output></div>
-      <div class="row" data-for="sideH"><label for="hzTop">橫排離上下邊</label><input type="range" id="hzTop" min="2" max="60" step="1"><output for="hzTop"></output></div>
-      <div class="row" data-for="side"><label for="sideFx">出現方式</label>
-        <select id="sideFx"><option value="hop">跳字歸位</option><option value="fade">淡入</option></select><span></span></div>
-      <div class="row" data-for="scatter"><label for="jump">跳出距離</label><input type="range" id="jump" min="0" max="100"><output for="jump"></output></div>
-      <div class="row" data-for="tilt"><label for="tilt">歪斜程度</label><input type="range" id="tilt" min="0" max="100"><output for="tilt"></output></div>
-      <div class="row" data-for="side"><label for="sideAvoid">滑鼠靠近時</label>
-        <select id="sideAvoid"><option value="fade">變透明</option><option value="slide">滑到螢幕外</option><option value="none">不動</option></select><span></span></div>
-      <div class="row" data-for="side"><label for="sideInk">黑字或白字</label>
-        <select id="sideInk"><option value="char">每個字看自己後面</option><option value="line">整句同一個顏色</option></select><span></span></div>
-      <div class="row"><label for="anim">換句動畫</label>
-        <select id="anim">
-          <option value="slide">往上滑</option>
-          <option value="blur">模糊淡入</option>
-          <option value="stagger">逐字浮現</option>
-          <option value="bounce">彈跳</option>
-          <option value="none">不要動畫</option>
-          <option value="roll">往上捲動（前後句淡出）</option>
-          <optgroup label="特別模式">
-            <option value="type">打字機</option>
-            <option value="scatter">跳字歸位</option>
-            <option value="collage">剪報拼貼</option>
-            <option value="brush">毛筆書寫</option>
-            <option value="side">歌詞在螢幕兩側</option>
-          </optgroup>
-        </select><span></span></div>
-      <div class="row" data-for="notSide"><label for="widthMode">島的寬度</label>
-        <select id="widthMode">
-          <option value="auto">跟著歌詞長度</option>
-          <option value="fixed">固定寬度</option>
-        </select><span></span></div>
-      <div class="row" data-for="fixed"><label for="width">固定寬度</label><input type="range" id="width" min="200" max="640" step="10"><output for="width"></output></div>
-      <div class="row"><label for="height">島的高度</label><input type="range" id="height" min="36" max="130" step="2"><output for="height"></output></div>
-      <p class="readout" id="tierInfo" data-dyn></p>
-      <div class="row" data-for="notSide"><label for="lineBounce">換句彈性</label><input type="range" id="lineBounce" min="0" max="100" step="5"><output for="lineBounce"></output></div>
-      <div class="row"><label for="springBounce">展開彈性</label><input type="range" id="springBounce" min="0" max="70"><output for="springBounce"></output></div>
-      <div class="row"><label for="springDur">展開時間</label><input type="range" id="springDur" min="300" max="900" step="20"><output for="springDur"></output></div>
-      <button class="sound-btn" id="tryOpen" type="button">試一次展開</button>
-      <div class="row" data-for="type"><label for="typeSpeed">打字速度</label><input type="range" id="typeSpeed" min="8" max="40" step="1"><output for="typeSpeed"></output></div>
+      <div class="group" id="grpSide">
+        <h3>兩側歌詞</h3>
+        <div class="row" data-for="side"><label for="sideEn">直排或橫排</label><div class="dir3">
+          <label>中文歌<select id="sideZh"><option value="v">直排</option><option value="h">橫排</option></select></label>
+          <label>日文歌<select id="sideJa"><option value="v">直排</option><option value="h">橫排</option></select></label>
+          <label>英文歌<select id="sideEn"><option value="v">直排</option><option value="h">橫排</option></select></label></div><span></span></div>
+        <div class="row" data-for="side" id="sideSizeRow"><label for="sideSize">兩側字的大小</label><input type="range" id="sideSize" min="60" max="200" step="5"><output for="sideSize"></output></div>
+        <div class="row" data-for="side"><label for="sideInk">黑字或白字</label>
+          <select id="sideInk"><option value="char">每個字看自己後面</option><option value="line">整句同一個顏色</option></select><span></span></div>
+        <div class="row" data-for="sideV"><label for="sideEdge">直排離左右邊</label><input type="range" id="sideEdge" min="0" max="35" step="0.5"><output for="sideEdge"></output></div>
+        <div class="row" data-for="sideV"><label for="sideTop">直排離上面</label><input type="range" id="sideTop" min="2" max="60" step="1"><output for="sideTop"></output></div>
+        <div class="row" data-for="sideH"><label for="hzEdge">橫排離左右邊</label><input type="range" id="hzEdge" min="0" max="35" step="0.5"><output for="hzEdge"></output></div>
+        <div class="row" data-for="sideH"><label for="hzTop">橫排離上下邊</label><input type="range" id="hzTop" min="2" max="60" step="1"><output for="hzTop"></output></div>
+        <div class="row" data-for="side"><label for="sideAvoid">滑鼠靠近時</label>
+          <select id="sideAvoid"><option value="fade">變透明</option><option value="slide">滑到螢幕外</option><option value="none">不動</option></select><span></span></div>
+      </div>
+      <div class="group">
+        <h3>換句動畫</h3>
+        <div class="row"><label for="anim">換句動畫</label>
+          <select id="anim">
+            <option value="slide">往上滑</option>
+            <option value="blur">模糊淡入</option>
+            <option value="stagger">逐字浮現</option>
+            <option value="bounce">彈跳</option>
+            <option value="none">不要動畫</option>
+            <option value="roll">往上捲動（前後句淡出）</option>
+            <optgroup label="特別模式">
+              <option value="type">打字機</option>
+              <option value="scatter">跳字歸位</option>
+              <option value="collage">剪報拼貼</option>
+              <option value="brush">毛筆書寫</option>
+              <option value="side">歌詞在螢幕兩側</option>
+            </optgroup>
+          </select><span></span></div>
+        <div class="row" data-for="side"><label for="sideFx">出現方式</label>
+          <select id="sideFx"><option value="hop">跳字歸位</option><option value="fade">淡入</option></select><span></span></div>
+        <div class="row" data-for="scatter"><label for="jump">跳出距離</label><input type="range" id="jump" min="0" max="100"><output for="jump"></output></div>
+        <div class="row" data-for="tilt"><label for="tilt">歪斜程度</label><input type="range" id="tilt" min="0" max="100"><output for="tilt"></output></div>
+        <div class="row" data-for="notSide"><label for="lineBounce">換句彈性</label><input type="range" id="lineBounce" min="0" max="100" step="5"><output for="lineBounce"></output></div>
+        <div class="row" data-for="type"><label for="typeSpeed">打字速度</label><input type="range" id="typeSpeed" min="8" max="40" step="1"><output for="typeSpeed"></output></div>
+      </div>
+      <div class="group">
+        <h3>島的大小和展開</h3>
+        <div class="row" data-for="notSide"><label for="widthMode">島的寬度</label>
+          <select id="widthMode">
+            <option value="auto">跟著歌詞長度</option>
+            <option value="fixed">固定寬度</option>
+          </select><span></span></div>
+        <div class="row" data-for="fixed"><label for="width">固定寬度</label><input type="range" id="width" min="200" max="640" step="10"><output for="width"></output></div>
+        <div class="row"><label for="height">島的高度</label><input type="range" id="height" min="36" max="130" step="2"><output for="height"></output></div>
+        <p class="readout" id="tierInfo" data-dyn></p>
+        <div class="row"><label for="springBounce">展開彈性</label><input type="range" id="springBounce" min="0" max="70"><output for="springBounce"></output></div>
+        <div class="row"><label for="springDur">展開時間</label><input type="range" id="springDur" min="300" max="900" step="20"><output for="springDur"></output></div>
+        <button class="sound-btn" id="tryOpen" type="button">試一次展開</button>
+      </div>
     </div>
 
     <div class="group" id="grpColor">
@@ -1736,7 +1760,7 @@
           <option value="bc">下方置中（工作列上面）</option><option value="bl">左下角</option><option value="br">右下角</option>
           <option value="custom" disabled>自己拖的位置</option>
         </select></div>
-      <p class="note" id="sideWhere" hidden>這裡是島的位置。兩側歌詞的位置在「文字與動畫」裡的「直排離…」「橫排離…」。</p>
+      <p class="note" id="sideWhere" hidden><span>這裡是島的位置。</span><button class="sound-btn" type="button" data-goto="grpSide">調兩側歌詞的位置 ›</button></p>
       <p class="note">也可以直接按住島拖到任何地方，放開時靠近邊緣或正中間會自動吸過去。島在左邊時往右長、在右邊時往左長、在下半部時往上展開，兩顆小圓也會跟著排到有空間的那一邊。</p>
     </div>
     <div class="group" id="linkSettings">
@@ -1753,7 +1777,7 @@
       <label class="check"><input type="checkbox" id="calAuto"> 重要的自動提早提醒</label>
       <p class="note">考試、口試、要準備資料的 2 週前，報名、繳交 1 週前，繳費、報到 3 天前，放榜、公告前 1 天。單一件可以按鈴鐺改。</p>
       <p class="note">名稱有截止、口試、面試、考試、放榜、報到、繳費的算重要（每週固定的課不算）。要更早，點島旁邊的日曆小圓，在一週課表點那一筆，按下面的鈴鐺；或切到清單按右邊的鈴鐺。可以改成 1 天、3 天、1 週、2 週前，或不提早。</p>
-      <div class="btns"><button class="sound-btn" id="testNotice" type="button">試一次提醒</button><button class="sound-btn" id="calClear" type="button">清空所有行程</button></div>
+      <div class="btns"><button class="sound-btn" id="testNotice" type="button">試一次提醒</button><button class="sound-btn" id="calClear" type="button">清空自己打的行程</button></div>
       <p class="note">自己打的行程和捷徑只存在這台電腦，不會同步到別台。</p>
       <div id="gcalBox" hidden>
         <h3>Google 日曆</h3>
@@ -1872,17 +1896,17 @@ const EN = {
   "Lyricify 舞台、封面流體、模糊封面、黑曜光暈、紙墨消光：截圖、錄影拍得到島。其他樣式是玻璃，要先把「毛玻璃」關掉（在常用頁或系統匣）。": "Lyricify stage, Cover fluid, Blurred cover, Obsidian and Matte grain show up in screenshots and recordings. The other styles are glass; turn off “Frosted glass” in the tray menu first.",
   "先藏起來": "Hide for now", "要叫回來，點工作列右下角的圖示": "To bring it back, click the icon at the right of the taskbar",
   "打開 Spotify": "Open Spotify", "我的樣式": "My style", "你調過的設定。點別的樣式也不會不見，點這張就換回來。": "Your own tweaks. They stay here when you try other styles; click to switch back.", "Redirect URI：": "Redirect URI: ",
-  "已清空": "Cleared", "清空所有行程": "Clear all plans", "再按一次確認清空": "Press again to confirm",
+  "已清空": "Cleared", "清空自己打的行程": "Clear plans I typed", "再按一次確認清空": "Press again to confirm",
   "♪ 純音樂": "♪ Instrumental", "找歌詞中…": "Looking for lyrics…", "找不到這首的歌詞": "No lyrics found for this song", "找不到歌詞": "No lyrics", "連不到歌詞網站": "Can't reach the lyrics site",
   "連不到歌詞網站，稍後會再找": "Can't reach the lyrics site. Will try again soon.",
   "歌詞靈動島開好了，用 Spotify 播歌就會顯示歌詞": "Lyric Island is running. Play a song on Spotify to see lyrics.",
-  "設定：點一下工作列右下角「^」裡的圖示": "Settings: click its icon under ^ on the taskbar",
+  "設定：滑鼠移到島上，按右下角的齒輪": "Settings: point at the island and click the gear in its corner",
   "程式有新版": "New version available", "打開設定就能下載": "Open settings to download it", "下載": "Download", "先從右下角的圖示把現在這個結束，再開新的。設定都會留著。": "Quit this one from its tray icon, then open the new one. Your settings stay.",
-  "這裡是島的位置。兩側歌詞的位置在「文字與動畫」裡的「直排離…」「橫排離…」。": "This is where the island goes. To move the side lyrics, use the “Vertical:” and “Horizontal:” sliders under Text and motion.",
-  "預覽（字放大過，實際大小看螢幕兩邊）": "Preview (text enlarged; see the sides of your screen for the real size)",
+  "這裡是島的位置。": "This moves the island.", "調兩側歌詞的位置 ›": "Move the side lyrics ›",
+  "預覽（字放大過）": "Preview (text enlarged)",
   // 頁面
   "歌詞靈動島 測試版": "Lyric Island (beta)", "一般樣式": "Styles", "特別模式": "Special modes", "捲動歌詞": "Scrolling lyrics", "黑底＋節奏": "Black + rhythm",
-  "微調": "Fine-tune", "文字與動畫": "Text & animation", "字體": "Font",
+  "微調": "Fine-tune", "兩側歌詞": "Side lyrics", "島的大小和展開": "Island size and expanding", "字體": "Font",
   "思源黑體": "Noto Sans (Source Han Sans)", "思源宋體": "Noto Serif (Source Han Serif)", "昭源宋體": "Chiron Sung", "仙人掌明體": "Cactus Classical Serif",
   "霞鶩文楷": "LXGW WenKai", "霞鶩文楷 等寬": "LXGW WenKai Mono", "昭源圓體": "Chiron GoRound", "粉圓": "Huninn (rounded)", "芫荽": "Iansui (handwritten)", "微軟正黑體": "Microsoft JhengHei",
   "字體存到電腦": "Save fonts to this computer", "沒網路時字體也正常。只存目前樣式用到的（大約 5～35 MB），換字體時自動補。": "Fonts keep working offline. Only the fonts this style uses are saved (about 5–35 MB); new ones are added when you switch fonts.",
@@ -1996,7 +2020,10 @@ Object.assign(EN, {
 const WK_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let UI_LANG = (() => { try { const v = JSON.parse(localStorage.getItem("lyricIsland.lang")); if (v === "zh" || v === "en") return v; } catch {} return /^zh/i.test(navigator.language || "zh") ? "zh" : "en"; })();
 Object.assign(EN, {
-  "常用": "Home", "設定分頁": "Settings pages", "找設定，例如：大小": "Search, e.g. size", "找設定": "Search settings", "找不到。換個說法，例如「大小」「透明」「提醒」。": "Nothing found. Try “size”, “font” or “calendar”.", "現在的樣式用不到": "Not used by this style",
+  "改過的地方": "Your changes", "已經回到原本的樣子": "Back to the original", "沒有，跟「{t}」原本的一樣": "None. Same as the original “{t}”", "回到原本的樣子": "Restore original", "，共 {n} 項": " ({n} in total)", "換樣式": "Change style",
+  "版本": "Version", "版本 {n}": "Version {n}", "版本和更新": "Version and updates", "已經是最新的": "Up to date", "再檢查一次": "Check again", "下載新版": "Download", "檢查中…": "Checking…", "連不到網站，等一下再試": "Can't reach the site. Try again later", "有新版 {n}。下載後先結束現在這個，再開新的；設定都會留著": "Version {n} is out. Quit this one, then open the new one. Your settings stay",
+  "往前移": "Move up", "第 {n} 個捷徑往前移": "Move shortcut {n} up",
+  "常用": "Home", "設定分頁": "Settings pages", "找設定，例如：大小": "Search", "找設定": "Search settings", "找不到。換個說法，例如「大小」「透明」「提醒」。": "Nothing found. Try “size”, “font” or “calendar”.", "現在的樣式用不到": "Not used by this style",
   "連線": "Connections", "不用登入，用電腦版 Spotify 播歌就會跟著顯示歌詞。": "No login. Play a song in the Spotify desktop app and the lyrics follow.", "打開 Spotify": "Open Spotify", "正在播：{x}": "Playing: {x}", "現在沒有在播歌": "Nothing is playing",
   "還沒連": "Not connected", "已連上 {n} 個日曆": "{n} calendar(s) connected", "有日曆讀不到": "A calendar can't be read", "連上後行程會出現在島旁邊，時間到會提醒。大約 1 分鐘。": "Your events show up next to the island with reminders. Takes about a minute.", "讀到 {m} 筆（{t} 更新）": "{m} events (updated {t})",
   "連上 Google 日曆": "Connect Google Calendar", "管理": "Manage", "去看看": "Take a look", "再加一個日曆": "Add another calendar", "已連上 {n} 個日曆，讀到 {m} 筆（{t} 更新）": "{n} calendar(s) connected, {m} events (updated {t})",
@@ -2328,6 +2355,9 @@ if (APPSET) {
   const cap = document.createElement("p");
   cap.className = "pv-cap"; cap.textContent = "預覽（示範歌詞）";
   desk.append(cap);
+  const nav = $("setnav");
+  desk.before(nav);
+  new ResizeObserver(() => document.documentElement.style.setProperty("--navH", nav.offsetHeight + "px")).observe(nav);
   const g = document.createElement("div");
   g.className = "group"; g.id = "lyrGroup"; g.innerHTML = "<h3>歌詞時間與字</h3>";
   const offRow = $("lyrOff").closest(".row"), offNote = offRow.nextElementSibling;
@@ -2346,7 +2376,8 @@ if (APPSET) {
       <label class="check" hidden><input type="checkbox" data-pref="autostart"> 開機自動啟動</label>
       <label class="check" hidden><input type="checkbox" data-pref="hideIdle"> 沒在播放時隱藏島</label>
       <label class="check" hidden><input type="checkbox" data-pref="glass"> 毛玻璃背景（截圖、錄影拍不到島時關掉這個）</label>
-      <div class="row" id="langRow"><label>語言 Language</label><span></span></div></div></div>`);
+      <div class="row" id="langRow"><label>語言 Language</label><span></span></div>
+      <div class="row say" id="verRow" hidden><label id="verLab" data-dyn></label><button class="sound-btn" id="verChk" type="button" data-dyn></button></div></div></div>`);
   home.querySelector("#langRow span").replaceWith(document.querySelector(".langsw"));
   home.id = "homePage";
   document.querySelector("main .lead").before(home);
@@ -2752,9 +2783,9 @@ function apply() {
     tint: !fixedBg && !noBd, glassy: !noBlur && !noBd, tilt: ["type", "scatter", "collage"].includes(S.anim) || sideHop, notRoll: !["roll", "side"].includes(S.anim), roll: S.anim === "roll", side: S.anim === "side",
     sideV: S.anim === "side" && [S.sideZh, S.sideJa, S.sideEn].includes("v"), sideH: S.anim === "side" && [S.sideZh, S.sideJa, S.sideEn].includes("h") };
   if ($("glassOff")) $("glassOff").hidden = !noBd;
-  $("sideWhere").hidden = S.anim !== "side";
+  $("sideWhere").hidden = S.anim !== "side"; $("grpSide").classList.toggle("off", S.anim !== "side");
   const cap = document.querySelector(".pv-cap");
-  if (cap) cap.textContent = T(S.anim === "side" ? "預覽（字放大過，實際大小看螢幕兩邊）" : "預覽（示範歌詞）");
+  if (cap) cap.textContent = T(S.anim === "side" ? "預覽（字放大過）" : "預覽（示範歌詞）");
   document.querySelectorAll(".row[data-for], .check[data-for]").forEach(r => {
     const ok = on[r.dataset.for];
     r.classList.toggle("off", !ok);
@@ -3257,8 +3288,8 @@ function songNeeds2(maxW) {
 const sideBand = H => { const t = H * (S.sideTop ?? 16) / 100; return [t, Math.min(t + H * .68, H * .96)]; };
 function sideGeom() {
   const H = desk.clientHeight, W = desk.clientWidth, s = APP ? 1 : H / 1080;
-  const hz = sideHz(), fs0 = APP ? Math.min(44, Math.max(22, H * .032)) : 34.56 * s * (APPSET ? 2 : 1);
-  const fs = (APPSET && hz ? Math.max(17, fs0) : fs0) * (S.sideSize || 100) / 100;   // 設定視窗的預覽很小，字放大一倍才看得出字體
+  const hz = sideHz(), pct = S.sideSize || 100, fs0 = APP ? Math.min(44, Math.max(22, H * .032)) : 34.56 * s;
+  const fs = APPSET ? 11 + (pct - 60) / 140 * (hz ? 11 : 10) : fs0 * pct / 100;   // 設定視窗的預覽很小，照比例會看不到字：60%～200% 對到 11～21px
   const ds = desk.style;
   ds.setProperty("--sdFs", fs.toFixed(1) + "px");
   // 位置可以調：離左右邊緣多遠（螢幕寬的 %）、從多高開始排（螢幕高的 %）；往下調時可用的高度跟著變短，下面至少留 4%
@@ -3419,8 +3450,8 @@ function wordStarts(toks) {
 }
 function sideFit(d) {
   const fs = parseFloat(desk.style.getPropertyValue("--sdFs")) || 30;
-  const min = Math.min(1, (APP ? 16 : 16 * desk.clientHeight / 1080 * (APPSET ? 2 : 1)) / fs);   // 長句寧可縮小（最小 16px）也不要少字
-  const hz = d.classList.contains("hz"), rev = hz && d.parentElement.id === "sideR", sz = t => hz ? t.offsetWidth : t.offsetHeight, STEP = hz ? 1.2 : 2;
+  const min = Math.min(1, (APP ? 16 : APPSET ? Math.max(11, fs * .85) : 16 * desk.clientHeight / 1080) / fs);   // 長句寧可縮小（最小 16px）也不要少字
+  const hz = d.classList.contains("hz"), rev = hz && d.parentElement.id === "sideR", sz = t => hz ? t.offsetWidth : t.offsetHeight, STEP = hz ? 1.2 : APPSET ? .7 : 2;
   const H = hz ? d.parentElement.clientWidth : d.parentElement.clientHeight, toks = [...d.children], sp = toks.map(t => t.classList.contains("sp"));
   const line = (ts, k, o) => { const l = document.createElement("div"); l.className = "sline"; if (k) l.style[rev ? "paddingInlineEnd" : "paddingInlineStart"] = (k * o).toFixed(1) + "px"; l.append(...ts); return l; };
   const wl = hz ? toks.map(t => [...t.textContent].length) : null, wb = wordStarts(toks);
@@ -4101,15 +4132,30 @@ const presetBoxBt = $("presetsBreakthrough"), presetBox = $("presets"), presetBo
 const allPresetBtns = () => document.querySelectorAll(".preset");
 if (RHYTHM_OFF) ["beatTitle", "presetsBeat", "fxGroup"].forEach(id => { $(id).hidden = true; });
 if (WORD_OFF) $("wordShine").closest("label").hidden = true;
+// 樣式卡的縮圖：看得出歌詞在哪裡、怎麼換句
+function swPic(s) {
+  const t = "凌晨三點的城市", ch = f => [...t].map((c, i) => `<i style="${f(i)}">${c}</i>`).join(""), up = x => `<em>${[...x].map(c => `<i>${c}</i>`).join("")}</em>`;
+  if (s.anim === "side") return [`${up("凌晨三點")}<u></u>${up("城市沒睡")}`, "sw-side"];
+  if (s.anim === "roll") return [`<div><em class="b">前一句唱完了</em><em class="a">${t}</em><em class="b">還沒睡</em></div>`, "sw-roll"];
+  if (s.hollow) return [ch(i => i < 4 ? "" : "opacity:.35"), ""];   // KTV：由左往右填
+  if (s.anim === "stagger") return [ch(i => `opacity:${[1, 1, 1, 1, .75, .45, .2][i]}`), ""];
+  if (s.anim === "type") return [t.slice(0, 5) + '<i class="caret"></i>', ""];
+  if (s.anim === "scatter") return [ch(i => `translate:0 ${[0, -3, 2, 0, -6, 4, -9][i]}px;rotate:${[-6, 5, -4, 8, -9, 12, -14][i]}deg;opacity:${i < 5 ? 1 : .6}`), ""];
+  if (s.anim === "collage") return [ch(i => `background:${["#f2f2f0", "#26272b", "#d9d9d5", "#f2f2f0", "#3a3b40", "#e6e6e2", "#26272b"][i]};color:${[1, 4, 6].includes(i) ? "#fff" : "#17181c"};rotate:${[-5, 3, -2, 6, -4, 2, -6][i]}deg;padding:1px 2px;margin:0 1px`), ""];
+  if (s.anim === "brush") return [ch(i => i < 4 ? "" : i === 4 ? "-webkit-mask:linear-gradient(115deg,#000 45%,transparent 60%)" : "opacity:0"), ""];
+  if (s.showNext) return [`<div><em class="a">${t}</em><em class="b">還沒睡</em></div>`, ""];
+  return [t, s.glow ? "sw-glow" : ""];
+}
 PRESETS.forEach(p => {
   if (RHYTHM_OFF && p.group === "beat") return;
   const b = document.createElement("button");
   b.className = "preset"; b.setAttribute("aria-pressed", "false"); b.dataset.id = p.id;
   const swBg = p.sw ? p.sw : p.group === "beat" ? "background:#000;box-shadow:0 0 10px rgba(111,163,192,.55)"
     : p.group === "roll" ? "background:linear-gradient(180deg,#000 0%,#000 45%,#5b6170 100%);box-shadow:inset 0 -1px 1px rgba(255,255,255,.6)" : "";
-  b.innerHTML = `<div class="swatch" style="font-family:'${p.s.font}';font-weight:${p.s.weight};${swBg}">凌晨三點的城市</div><b>${T(p.name)}</b><span>${T(p.desc)}</span>`;
+  const [pic, cls] = swPic(p.s);
+  b.innerHTML = `<div class="swatch ${cls}" aria-hidden="true" style="font-family:'${p.s.font}';font-weight:${p.s.weight};${cls === "sw-side" ? "" : swBg}">${pic}</div><b>${T(p.name)}</b><span>${T(p.desc)}</span>`;
   b._p = p;
-  b.addEventListener("click", () => usePreset(p.id));
+  b.addEventListener("click", () => { rstBack = null; store.set("styleFrom", p.id); store.set("animBefore", ""); usePreset(p.id); });
   (p.group === "bt" ? presetBoxBt : p.group === "beat" ? presetBoxBeat : p.group === "roll" ? presetBoxRoll : p.special ? presetBoxSp : presetBox).appendChild(b);
 });
 // 存檔裡沒有的欄位（之後新加的設定）一律用最基本的值補，不能用 PRESETS[0]：樣式的順序會變，舊存檔就會被改掉
@@ -4125,7 +4171,8 @@ function renderMine() {
   const v = fillStyle(m), b = document.createElement("button");
   b.className = "preset"; b.dataset.id = "mine"; b.setAttribute("aria-pressed", matchPreset() === "mine");
   const sw = document.createElement("div"), n = document.createElement("b"), d = document.createElement("span");
-  sw.className = "swatch"; sw.textContent = "凌晨三點的城市"; sw.style.fontFamily = `"${String(v.font).replace(/["\\]/g, "")}"`; sw.style.fontWeight = v.weight;
+  const [pic, cls] = swPic(v);
+  sw.className = "swatch " + cls; sw.setAttribute("aria-hidden", "true"); sw.innerHTML = pic; sw.style.fontFamily = `"${String(v.font).replace(/["\\]/g, "")}"`; sw.style.fontWeight = v.weight;
   n.textContent = T("我的樣式"); d.textContent = T("你調過的設定。點別的樣式也不會不見，點這張就換回來。");
   b.append(sw, n, d);
   b.addEventListener("click", () => {
@@ -4144,11 +4191,12 @@ const sidePrefs = () => Object.fromEntries(SIDE_KEEP.filter(k => k in S).map(k =
 const XP = [["stack", "標準", "封面、歌詞、播放鍵由上往下排。", '<rect x="52" y="10" width="136" height="70" rx="12" fill="#12161f"/><rect x="62" y="18" width="14" height="14" rx="3" fill="#9fb0c8"/><rect x="82" y="20" width="44" height="4" rx="2" fill="#dfe5ee"/><rect x="82" y="27" width="28" height="3" rx="1.5" fill="#76839a"/><rect x="76" y="42" width="88" height="6" rx="3" fill="#fff"/><rect x="64" y="57" width="112" height="2.500" rx="1.200" fill="#59657a"/><circle cx="108" cy="70" r="3" fill="#dfe5ee"/><circle cx="120" cy="70" r="4" fill="#fff"/><circle cx="132" cy="70" r="3" fill="#dfe5ee"/>'],
   ["stage", "Lyricify 雙欄", "左邊大封面，右邊一次看到前後好幾句歌詞。", '<rect x="32" y="6" width="176" height="78" rx="12" fill="#12161f"/><rect x="42" y="14" width="42" height="42" rx="6" fill="#9fb0c8"/><rect x="42" y="61" width="42" height="2.500" rx="1.200" fill="#59657a"/><circle cx="53" cy="73" r="3" fill="#dfe5ee"/><circle cx="63" cy="73" r="4" fill="#fff"/><circle cx="73" cy="73" r="3" fill="#dfe5ee"/><rect x="98" y="17" width="70" height="4" rx="2" fill="#59657a"/><rect x="98" y="30" width="94" height="7" rx="3.500" fill="#fff"/><rect x="98" y="46" width="80" height="5" rx="2.500" fill="#8794aa"/><rect x="98" y="58" width="64" height="4" rx="2" fill="#59657a"/><rect x="98" y="69" width="74" height="3.500" rx="1.700" fill="#3f4a5c"/>']];
 function setExpand(v) {
+  rstBack = null;
   if (v === "stage" && S.anim !== "roll" && S.anim !== "side") { store.set("animBefore", S.anim); S.anim = "roll"; }
   if (v === "stack" && S.expandMode === "stage") { const a = store.get("animBefore", ""); if (S.anim === "roll" && a && [...$("anim").options].some(o => o.value === a)) S.anim = a; store.set("animBefore", ""); }
   S.expandMode = v; apply(); store.set("myStyle", S); renderMine(); markPreset(); syncMatBar();
   if (cur >= 0) showLine(cur);
-  if (APPSET) store.set("peekOpen", Date.now()); else peekOpen();
+  if (APPSET) { store.set("peekOpen", Date.now()); syncQuick(); } else peekOpen();
 }
 // 選了就展開 4 秒給你看（沒在播歌時排法看不出差別，就不展開）
 let peekTimer = 0;
@@ -4170,7 +4218,6 @@ function syncXpick() {
   });
 }
 function usePreset(id) {
-  store.set("animBefore", "");
   const keep = sidePrefs();
   for (const k in S) delete S[k];
   Object.assign(S, BASE, PRESETS.find(p => p.id === id).s, keep);
@@ -4185,6 +4232,7 @@ function usePreset(id) {
   const el = $(k);
   el.addEventListener("input", () => {
     S[k] = el.type === "checkbox" ? el.checked : (el.type === "range" || k === "weight") ? Number(el.value) : el.value;
+    rstBack = null;
     if (k === "anim" && S.expandMode === "stage" && !["roll", "side"].includes(S.anim)) S.expandMode = "stack";   // 雙欄只有往上捲動排得出來
     apply();
     if (!SIDE_KEEP.includes(k)) store.set("myStyle", S);   // 只調兩側的大小、位置，不要蓋掉「我的樣式」
@@ -5141,11 +5189,11 @@ $("calClear").addEventListener("click", () => {
   const b = $("calClear");
   if (Date.now() - clearArm < 3000) {
     events = []; saveEvents(); clearArm = 0; b.textContent = T("已清空");
-    setTimeout(() => { b.textContent = T("清空所有行程"); }, 1500);
+    setTimeout(() => { b.textContent = T("清空自己打的行程"); }, 1500);
     return;
   }
   clearArm = Date.now(); b.textContent = T("再按一次確認清空");
-  setTimeout(() => { if (clearArm && Date.now() - clearArm >= 2900) { clearArm = 0; b.textContent = T("清空所有行程"); } }, 3000);
+  setTimeout(() => { if (clearArm && Date.now() - clearArm >= 2900) { clearArm = 0; b.textContent = T("清空自己打的行程"); } }, 3000);
 });
 
 // 提醒：時間到（和提前 10 分鐘）時，收合的島換成提醒，8 秒後恢復
@@ -5411,6 +5459,7 @@ function renderLinkEditor() {
   $("lkEdit").innerHTML = links.map((l, i) => `<div class="lk-row" data-i="${i}">`
     + `<input data-k="name" aria-label="${T("第 {n} 個捷徑的名稱", { n: i + 1 })}" value="${esc(l.name)}" placeholder="${T("名稱")}">`
     + `<input data-k="url" aria-label="${T("第 {n} 個捷徑的網址", { n: i + 1 })}" value="${esc(l.url)}" placeholder="https://">`
+    + `<button type="button" data-up="${i}" aria-label="${T("第 {n} 個捷徑往前移", { n: i + 1 })}" title="${T("往前移")}"${i ? "" : " disabled"}>↑</button>`
     + `<button type="button" data-rm="${i}" aria-label="${T("刪除第 {n} 個捷徑", { n: i + 1 })}">×</button></div>`).join("");
   $("lkEdit").querySelectorAll(".lk-row").forEach(r => linkMsg(r, true));
 }
@@ -5425,6 +5474,13 @@ $("lkEdit").addEventListener("input", e => {
 });
 $("lkEdit").addEventListener("change", e => { const row = e.target.closest(".lk-row"); if (row && e.target.dataset.k === "url") linkMsg(row, true); });
 $("lkEdit").addEventListener("click", e => {
+  const up = +(e.target.closest("[data-up]")?.dataset.up || 0);
+  if (up) {
+    links = links.map((l, i) => ({ ...l, color: linkColor(l, i) }));   // 沒指定顏色的照順序配色，先記下來才不會換位置就變色
+    [links[up - 1], links[up]] = [links[up], links[up - 1]]; saveLinks(); renderLinkEditor();
+    const r = $("lkEdit").querySelectorAll(".lk-row")[up - 1]; r.querySelector(up > 1 ? "[data-up]" : "input").focus();
+    return;
+  }
   const i = e.target.closest("[data-rm]")?.dataset.rm;
   if (i != null) {
     // 刪掉的那一列原地換成「已刪除「名稱」 復原」，5 秒後收起來
@@ -5444,7 +5500,7 @@ $("lkAdd").addEventListener("click", () => {
   saveLinks(); renderLinkEditor();
   $("lkEdit").lastElementChild?.querySelector("input")?.focus();
 });
-// 恢復預設會清掉自己加的捷徑：跟「清空所有行程」一樣按兩次才算
+// 恢復預設會清掉自己加的捷徑：跟清空行程一樣按兩次才算
 let resetArm = 0;
 $("lkReset").addEventListener("click", () => {
   const b = $("lkReset");
@@ -5643,6 +5699,8 @@ function linkLocalFont(name) {
 }
 // 上次存好的一開始就接上，畫字時直接用本機的
 if (APP_HOST && store.get("localFonts", false)) (store.get("localFontsReady", []) || []).forEach(linkLocalFont);
+// 一次只請程式抓一批：每一批都佔住程式的一條執行緒，連換好幾張樣式又沒網路時會把換歌、設定、日曆全部卡住。抓的時候又換了，抓完再抓最後那一款
+let fontsBusy = false;
 async function syncLocalFonts() {
   if (!APP_HOST) return;
   const on = store.get("localFonts", false);
@@ -5652,16 +5710,20 @@ async function syncLocalFonts() {
   fontsKey = key;
   if (!on) { renderFontsInfo(null); return; }
   $("localFontsInfo").textContent = T("下載中…");
-  const r = await appCall("fonts", want.map(f => FONT_SPECS[f] || XSPEC[f]));
-  if (!r) return;
-  r.ready.forEach(linkLocalFont);
-  store.set("localFontsReady", [...new Set([...(store.get("localFontsReady", []) || []), ...r.ready])]);
-  if (fontsKey === key) renderFontsInfo(r);
+  if (fontsBusy) return;
+  fontsBusy = true;
+  let r = null;
+  try { r = await appCall("fonts", want.map(f => FONT_SPECS[f] || XSPEC[f])); } catch {} finally { fontsBusy = false; }
+  if (r) {
+    r.ready.forEach(linkLocalFont);
+    store.set("localFontsReady", [...new Set([...(store.get("localFontsReady", []) || []), ...r.ready])]);
+  }
+  if (fontsKey !== key) { fontsKey = null; syncLocalFonts(); } else if (r) renderFontsInfo(r);
 }
 function renderFontsInfo(r) {
   $("localFontsInfo").textContent = !r ? T("沒網路時字體也正常。只存目前樣式用到的（大約 5～35 MB），換字體時自動補。")
     : r.failed ? T("下載失敗，有網路時會再試") : T("已存 {n} 個字體，共 {mb} MB", { n: r.count, mb: r.mb });
-  if (r && r.failed) fontsKey = "";   // 下次再試
+  if (r && r.failed) fontsKey = null;   // 下次再試
 }
 $("localFonts").addEventListener("change", () => { store.set("localFonts", $("localFonts").checked); syncLocalFonts(); });
 
@@ -6863,18 +6925,27 @@ async function appBackdrop() {
 }
 // exe 有新版：網頁會自己更新，exe 不會。網站上的 app-version.json 比程式的版本新就提示（舊版沒有 version()，當作 0）。
 // 設定視窗最上面一直顯示；島上同一版只說一次
+const VER = { st: "wait", now: 0, web: 0 };
+function sayVer() {
+  if (!APPSET || !$("verLab")) return;
+  const { st, now, web } = VER, more = web > now;
+  $("verLab").innerHTML = `${esc(now ? T("版本 {n}", { n: now }) : T("版本"))}<span class="q-hint">${esc(st === "wait" ? T("檢查中…") : st === "bad" ? T("連不到網站，等一下再試") : more ? T("有新版 {n}。下載後先結束現在這個，再開新的；設定都會留著", { n: web }) : T("已經是最新的"))}</span>`;
+  $("verChk").textContent = more ? T("下載新版") : T("再檢查一次"); $("verChk").classList.toggle("go-btn", more); $("verChk").disabled = st === "wait";
+}
 async function checkAppUpdate() {
   if (!APP && !APPSET || !window.pywebview?.api) return;
   try {
-    const now = window.pywebview.api.version ? await appCall("version") : 0;
-    const r = await fetch("app-version.json?" + Date.now(), { cache: "no-store" });
-    if (!r.ok) return;
+    if (APPSET) { $("verRow").hidden = false; VER.st = "wait"; VER.web = 0; sayVer(); }
+    const now = VER.now = window.pywebview.api.version ? await appCall("version") || 0 : 0;
+    const r = await fetch("app-version.json?" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw r.status;
     const v = +(await r.json()).version || 0;
+    if (APPSET) { VER.st = "ok"; VER.web = v; sayVer(); $("appUpd").hidden = !(v > now); return; }
     if (!(v > now)) return;
-    if (APPSET) { $("appUpd").hidden = false; return; }
     if (store.get("updSeen", 0) < v && !appHidden) { store.set("updSeen", v); showNotice(T("程式有新版"), T("打開設定就能下載")); }
-  } catch {}
+  } catch { VER.st = "bad"; sayVer(); }
 }
+if (APPSET) $("verChk").addEventListener("click", () => VER.web > VER.now ? openUrl("https://github.com/jfts0310/lyric-island/releases/tag/latest") : checkAppUpdate());
 if (APPSET) setTimeout(checkAppUpdate, 300);
 
 // ---------- 設定視窗：常用頁和「找設定」 ----------
@@ -6892,6 +6963,18 @@ function buildQuick() {
     const send = t => c.addEventListener(t, () => { src.value = c.value; src.dispatchEvent(new Event(t, { bubbles: true })); syncQuick(); });
     send("input"); send("change");
   });
+  const rst = document.createElement("div");
+  rst.className = "row say"; rst.innerHTML = '<label id="rstLab" data-dyn></label><button class="sound-btn" id="rstBtn" type="button" data-dyn></button>'; $("quick").append(rst);
+  $("rstBtn").addEventListener("click", () => {
+    clearTimeout(rstTimer);
+    const to = rstBack || origStyle(styleFrom());
+    rstBack = rstBack ? null : { ...S };
+    if (rstBack) rstTimer = setTimeout(() => { rstBack = null; syncRst(); }, 15000);
+    for (const k in S) delete S[k];
+    Object.assign(S, to); apply(); markPreset(); renderMine();
+    if (cur >= 0) showLine(cur);
+    syncQuick();
+  });
   $("qStyle").addEventListener("click", () => showPage("style"));
   $("cnSpOpen").addEventListener("click", () => appCall("open_link", "spotify:"));
   $("cnCalGo").addEventListener("click", () => { goSection("gcalBox"); if (!(gSnap && gSnap.cals)) gcConnect(); });
@@ -6902,6 +6985,31 @@ function buildQuick() {
   }
   showPage("home");
   setInterval(() => { if (setPage === "home" && !document.hidden) { syncQuick(); syncPrefs(); } }, 1500);
+}
+// 「改過的地方」和「回到原本的樣子」：跟選的那張樣式卡比，連兩側的大小、位置一起；「我的樣式」不動。15 秒內可以復原
+let rstBack = null, rstTimer = 0;
+const origStyle = p => ({ ...BASE, ...p.s, ...(APP_HOST ? { feather: 0 } : {}), ...(S.anim === "side" ? {} : sidePrefs()) });   // 歌詞不在兩側時，兩側調好的留著
+function styleFrom() {
+  const m = matchPreset();
+  if (m !== "mine" && store.get("styleFrom", "") !== m) store.set("styleFrom", m);
+  const id = store.get("styleFrom", "");
+  return PRESETS.find(p => p.id === id) || PRESETS.find(p => p.id === (S.anim === "side" ? FIRST_STYLE : "classic"));
+}
+function changedNames(p) {
+  const o = origStyle(p), out = new Set();
+  for (const k in o) {
+    if (S[k] === undefined || S[k] === o[k] || ["wordShine", "hollow"].includes(k) || k === "expandMode" && S.anim === "side") continue;
+    const e = $(k), r = e && e.closest(".row, .check");
+    const t = k === "expandMode" ? T("展開樣子") : /^side(Zh|Ja|En)$/.test(k) ? T("直排或橫排") : r ? (r.querySelector("label") || r).textContent.trim().split(/[：（(]/)[0] : "";
+    if (t) out.add(t);
+  }
+  return [...out];
+}
+function syncRst() {
+  if (!$("rstLab")) return;
+  const p = styleFrom(), d = changedNames(p);
+  $("rstLab").innerHTML = `${esc(T("改過的地方"))}<span class="q-hint">${esc(rstBack ? T("已經回到原本的樣子") : d.length ? d.slice(0, 4).join(UI_LANG === "en" ? ", " : "、") + (d.length > 4 ? T("，共 {n} 項", { n: d.length }) : "") : T("沒有，跟「{t}」原本的一樣", { t: T(p.name) }))}</span>`;
+  $("rstBtn").textContent = rstBack ? T("復原") : T("回到原本的樣子"); $("rstBtn").disabled = !rstBack && !d.length;
 }
 async function syncPrefs() {
   const p = PREFS && await appCall("prefs");
@@ -6918,6 +7026,7 @@ function syncQuick() {
   const on = [...allPresetBtns()].find(b => b.getAttribute("aria-pressed") === "true");
   const ch = document.createElement("i"); ch.textContent = T("換樣式 ›");
   $("qStyle").replaceChildren(on ? on.querySelector("b").textContent : T("自己調的"), ch);
+  syncRst();
   const n = store.get("appNow", null), s = gSnap;
   $("cnSpSt").textContent = n && n.name ? T("正在播：{x}", { x: [n.name, n.artist].filter(Boolean).join(" · ") }) : T("現在沒有在播歌"); $("cnSpSt").classList.toggle("ok", !!(n && n.name));
   $("cnSpOpen").hidden = !!(n && n.name);
@@ -6928,17 +7037,21 @@ function syncQuick() {
   $("cnCalGo").textContent = !s || !s.cals ? T("連上 Google 日曆") : ok ? T("管理") : T("去看看"); $("cnCalGo").classList.toggle("go-btn", !!(s && !ok));
 }
 // 找設定：用平常的說法也找得到
-const FIND_MORE = { sideInk: "黑色 白色 看不清楚 看不到字 顏色 字色 color", font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 language english", lkReset: "重設 還原", size: "字級 大小 放大 縮小 文字 太小 太大 看不清楚 size", sideSize: "大小 放大 縮小", weight: "粗體 細", anim: "動畫 效果 換行", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚", blur: "霧 看不清楚",
-  radius: "圓 方", colorMode: "顏色 文字顏色", width: "長度 寬", height: "大小 高", posSel: "移動 搬 上面 下面 靠左 靠右 左 右 角落", lyrOff: "太快 太慢 慢 快 延遲 對不上 同步 提早", toTrad: "簡體 繁體 翻譯", cover: "圖片 封面", eq: "跳動 音樂",
-  xpStyle: "展開樣式 展開版型 展開 lyricify 雙欄 大封面 舞台 播放器 expand", xpHome: "", calHold: "通知 提醒 一直 停留 消失 自動收 太快不見", calRemind: "通知 提醒", calEarly: "通知 提醒 10分鐘 十分鐘", calAuto: "通知 提醒 提前", modCal: "行事曆 關掉 小圓", modLinks: "小圓 關掉", gcalBox: "行事曆 綁定 連動 連接 同步 google calendar 帳號", cnSp: "spotify 綁定 連動 連接 登入 帳號 音樂", lkAdd: "連結 網址 網站 捷徑", localFonts: "離線 沒網路" };
+const FIND_MORE = { sideInk: "黑色 白色 看不清楚 看不到字 顏色 字色 color", font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島 隱藏 hide", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 language english", lkReset: "重設 還原 捷徑", size: "字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", sideSize: "字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", weight: "粗體 細 bold", sideAvoid: "擋住 擋到 蓋住 遮住 點不到 讓開 滑鼠 cover block", sideZh: "直的 橫的 直式 橫式 直排 橫排 vertical horizontal", anim: "動畫 效果 換行", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚", blur: "霧 看不清楚",
+  radius: "圓 方", colorMode: "顏色 文字顏色", width: "長度 寬", height: "大小 高", posSel: "移動 搬 上面 下面 靠左 靠右 左 右 角落 position move", lyrOff: "太快 太慢 慢 快 延遲 對不上 同步 提早 歌詞慢 歌詞快 對拍 late early delay sync", toTrad: "簡體 繁體 翻譯", cover: "圖片 封面", eq: "跳動 音樂",
+  xpStyle: "展開樣式 展開版型 展開 lyricify 雙欄 大封面 舞台 播放器 expand", xpHome: "", calHold: "通知 提醒 一直 停留 消失 自動收 太快不見 reminder", calRemind: "通知 提醒 reminder", calEarly: "通知 提醒 10分鐘 十分鐘 reminder", calAuto: "通知 提醒 提前 reminder", modCal: "行事曆 關掉 小圓", modLinks: "小圓 關掉", gcalBox: "行事曆 綁定 連動 連接 同步 google calendar 帳號 移除 拿掉 刪掉 連日曆 日曆 disconnect remove", cnSp: "spotify 綁定 連動 連接 登入 帳號 音樂", lkAdd: "連結 網址 網站 捷徑", localFonts: "離線 沒網路" };
+// 不是一個欄位、但常會找的
+const FIND_EXTRA = [["換樣式", "style", () => $("styleTop").nextElementSibling, "島上 上面 放回 改回 兩側 不要兩側 外觀 主題 theme style"],
+  ["回到原本的樣子", "home", () => $("rstBtn").closest(".row"), "還原 原本 重設 重來 復原 預設 改壞 回到 恢復 reset undo restore"],
+  ["版本和更新", "home", () => $("verRow"), "更新 新版 版本 升級 update version"]];
 const PG_NAME = p => $("setnav").querySelector(`[data-p="${p}"]`).textContent;
 function findSet(q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [], all = words.join("");
   if (!words.length) return out;
   const seen = new Set();
   document.querySelectorAll("main [data-pg] :is(.row, .check, .pos-row, .preset, .conn, #xpStyle, #gcalBox, #lkAdd, #lkReset, #testNotice, #gcalClear)").forEach(el => {
-    if (el.closest("#quick, [hidden]:not(.row):not(.gc-more)") || el.matches("#cnCal") || getComputedStyle(el).display === "none" && !el.classList.contains("off") && el.offsetParent === null && !el.closest(".pg-off")) return;
-    const c = el.matches("button:not(.preset)") ? el : el.querySelector("input, select"), id = (el.id || (c && (c.id || c.dataset.pref)) || "");
+    if (el.closest("#quick, #verRow, label:has(#modAlbums), [hidden]:not(.gc-more)") || el.matches("#cnCal") || getComputedStyle(el).display === "none" && !el.classList.contains("off") && el.offsetParent === null && !el.closest(".pg-off")) return;
+    const c = el.matches("button:not(.preset)") ? el : el.querySelector("input, select"), id = [c && (c.id || c.dataset.pref), el.id].find(k => k && FIND_MORE[k]) || "";
     const name = (el.matches(".xpick") ? { textContent: T("展開樣子") } : el.matches(".preset") ? el.querySelector("b") : el.matches(".conn, #gcalBox") ? el.querySelector("h3") : el.matches(".check") ? el : el.matches("button") ? el : el.querySelector("label") || el).textContent.trim();
     const more = (FIND_MORE[id] || "") + " " + (c && c.tagName === "SELECT" ? [...c.options].map(o => o.textContent).join(" ") : "") + " " + (el.matches(".preset") ? el.textContent : "");
     const hay = (name + " " + more).toLowerCase();
@@ -6948,8 +7061,13 @@ function findSet(q) {
     seen.add(name + el.closest("[data-pg]").dataset.pg);
     out.push({ el, name: name.split(/[：（(]/)[0], off: el.classList.contains("off"), pg: el.closest("[data-pg]").dataset.pg, s: (near ? 8 : 0) + (name.toLowerCase().includes(words[0]) ? 0 : 1) + (el.matches(".preset") ? 2 : 0) + (el.classList.contains("off") ? 4 : 0) });
   });
-  const good = out.filter(f => f.s < 8);
-  return (good.length ? good : out).sort((a, b) => a.s - b.s).slice(0, 9);
+  FIND_EXTRA.forEach(([name, pg, at, more]) => {
+    const el = at();
+    if (el && !el.hidden && (T(name).toLowerCase().includes(q.trim().toLowerCase()) || more.split(" ").some(k => k.length > 1 && all.includes(k)))) out.push({ el, name: T(name), off: false, pg, s: pg === "home" ? -1 : 3 });
+  });
+  // 現在的樣式用不到的，找不到別的才列
+  const use = out.filter(f => !f.off), good = use.filter(f => f.s < 8);
+  return (good.length ? good : use.length ? use : out).sort((a, b) => a.s - b.s).slice(0, 9);
 }
 if (APPSET) {
   const inp = $("setFind"), box = $("findOut");
@@ -7084,7 +7202,7 @@ function applyUILang() {
   renderCal(); renderGcal(); renderLinks(); renderLinkEditor(); renderAlbums(); spRenderStatus(); spLyrStatus(); renderOffset();
   if (spTrack) lyrState(spTrack);
   if (idle) renderIdle();
-  renderNow(); syncQuick();
+  renderNow(); syncQuick(); sayVer();
   fit();
 }
 document.querySelectorAll(".langsw button").forEach(b => b.addEventListener("click", () => {
