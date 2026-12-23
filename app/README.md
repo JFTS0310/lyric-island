@@ -3,6 +3,7 @@
 把網站的島放到桌面最上方，歌詞跟著電腦上正在播的歌走。
 
 - **歌曲和播放位置**：讀 Windows 媒體控制（按音量鍵時跳出來的那個播放資訊），只跟 Spotify 電腦版，不用登入；YouTube 和其他播放器不會顯示
+- **音量**（版本 13 起）：展開的島按喇叭，或在喇叭上滾滾輪。只調 Spotify，改的是 Windows「音量混合器」裡 Spotify 那一條，不動整台電腦，也不用 Premium。Spotify 自己的音量條不會跟著動，兩個會相乘，所以島上的 100% 就是在 Spotify 設的那麼大聲。很久沒播時混合器裡沒有 Spotify，喇叭會先不見
 - **歌詞**：照樣從 LRCLIB 抓
 - **毛玻璃**：程式截島後面的畫面、模糊後當島的背景（Windows 內建的模糊不能做圓角，只能畫成方形）
 - **簡體歌詞轉繁體**：用 OpenCC 的字典（repo 根目錄的 `zh-conv.js`）；Windows 給的歌名是繁體、LRCLIB 存簡體時，也會轉成簡體再找一次
@@ -49,6 +50,7 @@ pip install -r requirements.txt
 | `lyric_island.py` | 主程式：系統匣、給網頁呼叫的函式 |
 | `wvhost.py` | 視窗外殼：透明視窗＋WebView2、網頁和 Python 互相呼叫 |
 | `media.py` | 讀 Windows 媒體控制、播放控制 |
+| `volume.py` | Spotify 在音量混合器裡的音量 |
 | `backdrop.py` | 毛玻璃：截島後面的畫面、模糊 |
 | `gcal.py` | Google 日曆：抓 iCal、展開重複的活動 |
 | `updater.py` | 一鍵更新：下載、核對 sha256、換檔、重開；沒打包時不會更新 |

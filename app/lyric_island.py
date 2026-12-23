@@ -29,6 +29,7 @@ from PIL import Image, ImageDraw
 
 import gcal
 import updater
+import volume
 import winutil
 import wvhost
 from backdrop import Backdrop, grab
@@ -39,7 +40,7 @@ SITE = "https://jfts0310.github.io/lyric-island/"
 DATA = os.environ.get("LYRIC_DATA") or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
 os.makedirs(DATA, exist_ok=True)
 CFG_PATH = os.path.join(DATA, "config.json")
-APP_VERSION = 12   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
+APP_VERSION = 13   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
 FROZEN = getattr(sys, "frozen", False)
 RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -167,6 +168,13 @@ class Api:
 
     def seek(self, sec):
         return self._media.seek(sec)
+
+    def volume(self):
+        """Spotify 自己的音量；它很久沒出聲時是 None。"""
+        return volume.get()
+
+    def set_volume(self, vol=None, mute=None):
+        return volume.put(vol, mute)
 
     def regions(self, rects):
         """島、小圓、面板現在各佔哪一塊（網頁像素）；空的＝整個藏起來。"""
