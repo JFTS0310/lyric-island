@@ -251,10 +251,10 @@ void main() {
   }
   o = vec4(clamp(c, 0., 1.), clamp(.5 - sdf, 0., 1.));
 }`;
-let lqGL = null;
+let lqGL = null, lqNo = false, lqWait = 0;
 function lqInit() {
   const cv = $("lqCanvas"), gl = cv.getContext("webgl2", { premultipliedAlpha: false, antialias: false });
-  if (!gl) return null;
+  if (!gl || gl.isContextLost()) return null;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const pr = gl.createProgram();
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, LQ_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, LQ_FS)); gl.linkProgram(pr);
@@ -267,13 +267,17 @@ function lqInit() {
   [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   const U = {}; ["srcSize", "origin", "isl", "scale", "R", "bezel", "maxDisp", "blurPx", "coreA", "rimA", "dark", "dpr", "tint", "satK"].forEach(k => U[k] = gl.getUniformLocation(pr, k));
-  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); lqGL = null; });
+  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); lqGL = null; markBgDirty(); });
+  cv.addEventListener("webglcontextrestored", () => { lqWait = 0; markBgDirty(); });
   return { gl, cv, U, srcKey: "", drawKey: "", box: [0, 0, 0, 0] };
 }
 function renderLiquidGL() {
   const src = APP ? (BD.on && bdCanvas.width ? bdCanvas : null) : $("wall");
   if (!src || !src.width) return;
-  if (!lqGL && !(lqGL = lqInit())) return;
+  if (!lqGL && performance.now() > lqWait) { lqGL = lqInit(); lqWait = performance.now() + 2000; }   // 畫不出來時兩秒試一次就好
+  // 顯示卡畫不出來：島改用模糊過的截圖（CSS 的 lq-no），不然整個透明、字看不清楚
+  if (document.documentElement.classList.toggle("lq-no", !lqGL) !== lqNo) { lqNo = !lqGL; if (APP) appKick(100); }
+  if (!lqGL) return;
   const { gl, cv, U } = lqGL, dpr = window.devicePixelRatio || 1;
   const W = island.offsetWidth, H = island.offsetHeight;
   if (W < 4 || H < 4) return;

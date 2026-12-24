@@ -4,25 +4,32 @@
 
 網站：https://jfts0310.github.io/lyric-island/
 
-電腦版（Windows）：到 [Releases 的 latest](../../releases/tag/latest) 下載 `LyricIsland.exe` 直接執行，跟著 Spotify 電腦版播的歌顯示歌詞，不用登入（網頁版 Spotify、YouTube 不支援）。第一次開如果跳出「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」。每次改到電腦版的程式，GitHub 會自動重新打包。版本 12 起，程式有新版時島上會說一聲，按一下就自動下載、換好、重開；11 以前的要自己下載換一次。
+**English**: Lyric Island is a small island at the top of your Windows screen. It shows the lyrics of whatever the Spotify desktop app is playing, plus your schedule and shortcuts. Free, no login, no Premium. [Download LyricIsland.exe](../../releases/download/latest/LyricIsland.exe) and run it. The browser may say it isn't commonly downloaded (⋯ → Keep → Keep anyway), and Windows may say it protected your PC (More info → Run anyway). To remove it: turn off "Start with Windows", right-click the tray icon → Quit, delete the exe, and delete `%APPDATA%\LyricIsland` if you don't need your settings.
+
+電腦版（Windows 10、11，免費）：[下載 `LyricIsland.exe`](../../releases/download/latest/LyricIsland.exe) 直接執行，跟著 Spotify 電腦版播的歌顯示歌詞，不用登入，也不用 Premium（網頁版 Spotify、YouTube 不支援）。
+
+- **可能會被擋兩次**：瀏覽器說「不常下載」，按「⋯」→「保留」，直到「仍要保留」；打開時 Windows 說「已保護您的電腦」，按「其他資訊」→「仍要執行」
+- **開機自動開**：預設不會。設定的「常用」可以打開
+- **更新**：版本 12 起，有新版時島上會說一聲，按一下就自動下載、換好、重開；11 以前的要自己下載換一次
+- **移除**：設定的「常用」關掉「開機自動啟動」→ 右下角圖示按右鍵「結束」→ 刪掉 `LyricIsland.exe`。設定、行程、Google 日曆的網址在 `%APPDATA%\LyricIsland`，不要了也一起刪
 
 ## 可以測的東西
 
 - **連動 Spotify**：在「Spotify、位置、捷徑、行程 → 連動 Spotify」貼上 Client ID 按「連接 Spotify」，島上就會顯示你 Spotify 正在播的歌和歌詞（歌詞來自 LRCLIB）。Client ID 的申請步驟寫在網頁上。Spotify 規定開發中的 app 擁有者要有 Premium，一個 Client ID 最多給 5 個人用，要先把對方的 Spotify email 加進 app 的 User Management
 
-- **歌詞樣式**：下面選一個樣式，再用「微調」改字體、顏色、動畫。上方可以換桌布，看文字顏色會不會自動變得看得清楚
+- **歌詞樣式**：往下捲選一個樣式，再打開「微調」改字體、顏色、動畫。示範桌面下緣可以換桌布，看文字顏色會不會自動變得看得清楚
 - **展開**：滑鼠移到島上會展開，點一下可以固定展開
 - **位置**：按住島可以拖到任何地方，放開時靠近邊緣或正中間會吸過去；島在左邊往右長、在右邊往左長、在下半部往上展開，左右兩顆小圓和彈出的面板也會跟著排到有空間的那一邊
 - **沒播歌時選專輯**：展開島按 ■ 停止播放，再展開就能選專輯
-- **行程**（島左邊的小圓）：直接打「明天 14:00 電子學考試」「週五下午3點半 交報告」就會加進去；「每週三 10:00-12:00 電子學 2/24 到 6/20」一次加整學期，整段公告貼進去可以一次加好幾件。時間到（和提前 10 分鐘）島會跳出提醒
+- **行程**（島左邊的小圓）：直接打「明天 14:00 電子學考試」「週五下午3點半 交報告」就會加進去；「每週三 10:00-12:00 電子學 2/24 到 6/20」一次加整學期，整段公告貼進去可以一次加好幾件。時間到（和提前 10 分鐘）島會跳出提醒；考試、口試、報名、繳費這類會提早幾天開始說
 - **待辦、計時**：在同一個小圓打「買牛奶」是待辦，打「25分 煮麵」是計時
 - **調歌詞**（電腦版）：滑鼠移到島上按音符圖示，看整首歌詞、點一句跳過去；這首太早、太晚可以調，也可以換一份或不顯示
 - **捷徑**（島右邊的小圓）：預設放東海的學生資訊系統、tMail、iLearn、約用系統，可以自己增刪
 - **英文、日文歌詞**：每個字體都配了英文和日文字體，日文歌會用日文字體（示範專輯裡有一首英文、一首日文）
-- **英文介面**：右上角可以切換中文／English
+- **英文介面**：介紹那一格的右上角可以切換中文／English；電腦版在設定的「常用」
 - 選專輯、行程、捷徑可以在「Spotify、位置、捷徑、行程」裡關掉
 
-行程、捷徑、位置和調好的樣式只存在你自己的瀏覽器裡，不會上傳到任何地方。
+行程、捷徑、位置和調好的樣式只存在你自己的瀏覽器裡（電腦版存在那台電腦），不會上傳到任何地方。找歌詞時會把歌名、歌手送到 LRCLIB。
 
 開發用：讓 Claude Code 把待辦排進行程的方式寫在 [CLAUDE.md](CLAUDE.md)。
 
