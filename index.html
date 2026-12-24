@@ -1848,15 +1848,18 @@
         <p class="readout" id="fontInfo" data-dyn></p>
         <div class="row"><label for="fontEn">英文字體</label><select id="fontEn" data-dyn></select><span></span></div>
         <div class="row" id="fontEnOwnRow" hidden><label for="fontEnOwn">字體名稱</label><input type="text" id="fontEnOwn" maxlength="60" spellcheck="false" autocomplete="off" placeholder="例如：Georgia"><span></span></div>
+        <p class="readout" id="fontEnMiss" data-dyn role="status" hidden></p>
         <details class="fpk" id="fontEnPk"><summary>看每個英文字體的樣子</summary><div data-dyn></div></details>
         <div class="row"><label for="fontJa">日文字體</label><select id="fontJa" data-dyn></select><span></span></div>
         <div class="row" id="fontJaOwnRow" hidden><label for="fontJaOwn">字體名稱</label><input type="text" id="fontJaOwn" maxlength="60" spellcheck="false" autocomplete="off" placeholder="例如：Yu Mincho"><span></span></div>
+        <p class="readout" id="fontJaMiss" data-dyn role="status" hidden></p>
         <details class="fpk" id="fontJaPk"><summary>看每個日文字體的樣子</summary><div data-dyn></div></details>
         <div class="row"><label for="weight">粗細</label>
           <select id="weight">
             <option value="400">一般</option><option value="500">中等</option>
             <option value="700">粗</option><option value="900">特粗</option>
           </select><span></span></div>
+        <p class="readout" id="wtOne" hidden>這個中文字體只有一種粗細</p>
         <div class="row" data-for="notSide"><label for="size">字的大小</label><input type="range" id="size" min="12" max="28" step="1"><output for="size"></output></div>
         <div class="app-only" hidden>
           <label class="check"><input type="checkbox" id="localFonts"> 字體存到電腦</label>
@@ -1952,7 +1955,7 @@
             <option value="covergrad">封面色漸層（不透明）</option>
           </optgroup>
         </select><span></span></div>
-      <p class="note" id="glassOff" hidden>系統匣的「毛玻璃」關著，現在是固定的深色底，底色濃度和模糊用不到。</p>
+      <p class="note" id="glassOff" hidden>常用頁的「毛玻璃」關著，現在是固定的深色底，底色濃度和模糊用不到。</p>
       <div class="row" data-for="solid"><label for="bg">實色顏色</label><input type="color" id="bg"><span></span></div>
       <div class="row" data-for="tint"><label for="alpha">底色濃度</label><input type="range" id="alpha" min="0" max="100"><output for="alpha"></output></div>
       <div class="row" data-for="glassy"><label for="blur">模糊</label><input type="range" id="blur" min="0" max="40"><output for="blur"></output></div>
@@ -2090,14 +2093,26 @@
 </main>
 
 <script>
+// 瀏覽器擋掉網站資料時，碰到 localStorage 就會停住整份程式：換成只記在記憶體裡的
+try { localStorage.getItem("x"); } catch {
+  const m = new Map();
+  Object.defineProperty(window, "localStorage", { configurable: true, value: { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } } });
+}
 // 存在這個瀏覽器的 localStorage；可能被停用，所以每次都包 try/catch
 const syncRaw = {};   // 上次看到的內容，給 syncStores 比對
 let booting = true;   // 載入途中先套預設樣式再換回存檔，這段不要存，不然開設定時島上那句會重畫一次
 let wasS = null, nowS = null;   // 這次修改之前、之後的樣式（apply 記的），存「我的樣式」時看是從哪裡改來的
 const store = {
   get(k, d) { try { const v = localStorage.getItem("lyricIsland." + k); return v ? JSON.parse(v) ?? d : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("lyricIsland." + k, JSON.stringify(v)); } catch {} },
+  set(k, v) {
+    try { localStorage.setItem("lyricIsland." + k, JSON.stringify(v)); storeBad.delete(k); } catch {
+      if (!["events", "todos", "links", "timers", "ahead"].includes(k)) return;
+      if (!storeBad.size) setTimeout(() => { if (storeBad.size) showNotice(T("存不進去"), T("空間滿了，剛才改的重開後會不見"), true); });
+      storeBad.add(k);
+    }
+  },
 };
+const storeBad = new Set();   // 哪幾樣現在存不進去
 // 計時器只存結束時間，按了「知道了」才拿掉；超過 12 小時沒按的丟掉。hideUntil：「先藏起來」選了幾點自己回來
 const loadTimers = () => (v => Array.isArray(v) ? v : [])(store.get("timers", [])).filter(t => t && t.id && isFinite(t.end) && Date.now() - t.end < 12 * 36e5).map(t => ({ ...t, title: String(t.title || ""), min: Math.max(1, +t.min || 1) }));
 let timers = loadTimers();
@@ -2337,7 +2352,7 @@ const WK_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let UI_LANG = (() => { try { const v = JSON.parse(localStorage.getItem("lyricIsland.lang")); if (v === "zh" || v === "en") return v; } catch {} return /^zh/i.test(navigator.language || "zh") ? "zh" : "en"; })();
 Object.assign(EN, {
   "讀到 {n} 件": "Found {n} events", "，{n} 行的日期過了或讀不懂": " ({n} lines skipped: past or unreadable date)", "全部加入": "Add all", "還有 {n} 件": "{n} more", "已加入 {n} 件": "Added {n} events", "這些都已經在裡面了": "Already in the list", "一次加很多件": "Add many at once", "日曆小圓打開後，把整段公告貼進輸入框": "Open the calendar circle and paste the whole notice",
-  "→ 每週{w} {t}　{x}　共 {n} 次，{a}～{b}": "→ Every {w} {t}　{x}　{n} times, {a} to {b}", "（寫「到 {d}」可以改最後一天）": " (add “到 {d}” to set the last day)", "已加入：每週{w} {t} {x}，共 {n} 次": "Added: every {w} {t} {x}, {n} times", "後面 {n} 次也改": "Change the next {n} too", "後面 {n} 次也改了": "Changed the next {n}", "後面 {n} 次也刪": "Delete the next {n} too", "後面 {n} 次也刪了": "Deleted the next {n}", "每週的課": "Weekly classes", "按島左邊的日曆小圓，打「每週三 10:00-12:00 電子學」": "Calendar circle left of the island, type 每週三 10:00-12:00 電子學", "每天、每月重複的請在 Google 日曆加，這裡只能加每週的": "Add daily or monthly repeats in Google Calendar. Only weekly ones work here",
+  "→ 每週{w} {t}　{x}　共 {n} 次，{a}～{b}": "→ Every {w} {t}　{x}　{n} times, {a} to {b}", "（加上「{a} 到 {b}」可以改起訖日）": " (add “{a} to {b}” to set the dates)", "（還要寫星期幾）": "(add which day of the week)", "起訖日請寫成「2/24 到 6/20」": "Write the dates like “2/24 to 6/20”", "改成每週": "Make it weekly", "時間不一樣的請分開加": "Add each time separately", "這段日期裡沒有這一天": "That day isn't in these dates", "這裡只能改這一件，每週的請另外加": "Only this one can be changed here. Add weekly ones separately", "已加入：每週{w} {t} {x}，共 {n} 次": "Added: every {w} {t} {x}, {n} times", "後面 {n} 次也改": "Change the next {n} too", "後面 {n} 次也改了": "Changed the next {n}", "後面 {n} 次也刪": "Delete the next {n} too", "後面 {n} 次也刪了": "Deleted the next {n}", "每週的課": "Weekly classes", "一直開著": "Keep it open", "展開後點一下島，再點一下就放開": "Click the expanded island; click again to release", "做完的待辦": "Finished to-dos", "日曆小圓 → 清單，最下面；7 天內取消打勾就放回去": "Calendar circle → List, at the bottom. Uncheck within 7 days to put one back", "按島左邊的日曆小圓，打「每週三 10:00-12:00 電子學 2/24 到 6/20」": "Calendar circle left of the island, type “every Wed 10:00-12:00 Electronics 2/24 to 6/20”", "每天、隔週、每月重複的請在 Google 日曆加，這裡只能加每週的": "Add daily, biweekly or monthly repeats in Google Calendar. Only weekly ones work here",
   "點色塊看詳細，拖色塊改時間；點空格加行程": "Click an item for details, drag it to change the time, click an empty slot to add", "Google 日曆的行程要在 Google 改": "Google Calendar events are changed in Google",
   "按 Enter 看那一週，或接著寫要做什麼": "Press Enter to see that week, or keep typing what to do", "{d}　沒有行程": "{d}　Nothing", "{d}　有 {n} 件": "{d}　{n} events", "已經有的": "Already there", "{m} 月有 {n} 件，按 Enter 翻到那個月": "Month {m}: {n} events. Press Enter to go there", "找行程": "Find an event", "日曆小圓打開後，直接打名稱、「1/26」或「1月」": "Open the calendar circle and type a name, 1/26, or 1月",
   "拖著排順序": "drag to reorder", "做完的待辦": "Done to-dos", "放回待辦「{t}」": "Put “{t}” back", "排捷徑、排待辦": "Reorder shortcuts and to-dos", "小圓打開後，按住拖到想要的位置": "Open the circle, then drag to where you want",
@@ -2346,7 +2361,7 @@ Object.assign(EN, {
   "不要藏": "Keep it here", "暫停、下一首": "Pause, next song", "滑鼠移到島上，中間三顆": "Hover the island, the three middle buttons", "改行程、刪行程": "Edit or delete an event", "日曆小圓打開後點那一件；一週課表上可以直接拖": "Open the calendar circle and click it, or drag it in the week view", "在島上按右鍵": "Right-click the island", "還能做這些": "You can also",
   "結束程式": "Quit the app", "螢幕右下角的圖示按右鍵": "Right-click the icon at the bottom right of the screen",
   "按一下歸零": "Click to reset", "之前調的": "Earlier style", "從「{t}」改的。": "Based on {t}.", "備份、換電腦": "Backup and transfer", "行程、待辦、捷徑、樣式存成一個檔案。裡面有你的行程，不要傳給別人。": "Saves events, to-dos, shortcuts and styles to one file. It contains your schedule, so keep it private.",
-  "存成檔案": "Save to file", "從檔案加入": "Add from file", "歌詞靈動島備份": "Lyric Island backup", "存到「下載」了。在另一台電腦的這裡按「從檔案加入」。": "Saved to Downloads. On the other computer, press “Add from file” here.", "已經復原。": "Undone.", "這不是歌詞靈動島存的檔案。": "This file is not from Lyric Island.",
+  "存成檔案": "Save to file", "從檔案加入": "Add from file", "歌詞靈動島備份": "Lyric Island backup", "存到「下載」了。在另一台電腦的這裡按「從檔案加入」。": "Saved to Downloads. On the other computer, press “Add from file” here.", "已經復原。": "Undone.", "有 {n} 件跟檔案不一樣，留這台的。檔案裡是：{x}": " {n} different from the file; this computer's kept. In the file: {x}", "這不是歌詞靈動島存的檔案。": "This file is not from Lyric Island.", "空間滿了，沒有加入。": "Storage is full. Nothing was added.", "存不進去": "Can't save", "空間滿了，剛才改的重開後會不見": "Storage is full. The last change will be lost after a restart.",
   "加了 {a} 件行程、{b} 件待辦、{c} 個捷徑。樣式和設定也換了。": "Added {a} events, {b} to-dos and {c} shortcuts. Styles and settings replaced.", "行程、待辦、捷徑這台都有了。樣式和設定換好了。": "Everything was already here. Styles and settings replaced.",
   "版本": "Version", "版本 {n}": "Version {n}", "版本和更新": "Version and updates", "已經是最新的": "Up to date", "再檢查一次": "Check again", "下載新版": "Download", "檢查中…": "Checking…", "連不到網站，等一下再試": "Can't reach the site. Try again later", "有新版 {n}。下載後先結束現在這個，再開新的；設定都會留著": "Version {n} is out. Quit this one, then open the new one. Your settings stay",
   "往前移": "Move up", "第 {n} 個捷徑往前移": "Move shortcut {n} up",
@@ -2387,9 +2402,10 @@ Object.assign(EN, {
   "歌詞、位置與其他功能": "Lyrics, position and more",
   "點一個樣式，螢幕上的島大約一秒內跟著換。字體、顏色可以在旁邊的分頁再調。": "Pick a style and fine-tune it below; the island on your screen follows within a second. The preview above plays demo lyrics. The island shows whatever your computer is playing, no Spotify login needed.",
   "歌詞太慢往右拉，太快往左拉，每首歌都會套用。只有這首不準：滑鼠移到島上，按音符圖示。": "Lyrics late? Slide right. Early? Slide left. Applies to every song. Only this song is off? Hover the island and click the note icon.",
-  "系統匣的「毛玻璃」關著，現在是固定的深色底，底色濃度和模糊用不到。": "Frosted glass is off in the tray menu, so the island has a fixed dark background; tint and blur have no effect.",
+  "常用頁的「毛玻璃」關著，現在是固定的深色底，底色濃度和模糊用不到。": "Frosted glass is off on the Home page, so the island has a fixed dark background; tint and blur have no effect.",
+  "這個中文字體只有一種粗細": "This Chinese font comes in one weight only",
   "還沒填網址，捷徑選單裡不會出現": "No link yet, so it won't show in the menu", "不能放電腦裡的檔案，請填網址": "Files on this computer can't be used. Enter a web address.",
-  "這種連結不能用": "This kind of link isn't allowed", "看起來不是網址，例如 ilearn.thu.edu.tw": "Doesn't look like a web address, e.g. ilearn.thu.edu.tw",
+  "這種連結不能用": "This kind of link isn't allowed", "找不到「{f}」，先用內建的字體": "Can't find “{f}”, using a built-in font", "看起來不是網址，例如 ilearn.thu.edu.tw": "Doesn't look like a web address, e.g. ilearn.thu.edu.tw",
   "已刪除「{t}」": "Deleted “{t}”", "復原": "Undo", "再按一次恢復預設": "Press again to reset",
 });
 function translateDOM() {
@@ -2613,8 +2629,16 @@ function useFont(name, then) {
   l.onerror = () => fontFail(name, l);
   document.head.append(l);
 }
+// 自己輸入的名稱：電腦裡和 Google Fonts 都沒有就說一聲。Google Fonts 的要等它回答（fontFail）才算
+const fontHere = n => { const g = (fontHere.cv ||= document.createElement("canvas")).getContext("2d"), w = f => { g.font = "40px " + f; return g.measureText("mmmiiWW字あ永").width; }; return ["monospace", "serif", "sans-serif"].some(b => Math.abs(w(`"${n}", ${b}`) - w(b)) > .5); };
+function fontMiss() {
+  [["fontEn", "en"], ["fontJa", "ja"]].forEach(([id]) => {
+    const p = $(id + "Miss"), v = S[id], own = v && !$(id + "OwnRow").hidden, no = own && !(/^[A-Za-z0-9 ]+$/.test(v) && !fontTries[v]) && !fontHere(v);
+    p.hidden = !no; p.textContent = no ? T("找不到「{f}」，先用內建的字體", { f: v }) : "";
+  });
+}
 function fontFail(name, l) {
-  l.remove(); fontLinks.delete(name);
+  l.remove(); fontLinks.delete(name); setTimeout(fontMiss);
   // 存在電腦的不見了：改用網路上的，程式會再存一次
   if (l.href.startsWith(LOCAL_FONT)) { store.set("localFontsReady", localReady().filter(n => n !== name)); fontsKey = null; useFont(name); return; }
   fontLinks.set(name, l); fontTries[name] = (fontTries[name] || 0) + 1;
@@ -3129,13 +3153,15 @@ function apply() {
   if (RHYTHM_OFF) FX_KEYS.forEach(k => { S[k] = false; });
   const ws = FONT_W[S.font] || [400, 500, 700, 900];
   if (!ws.includes(S.weight)) S.weight = ws.reduce((a, b) => Math.abs(b - S.weight) < Math.abs(a - S.weight) ? b : a);
-  [...$("weight").options].forEach(o => o.disabled = !ws.includes(Number(o.value)));
+  [...$("weight").options].forEach(o => o.disabled = !ws.includes(Number(o.value))); $("weight").disabled = ws.length < 2; $("weight").title = ws.length < 2 ? T("這個中文字體只有一種粗細") : "";
+  $("wtOne").hidden = ws.length > 1;
   buildSprings(); useSpring(island.classList.contains("open") ? "open" : "close");
   const st = island.style;
   st.setProperty("--font", `"${S.font}"`);
   st.setProperty("--fontZh", fontStack("zh"));
   st.setProperty("--fontJa", fontStack("ja"));
   const FP = FONT_PAIRS[S.font] || {};
+  fontMiss();
   $("fontInfo").textContent = S.fontEn && S.fontJa ? "" : T("英文用 {a}，日文用 {b}", { a: S.fontEn || FP.latin || T("同一個字體"), b: S.fontJa || FP.ja || S.font });
   linkFonts();
   desk.style.fontSynthesis = S.fontEn || S.fontJa ? "none" : "";   // 這些字體大多只有一種粗細，不要讓瀏覽器硬描粗
@@ -5154,7 +5180,8 @@ let aheadMap = loadAhead();
 const aheadKey = e => e.k || e.id;
 // 每週固定的課（Google 的重複活動）名字有「期末」也不自動當重要，要的話自己按鈴鐺
 const aheadSet = e => { const n = aheadMap[aheadKey(e)]; return AHEAD.includes(n) || (n > 0 && n === e.ah); };   // 自己按過鈴鐺
-const aheadDays = e => aheadSet(e) ? aheadMap[aheadKey(e)] : e.ah > 0 ? e.ah : M.calAuto && !e.r ? Math.min(autoAhead(e.title), e.rp ? 1 : 99) : 0;
+const autoDays = e => e.ah > 0 ? e.ah : M.calAuto && !e.r ? Math.min(autoAhead(e.title), e.rp ? 1 : 99) : 0;
+const aheadDays = e => aheadSet(e) ? aheadMap[aheadKey(e)] : autoDays(e);
 const bellText = n => n === 7 ? T("1 週前") : n === 14 ? T("2 週前") : T("{n} 天前", { n });
 // 鈴鐺：按了在下面列出「不提早、1 天前、3 天前…」，選了就收起來。今天的事沒有「提早」可選，沒設過就不放
 let bellAt = "";
@@ -5167,8 +5194,10 @@ const bellRow = e => { if (bellAt !== e.id + e.date) return ""; const now = ahea
 function setBell(id, n, day = "") {
   const ev = evOf(id), k = ev && aheadKey(ev);
   if (!ev) return;
+  const same = n != null && n === aheadDays(ev);   // 按目前這個＝只收起選單，不算自己改過（自己按過的會每天提醒）
   bellAt = n == null && bellAt !== id + day ? id + day : "";   // 沒給天數＝打開或收起選項
-  if (n == null) ; else if (n && n === ev.ah) delete aheadMap[k]; else aheadMap[k] = n;   // 轉回說明裡寫的天數＝沒改過，之後那邊改了會跟著變
+  if (same) n = null;
+  if (n == null) ; else if (n && n === autoDays(ev)) delete aheadMap[k]; else aheadMap[k] = n;   // 轉回說明裡寫的、自動判斷的天數＝沒改過，之後那邊改了會跟著變
   if (n != null) { store.set("ahead", aheadMap); if (n) justSet(ev); }
   const top = $("calList").scrollTop, sc = document.querySelector("#calWeek .wk-scroll")?.scrollTop;
   renderCal(); $("calList").scrollTop = top;
@@ -5670,7 +5699,16 @@ const EV_WORD = "開會|會議|meeting|口試|面試|上課|考試|監考|助教
 const COUNT = "章(?!節|老師)|頁(?!面)|號(?!誌|召)|份(?!量)|樓(?!管|上|下)|顆(?!粒)|杯(?!賽|測|子)|瓶(?!子)|盒(?!子)|[隻歲袋碗趟斤磅朵]|箱(?!根|型|子)|罐(?!頭)|圈(?!外|內)|遍(?!歷)|秒(?!殺)|種(?!子|樹|植|類)|桶(?!裝)|粒(?!子|徑)|根(?!管|據|本)|塊(?!狀|鏈)|篇(?!章)|句(?!型|子|法)|倍(?!率|頻|數)|點(?!名|心|餐|燈|交|滴|子|歌|數)|度(?!假|量|估)|桌(?!球|遊|布|上|面)|個(?!人|別|案|資|管|體)|項(?!目|鍊)|次(?!要|世|數)|位(?!置|元|移|能)|封(?!面|裝|測|膠|閉)|包(?!水餃|粽|場|車|材|裝)|本(?=[書小雜漫筆])|張(?=[紙票圖照卡投])|件(?=[衣事包行作])|台(?=電[腦視扇風]|[筆冷]|車|機[車器])|名(?=[學員助])|道(?=[題菜])|堂(?=課)|日(?!文|語|本|系|記|常|出|間|期|照)|條(?!件|碼|款|例)|支(?!援|持|票|付|撐)|片(?!場|頭|尾|語)|步(?!道|行|態|驟|進)|段(?!考)|樣(?!本|品|式|板)|串(?!燒|場|列|接|流|聯)|折(?!扣|價|疊|射)|層(?!級|析|次)|科(?!技|會|學|展|普|目|系|幻|教)|節(?!目|能|奏|日|稅)|題(?!目|庫)|回(?!診|家|學|校|覆|收|饋|顧|訪|信|台|國)|週(?!會|報|末|年)|集(?!合|會|訓|點|氣|資|體)|人(?!工|機|社|文|事|力|生|類|因|像|員|體|權|資|際|物)|分(?!組|享|析|數|科|班|流|手|店|配|類|工|子|期|行)|組(?!會|員|務|長|裝|織|合|別|隊)|元(?!件|旦|智|宵|大|素)|年(?!會|終|度|資|節|夜|假)|月(?!會|考|報|刊|底|餅)|天(?!文|線|氣|體|台|母|下)|班(?!會|遊|代|親|級經|長|導)|課(?!輔|程|後|堂|業|綱|外|務|表)|單元(?!測試)|公[里分尺斤升]|毫升|小時|%|[AaPp][Mm]\\b|(?:km|kg|KM|KG|cm|ml|g)\\b";
 const HOURS = new RegExp("^(?!\\s*7-11(?!\\d|\\s*(?:值班|上課|開會|會議|監考|助教|考試)))(\\s*(?:(?:清晨|凌晨|早上|上午|中午|下午|傍晚|晚上|今晚|明晚)\\s*)?)(\\d{1,2})\\s*[-~–]\\s*(\\d{1,2})(?=\\s|" + EV_WORD.replace("meeting", "[Mm]eeting|MEETING") + ")(?!\\s+(?:" + COUNT + "))");   // 分大小寫：「9-11 ML 討論」的 ML 不是毫升
 // 會議、作業的網址整段拿出來放進備註：名稱不會被塞滿，會議也才有「加入會議」
+// 重複的：每天、每月 5 號這種一律不能在這裡加；隔週、每月底這種有讀到日期或幾點時才擋，沒有的就是待辦（每三天澆花）
+const REPEAT = /每個?(?:週|周|星期|禮拜)[一二三四五六日天末1-7](?!\s*次)|每天|每日|每個?月\s*\d|\bevery\s+(?:days?|week(?:day|end)?s?|months?|(?:mon|tue|tues|wed|wednes|thu|thur|thurs|fri|sat|satur|sun)(?:day)?s?)\b/i;
+const REPEAT2 = /每[早晚]|每個?平日|每\s*[兩二三四2-4]\s*個?(?:天|日|週|周|星期|禮拜|月)|每隔|隔(?:週|周)|[雙單](?:週|周)|每個?月\s*(?:底|初|中旬|第|最後)|\bevery\s+(?:other|\d+)\s|\bbi-?weekly\b/i;
+const ONCE = /(?<!(?:從|自|到|至|~|～|-|–|—)\s*)(?:(?<![\d/])(?:20\d{2}[/.-])?\d{1,2}\s*[/月]\s*\d{1,2}\s*[日號]?(?:\s*[（(][^（()）]{1,3}[)）])?(?!\d|\s*[日號（(]|\s*(?:起|開始|到|至|~|～|-|–|—|to\b|until\b))|(?:今天|明天|後天)(?!\s*(?:起|開始))).*?(?:每個?(?:週|周|星期|禮拜|月|平日)|每天|每日|每[早晚]|每隔|隔(?:週|周)|[雙單](?:週|周)|\bevery\b|\bbi-?weekly\b)/i;
+const noRepeat = s => WEEKLY.test(wkNorm(s)) ? "這裡只能改這一件，每週的請另外加" : "每天、隔週、每月重複的請在 Google 日曆加，這裡只能加每週的";
 function parseQuick(str, flip = false) {
+  const q = parseUrl(str, flip);
+  return q && !q.bad && (q.dated || q.time) && REPEAT2.test(str) && !ONCE.test(str) ? { bad: noRepeat(str) } : q;
+}
+function parseUrl(str, flip) {
   const v = String(str || ""), u = (v.match(/https:\/\/[^\s\u3000-\u303f\u4e00-\u9fff\uff00-\uffef<>"]+/) || [])[0], q = u && parseWords(v.replace(u, " "), flip);
   if (!q || q.bad) return q || parseWords(v, flip);
   const title = q.title || (q.dated || q.time ? MEET_URL.test(u) ? T("會議") : u.split("/")[2] : "");
@@ -5710,7 +5748,7 @@ function parseWords(str, flip) {
   };
   const weekday = (want, plus) => { const now = (t0.getDay() + 6) % 7; let diff = want - now; if (plus) diff += 7 * plus; else if (diff < 0) diff += 7; return add(diff); };
   // ---- 日期 ----
-  if (/每個?(?:週|周|星期|禮拜)[一二三四五六日天末1-7]|每天|每日|每個?月\s*\d|\bevery\s+(?:day|week|month|mon|tue|wed|thu|fri|sat|sun)/i.test(s)) return { bad: WEEKLY.test(s) ? "（還要寫要做什麼）" : "每天、每月重複的請在 Google 日曆加，這裡只能加每週的" };
+  if (REPEAT.test(s) && !ONCE.test(s)) return { bad: noRepeat(s) };
   if ((m = s.match(/(下下個?|下個?|這個?)月\s*(\d{1,2})\s*(?:號|日)/))) {
     const k = m[1].startsWith("下下") ? 2 : m[1].startsWith("下") ? 1 : 0;
     date = new Date(t0.getFullYear(), t0.getMonth() + k, +m[2]); if (date.getDate() !== +m[2]) date = new Date(NaN);
@@ -5728,7 +5766,7 @@ function parseWords(str, flip) {
   }
   else if ((m = s.match(/(\d{1,3})\s*(天|個?(?:禮拜|星期|週|周))後/))) date = add(+m[1] * (m[2] === "天" ? 1 : 7));
   else if ((m = s.match(/\bin\s+(\d{1,3})\s+(day|week)s?\b/i))) date = add(+m[1] * (/week/i.test(m[2]) ? 7 : 1));
-  else if ((m = s.match(/(下下|下個|下|這個|這|本)?\s*(?:週|周|星期|禮拜)([一二三四五六日天](?!點)|[1-7](?![\d點:]))/))) {
+  else if ((m = s.match(/(下下|下個|下|這個|這|本)?\s*(?:週|周|星期|禮拜)([一二三四五六日天](?!點|\s*次)|[1-7](?![\d點:]|\s*次))/))) {
     const k = m[2], want = /[1-7]/.test(k) ? +k - 1 : "一二三四五六日".indexOf(k === "天" ? "日" : k);
     date = weekday(want, m[1] === "下下" ? 2 : m[1] && m[1].startsWith("下") ? 1 : 0);
   }
@@ -5808,7 +5846,7 @@ function parseWords(str, flip) {
   if (tail) { setEnd(tail[2], tail[4] === "半" ? 30 : parseInt(tail[3] || tail[4] || 0, 10), tail[1] || ""); if (end) s = s.replace(tail[0], " "); }
   if (end && pm === "（早上）" && !flip) pm = "";   // 9點到5點、9:00-17:00 看得出來，不用標
   const title = s.replace(/\s+/g, " ").trim().replace(/^[，,、:：\-~]+|[，,、:：\-~]+$/g, "").trim().replace(/^(at|on)\s+|\s+(at|on)$/i, "").trim();
-  if (!odd && !date && /\d{1,2}\/\d{1,2}|[週周][一二三四五六日]/.test(title)) odd = "日期好像沒讀到，會加在今天。";
+  if (!odd && !date && /\d{1,2}\/\d{1,2}|[週周][一二三四五六日](?!\s*次)/.test(title)) odd = "日期好像沒讀到，會加在今天。";
   if (!odd && date && /\d{1,2}\/\d{1,2}/.test(title)) odd = "名稱裡還有一個日期，只會加一天。";
   if (!odd && date && date < t0) odd = "這天已經過了。";
   if (!odd && !time && /\d\s*[點時](?!間|候|段)|\d:\d\d/.test(title)) odd = "時間好像沒讀到，會當整天。";
@@ -5845,21 +5883,57 @@ function readQuick() {
 let apFlip = "";   // 換過的是哪個時間字樣（「3:」），那幾個字改了就不算
 let tmForce = false, tmPlain = false;   // 按了「改成行程」「改成今天」：這句照行程讀
 let fromTodo = "";   // 從待辦按「加日期」進來的那一筆
-// 「每週二、四 10:00-12:00 電子學 到 1/15」：讀成一次一次的日期；沒寫到哪天就 18 週
-const WEEKLY = /每個?(?:週|周|星期|禮拜)([一二三四五六日天](?:(?:\s*[、和]\s*(?:週|周)?)?[一二三四五六日天](?=\s*(?:[、和]|\d|早|上午|中午|下午|晚)|\s|[一二三四五六日天]{1,5}(?:\s|\d)))*)/;   // 「每週一日文課」的日不算
+// 「每週二、四 10:00-12:00 電子學 2/24 到 6/20」：讀成一次一次的日期；沒寫到哪天就 18 週
+const WEEKLY = /每個?(?:週|周|星期|禮拜)((?:[一二三四五六天]|日(?!文|語|本))(?!\s*次)(?:(?:\s*[、和]\s*(?:週|周)?)?[一二三四五六日天](?=\s*(?:[、和]|\d|早|上午|中午|下午|晚)|\s|[一二三四五六日天]{1,5}(?:\s|\d)))*)/;   // 「每週一日文課」的日不算
+// 英文的打法換成中文的再讀：every Mon and Wed、every Mon-Fri → 每週一、三；2/24 to 6/20、until Apr 28 → 2/24 到 6/20
+const EN_WK = /\bevery\s+((?:(?:mon|tue|tues|wed|wednes|thu|thur|thurs|fri|sat|satur|sun)(?:day)?s?\b(?:\s*,\s*and\s+|\s*[,&]\s*|\s+and\s+)?(?=\s|$|[a-z]))+)/i, EN_MO = "jan feb mar apr may jun jul aug sep oct nov dec".split(" "), EN_D7 = "mon tue wed thu fri sat sun".split(" ");
+const enWeek = v => {
+  v = v.replace(/\bevery\s+weekday\b/i, "every mon-fri").replace(/\bevery\s+weekend\b/i, "every sat, sun")
+    .replace(/\bevery\s+(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*(?:-|–|—|\bto\b|\bthrough\b)\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*/i, (_, a, b) => { const i = EN_D7.indexOf(a.toLowerCase()), j = EN_D7.indexOf(b.toLowerCase()); return "every " + Array.from({ length: (j - i + 7) % 7 + 1 }, (_, k) => EN_D7[(i + k) % 7]).join(", "); });
+  return !EN_WK.test(v) ? v : v.replace(EN_WK, (_, x) => " 每週" + x.match(/mon|tue|wed|thu|fri|sat|sun/gi).map(d => "一二三四五六日"[EN_D7.indexOf(d.toLowerCase())]).join("、") + " ")
+    .replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/gi, (_, m, d) => EN_MO.indexOf(m.toLowerCase()) + 1 + "/" + d)
+    .replace(/(\d{1,2}\/\d{1,2})\s+to\s+(?=\d{1,2}\/\d)/i, "$1 到 ").replace(/\b(?:until|till|through)\s+(?=\d{1,2}\/\d)/i, "到 ").replace(/\b(?:from|since|starting(?:\s+(?:from|on))?)\s+(?=\d{1,2}\/\d)/i, "從 ").trim();
+};
+// 各種寫法先換成「每週一、三 」：每週一到五、每週一 三 五、每週一和每週三、每週1、3、每個平日、每週末
+const wkNorm = v => {
+  const W = "一二三四五六日", at = c => W.indexOf(c === "天" ? "日" : c), K = "(?:週|周|星期|禮拜)", D = "([一二三四五六日天])", P = "(每個?" + K + "\\s*)";
+  let s = enWeek(String(v || "")).replace(new RegExp("每個?" + K + "\\s*的?\\s*(?=" + K + "[一二三四五六日天1-7])", "g"), "每")
+    .replace(new RegExp(P + "([1-7](?:\\s*[、,，/和跟及到至~～-]\\s*" + K + "?[1-7])*)(?![\\d:：/.]|\\s*(?:點|次|天|小時|時|分|個|堂|節|篇|頁|題|遍|趟|回|月|樓|號|人|元|年))"), (_, a, b) => a + b.replace(/[1-7]/g, d => W[d - 1]))
+    .replace(/(?<![週周期拜])[一二三四五六七八九十]{1,3}(?=\s*(?:月(?!考)|號))/g, zhToNum).replace(/(月\s*)([一二三四五六七八九十]{1,3})(?=\s*日)/g, (_, a, b) => a + zhToNum(b)).replace(/每個?平日(?:每天)?/, "每週一到五 ").replace(/每個?(?:週|周)末(?!考)/, "每週六、日 ")
+    .replace(new RegExp(P + D + "\\s*(?:到|至|~|～|-|–|—)\\s*(?:每?個?" + K + ")?" + D + "(?!\\s*(?:月|點|時|樓|號|:|：))"), (_, p, a, b) => p + Array.from({ length: (at(b) - at(a) + 7) % 7 + 1 }, (_, k) => W[(at(a) + k) % 7]).join("、") + " ");
+  const more = new RegExp("(每個?" + K + "\\s*[一二三四五六日天](?:、[一二三四五六日天])*)(?:\\s*[、,，/和跟及]\\s*(?:每個?)?" + K + "?|\\s+(?:每個?)?" + K + "?)" + D + "(?=\\s|\\d|[、,，/和跟及]|早|上午|中午|下午|傍晚|晚|$)");
+  for (let p = ""; p !== s;) { p = s; s = s.replace(more, "$1、$2"); }
+  return s;
+};
+// 不是每週的那種回 null；是每週的但還不能加，bad 說為什麼
 function parseWeekly(v) {
-  const m = String(v || "").match(WEEKLY);
-  if (!m) return null;
-  let s = v.replace(m[0], " 下週" + m[1][0] + " "), to = "";
-  const u = s.match(/[\s，,（(]*(?:到|至)\s*((?:20\d{2}\/)?\d{1,2}\/\d{1,2}|\d{1,2}\s*月\s*(?:\d{1,2}\s*[日號]?|底))\s*(?:為止|止)?[)）]?(?=\s|$)/);
-  if (u) { s = s.replace(u[0], " "); to = (parseQuick(u[1] + " x") || {}).date || ""; }
-  const q = parseQuick(s), days = [...new Set([...m[1].replace(/天/g, "日")].filter(c => "一二三四五六日".includes(c)))];   // 用「下週」讀，今天幾點了才不會影響早上下午
-  if (!q || q.bad || !q.title) return null;
-  const at = (d0, n) => { const d = new Date(d0); d.setDate(d.getDate() + n); return ymd(d); }, dates = [];
-  days.forEach(c => { for (let i = 0, n = 0; i < 60 && n < (to ? 60 : 18); i++) { const d = at(wkStart(i), "一二三四五六日".indexOf(c)); if (to && d > to) break; if (d < todayStr() || (d === todayStr() && q.time && q.time <= hm(new Date()))) continue; dates.push(d); n++; } });
-  return dates.length ? { q, days, to, dates: dates.sort() } : null;
+  v = wkNorm(v);
+  const m = v.match(WEEKLY);
+  if (ONCE.test(v)) return null;
+  if (!m) return /每個?(?:週|周|星期|禮拜)(?:日[文語本]|\s*(?:早上|上午|中午|下午|傍晚|晚上)?\s*(?:\d{1,2}|[一二兩三四五六七八九十]{1,3})\s*[:：點])/.test(v) ? { bad: "（還要寫星期幾）" } : null;
+  const D = "((?:20\\d{2}\\/)?\\d{1,2}\\/\\d{1,2}|(?:20\\d{2}\\s*年\\s*)?\\d{1,2}\\s*月\\s*(?:\\d{1,2}\\s*[日號]?|底)|今天|明天|後天|下下?個?(?:週|周|星期|禮拜|月)(?![一二三四五六日天]))(?:\\s*[（(][一二三四五六日][)）])?", TO = "\\s*(?:到|至|~|～|-|–|—)\\s*", A = "[\\s，,（(]*(?:從|自)?\\s*", Z = "\\s*(?:為止|止)?\\s*[)）]?";
+  let s = v.replace(new RegExp(m[0] + "\\s*的?"), " 下週" + m[1][0] + " ").replace(/^[\s，,]+/, ""), u;
+  const cut = re => { const r = s.match(new RegExp(re)); if (r) s = s.replace(r[0], " "); return r; };
+  const day = x => { const w = x.match(/^下(下?)個?(週|周|星期|禮拜|月)$/), n = new Date(); return !w ? (parseQuick(x + " x") || {}).date || "" : ymd(w[2] === "月" ? new Date(n.getFullYear(), n.getMonth() + 1 + w[1].length, 1) : wkStart(1 + w[1].length)); };
+  const cnt = cut("[\\s，,（(]*(?:總共|一共|共)\\s*(\\d{1,2})\\s*(次|堂|週|周)\\s*[)）]?") || cut("\\s(\\d{1,2})\\s*(次|堂|週|周)\\s*$");
+  let from = "", to = "";
+  if ((u = cut(A + D + "\\s*(?:起|開始)?" + TO + D + Z))) { from = day(u[1]); to = day(u[2]); }
+  else {
+    if ((u = cut("[\\s，,（(]*(?:從|自)\\s*" + D + "(?:\\s*(?:起|開始))?\\s*[)）]?") || cut("[\\s，,（(]*" + D + "\\s*(?:起|開始)\\s*[)）]?"))) from = day(u[1]);
+    if ((u = cut("[\\s，,（(]*(?:到|至)\\s*" + D + Z + "(?=\\s|$)"))) to = day(u[1]);
+  }
+  if (from && to && to < from) to = +to.slice(0, 4) + 1 + to.slice(4);
+  if (/(?:週|周|星期|禮拜)[一二三四五六日天]\s*(?:早上|上午|中午|下午|傍晚|晚上)?\s*(?:\d{1,2}|[一二兩三四五六七八九十]{1,3})\s*[:：點]/.test(s.replace("下週" + m[1][0], ""))) return { bad: "時間不一樣的請分開加" };
+  if (/(?<![\d/])\d{1,2}\s*[\/月]\s*\d{1,2}(?![\d/])/.test(s)) return { bad: "起訖日請寫成「2/24 到 6/20」" };
+  const q = parseQuick(s), days = [...new Set([...m[1].replace(/天/g, "日")].filter(c => "一二三四五六日".includes(c)))].sort((a, b) => "一二三四五六日".indexOf(a) - "一二三四五六日".indexOf(b));   // 用「下週」讀，今天幾點了才不會影響早上下午
+  if (!q || q.bad || !q.title) return { bad: q && q.bad || "（還要寫要做什麼）" };
+  const at = (d0, n) => { const d = new Date(d0); d.setDate(d.getDate() + n); return ymd(d); }, wks = cnt && /週|周/.test(cnt[2]) ? +cnt[1] : to ? 60 : 18;
+  let dates = [];
+  days.forEach(c => { for (let i = 0, n = 0; i < 110 && n < wks; i++) { const d = at(wkStart(i), "一二三四五六日".indexOf(c)); if (to && d > to) break; if (d < from || d < todayStr() || (d === todayStr() && q.time && q.time <= hm(new Date()))) continue; dates.push(d); n++; } });
+  dates.sort(); if (cnt && !/週|周/.test(cnt[2])) dates = dates.slice(0, +cnt[1]);
+  return dates.length ? { q, days, to: to || cnt, dates } : { bad: "這段日期裡沒有這一天" };
 }
-const wkText = w => ({ w: UI_LANG === "en" ? w.days.map(c => WK_EN["日一二三四五六".indexOf(c)]).join(", ") : w.days.join("、"), t: clockText(w.q), x: w.q.title, n: w.dates.length });
+const wkText = w => ({ w: (l => l.length > 2 && w.days.every((c, i) => "一二三四五六日".indexOf(c) === "一二三四五六日".indexOf(w.days[0]) + i) ? l[0] + (UI_LANG === "en" ? "–" : "到") + l.at(-1) : l.join(UI_LANG === "en" ? ", " : "、"))(UI_LANG === "en" ? w.days.map(c => WK_EN["日一二三四五六".indexOf(c)]) : w.days), t: clockText(w.q), x: w.q.title, n: w.dates.length });
 function addWeekly(w) {
   const id = uid(), l = w.dates.map(date => { const e = { id: uid(), date, time: w.q.time, ...endOf(w.q.time, w.q.end), title: w.q.title, note: w.q.note || "", done: false, w: id }; return Object.assign(e, wkMark(e)); });
   events.push(...l); $("calInput").value = ""; saveEvents();
@@ -5890,12 +5964,14 @@ function previewQuick() {
     return;
   }
   const wk = !editing && !fromTodo && parseWeekly(v);
-  if (wk) { calSay(T("→ 每週{w} {t}　{x}　共 {n} 次，{a}～{b}", { ...wkText(wk), a: md(wk.dates[0]), b: md(wk.dates.at(-1)) }) + (wk.to ? "" : T("（寫「到 {d}」可以改最後一天）", { d: md(wk.dates.at(-1)) }))); return; }
+  if (wk) { const a = !wk.bad && md(wk.dates[0]), b = !wk.bad && md(wk.dates.at(-1)); calSay(wk.bad ? T(wk.bad) : T("→ 每週{w} {t}　{x}　共 {n} 次，{a}～{b}", { ...wkText(wk), a, b }) + (wk.to ? "" : T("（加上「{a} 到 {b}」可以改起訖日）", { a, b }))); return; }
   if (tm) { calSay(T("→ 計時 {d}，{t} 提醒　{x}", { d: tmDur(tm.min), t: hm(new Date(Date.now() + tm.min * 6e4)), x: tm.title }), T("改成行程"), () => { tmPlain = true; tmForce = false; previewQuick(); }); return; }
   const q = readQuick();
   if (!q || q.tw !== apFlip) apFlip = "";
   const h = q && q.pm ? (+q.time.slice(0, 2) + 12) % 24 : 0;
   const acts = q && q.pm ? [T(h < 12 ? "改成早上" : h < 18 ? "改成下午" : "改成晚上"), () => { apFlip = apFlip === q.tw ? "" : q.tw; previewQuick(); }] : [];
+  const every = q && !q.bad && q.time && q.title && !editing && !fromTodo && v.replace(/(?<![每下上這本個\d]\s*)(?=(?:週|周|星期|禮拜)[一二三四五六日天1-7](?!次))/, "每").replace(/(?<!\bevery\s+|\bnext\s+|\bthis\s+|\bon\s+)\b(?=(?:mon|tue|wed|thu|fri|sat|sun)(?:s|nes|rs|ur)?(?:day)?\b)/i, "every "), wq = every && every !== v && parseWeekly(every);
+  if (wq && !wq.bad) acts.push(T("改成每週"), () => { $("calInput").value = every; $("calInput").focus(); previewQuick(); });
   if (!editing && !fromTodo && parseTimer(v, true)) acts.push(T("改成計時"), () => { tmForce = true; tmPlain = false; previewQuick(); });
   calSay(quickLine(q), ...acts, ...(editing ? [T("取消"), stopEdit] : fromTodo ? [T("取消"), cancelTodo] : []));
   $("calParse").classList.toggle("warn", !!(q && q.odd));
@@ -6009,7 +6085,7 @@ $("calQuick").addEventListener("submit", e => {
   tmPlain = tmForce = false;
   if (tm) { addTimer(tm); return; }
   const wk = !editing && !fromTodo && parseWeekly(v);
-  if (wk) { addWeekly(wk); return; }
+  if (wk) { if (wk.bad) calSay(T(wk.bad)); else addWeekly(wk); return; }
   if (!pl && !editing && !fromTodo && monOf(v)) { goDay(monOf(v)); return; }
   if (!pl && !editing && isTodo(v)) { if (fromTodo) renameTodo(v); else addTodo(v); return; }
   const q = readQuick();
@@ -6178,6 +6254,7 @@ function tickNotice() {
   if (noticeOn && noticeImp && !undoId && noticeTimed !== (!M.calHold || !!quiet())) armNotice();
 }
 // 「等一下」：這幾件事先不說，時間到照當時的情況再說一次。期限前 10 分鐘的那次照樣會跳
+let laterN = 0;   // 沒有記號、只靠計時等著的有幾則：這時候不要自己重新載入
 const laterMap = () => { const v = store.get("later", {}); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; };
 const laterHit = (k, mk = "", urgent = false) => { const v = laterMap()[k]; return !!v && v[0] > Date.now() && !(urgent && v[1] !== mk); };
 function laterNotice(until, qs = [noticeCur]) {
@@ -6187,7 +6264,7 @@ function laterNotice(until, qs = [noticeCur]) {
     const m = valOf(q[4]) || [], tk = m.find(([k]) => isTm(k));
     if (tk) { const t = timers.find(t => tmKey(t) === tk[0]); if (t) { t.min = Math.max(1, Math.round((until - now) / 6e4)); t.end = until; delete t.wait; tmSave(); setTimeout(renderCal); } return; }   // 計時：變回一個新的計時
     m.forEach(([k, mk]) => { v[k] = [until, mk]; });
-    if (!m.length && q[2]) setTimeout(() => { const e = evOf(q[3]); if (!q[3] || (e && !e.done)) showNotice(...q.slice(0, 5)); }, until - now);   // 沒有記號的（開始了、測試）直接等
+    if (!m.length && q[2] && ++laterN) setTimeout(() => { laterN--; const e = evOf(q[3]); if (!q[3] || (e && !e.done)) showNotice(...q.slice(0, 5)); }, until - now);   // 沒有記號的（開始了、測試）直接等
   });
   store.set("later", v);
 }
@@ -6733,7 +6810,7 @@ function renderLinks() {
     : `<p class="lk-empty">${T("還沒有捷徑，按「編輯」新增。")}</p>`;
 }
 // 拖著換位置：沒指定顏色的先記下來才不會變色；網址沒填好的排到最後
-dragSort($("lkGrid"), ".lk", l => { const c = links.map((x, i) => ({ ...x, color: linkColor(x, i) })), at = l.map(x => +x.dataset.i); links = [...at.map(i => c[i]), ...c.filter((_, i) => !at.includes(i))]; saveLinks(); });
+dragSort($("lkGrid"), ".lk", l => { const c = links.map((x, i) => ({ ...x, color: linkColor(x, i) })), at = l.map(x => +x.dataset.i); links = [...at.map(i => c[i]), ...c.filter((_, i) => !at.includes(i))]; saveLinks(); renderLinkEditor(); });
 // 網址填錯時那一列說明原因：bad＝紅框＋紅字（這筆不會出現在選單），hint＝灰字提醒
 function linkProblem(u) {
   const v = String(u || "").trim();
@@ -7110,7 +7187,13 @@ const SYNC = {
   events: () => { loadEvents(); renderCal(); },
   ahead: () => { aheadMap = loadAhead(); renderCal(); },
   gdone: () => { gDone = loadGDone(); gEvents.forEach(e => { e.done = e.tick || !!gDone[gDoneKey(e)]; }); renderCal(); },
-  links: () => { loadLinks(); renderLinks(); if (!$("lkEdit").contains(document.activeElement)) renderLinkEditor(); },
+  // 別的視窗換了順序：編輯的那幾列要一起重畫，游標跟著同一個捷徑走，不然接著打的字、按的 × 會動到別的捷徑
+  links: () => {
+    const a = document.activeElement, r = $("lkEdit").contains(a) && a.closest(".lk-row"), was = r && links[+r.dataset.i], k = a && a.dataset.k, at = was && k ? [a.selectionStart, a.selectionEnd] : null;
+    loadLinks(); renderLinks(); renderLinkEditor();
+    const i = at ? links.findIndex(l => l.url === was.url && l.name === was.name) : -1, n = i < 0 ? null : $("lkEdit").querySelector(`.lk-row[data-i="${i}"] [data-k="${k}"]`);
+    if (n) { n.focus({ preventScroll: true }); n.setSelectionRange(...at); }
+  },
   mods: () => { loadMods(); applyMods(); },
   // 程式的島和程式開的設定視窗：位置互相跟著
   appPos: () => {
@@ -8584,12 +8667,14 @@ function bkMake() {
   return o;
 }
 function bkAdd(o) {
-  const old = BK_KEYS.map(k => [k, localStorage.getItem("lyricIsland." + k)]), n = [0, 0, 0];
+  const old = BK_KEYS.map(k => [k, localStorage.getItem("lyricIsland." + k)]), n = [0, 0, 0], dif = [], tdOff = new Set(tdOld().map(x => x.id));
   const ok = [x => validDate(x.date) && String(x.title || "").trim(), x => x.id && x.title, x => safeUrl(x.url)], key = [x => [x.date, x.time || "", x.title].join("|"), x => x.title, x => x.url];
   BK.list.forEach((k, i) => {
     if (!Array.isArray(o[k])) return;
     const mine = store.get(k, null), a = Array.isArray(mine) ? mine : [], same = x => a.find(y => (x.id && y.id === x.id) || key[i](y) === key[i](x));
-    o[k].filter(x => bkObj(x) && ok[i](x)).forEach(x => { const y = same(x); if (!y) { a.push(k === "events" && !x.id ? { ...x, id: uid() } : x); n[i]++; } else if (x.done && k === "events") y.done = true; });
+    o[k].filter(x => bkObj(x) && ok[i](x)).forEach(x => { const y = same(x); if (!y && k === "todos" && tdOff.has(x.id)) return;
+      if (y && k === "events" && !y.done && !x.done && x.date >= todayStr() && (y.date !== x.date || (y.time || "") !== (x.time || "") || (y.end || "") !== (x.end || "") || y.title !== x.title)) dif.push(x);
+      if (!y) { a.push(k === "events" && !x.id ? { ...x, id: uid() } : x); n[i]++; } else if (x.done && k === "events") y.done = true; });
     store.set(k, a);
   });
   BK.map.forEach(k => { if (bkObj(o[k])) { const v = store.get(k, {}); store.set(k, { ...o[k], ...(bkObj(v) ? v : {}) }); } });
@@ -8600,7 +8685,7 @@ function bkAdd(o) {
   if (all.length) { store.set("myStyle", all[0].s); store.set("myFrom", all[0].from); store.set("myBefore", all[0].before); store.set("myPrev", myUniq(all.slice(1), [all[0].s])); }
   const org = { ...BASE, ...PRESETS.find(p => p.id === FIRST_STYLE).s }, keep = Object.fromEntries(Object.entries(sidePrefs()).filter(([k, v]) => v !== org[k]));   // 兩側的大小、位置在這台調過的留著（照螢幕調的），沒調過才用檔案裡的
   bkShow(s && { ...fillStyle(s), ...keep });
-  return [n, () => { old.forEach(([k, v]) => { try { v == null ? localStorage.removeItem("lyricIsland." + k) : localStorage.setItem("lyricIsland." + k, v); } catch {} }); bkShow(fillStyle(JSON.parse(old.find(x => x[0] === "style")[1] || "{}"))); }];
+  return [n, () => { old.forEach(([k, v]) => { try { v == null ? localStorage.removeItem("lyricIsland." + k) : localStorage.setItem("lyricIsland." + k, v); } catch {} }); bkShow(fillStyle(JSON.parse(old.find(x => x[0] === "style")[1] || "{}"))); }, dif];
 }
 function bkShow(s) {
   if (s) { for (const k in S) delete S[k]; Object.assign(S, s); apply(); }
@@ -8628,8 +8713,9 @@ if (APPSET) {
     e.target.value = "";
     if (!f) return;
     if (!bkObj(o) || o.app !== "lyric-island") { bkSay(T("這不是歌詞靈動島存的檔案。")); return; }
-    const [n, undo] = bkAdd(o);
-    bkSay(T(n.some(Boolean) ? "加了 {a} 件行程、{b} 件待辦、{c} 個捷徑。樣式和設定也換了。" : "行程、待辦、捷徑這台都有了。樣式和設定換好了。", { a: n[0], b: n[1], c: n[2] }), undo);
+    storeBad.clear(); const [n, undo, dif] = bkAdd(o);
+    if (storeBad.size) { undo(); storeBad.clear(); bkSay(T("空間滿了，沒有加入。")); return; }
+    bkSay(T(n.some(Boolean) ? "加了 {a} 件行程、{b} 件待辦、{c} 個捷徑。樣式和設定也換了。" : "行程、待辦、捷徑這台都有了。樣式和設定換好了。", { a: n[0], b: n[1], c: n[2] }) + (dif.length ? T("有 {n} 件跟檔案不一樣，留這台的。檔案裡是：{x}", { n: dif.length, x: dif.slice(0, 3).map(x => [md(x.date), x.time || T("整天"), x.title].join(" ")).join(UI_LANG === "en" ? ", " : "、") + (dif.length > 3 ? "…" : "") }) : ""), undo);
   });
 }
 // 「改過的地方」和「回到原本的樣子」：跟選的那張樣式卡比，連兩側的大小、位置一起；「我的樣式」不動。15 秒內可以復原
@@ -8689,19 +8775,19 @@ function syncQuick() {
   $("cnCalGo").textContent = !s || !s.cals ? T("連上 Google 日曆") : ok ? T("管理") : T("去看看"); $("cnCalGo").classList.toggle("go-btn", !!(s && !ok));
 }
 // 找設定：用平常的說法也找得到
-const FIND_MORE = { sideInk: "黑色 白色 看不清楚 看不到字 顏色 字色 color", font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島 隱藏 hide", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 language english", lkReset: "重設 還原 捷徑", size: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", sideSize: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", weight: "粗體 細 bold", sideAvoid: "擋住 擋到 蓋住 遮住 點不到 讓開 滑鼠 cover block", sideZh: "直的 橫的 直式 橫式 直排 橫排 vertical horizontal", anim: "動畫 效果 換行", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚", blur: "霧 看不清楚",
-  panelTone: "行程 捷徑 日曆 行事曆 預覽 面板 背景 底色 亮色 淺色 暗色 白色 黑色 太暗 太黑 theme light dark panel calendar shortcuts", radius: "圓 方", colorMode: "顏色 文字顏色", width: "長度 寬", height: "大小 高", posSel: "右邊 左邊 上方 下方 中間 換位置 島的位置 移動 搬 上面 下面 靠左 靠右 左 右 角落 position move", lyrOff: "太快 太慢 慢 快 延遲 對不上 同步 提早 歌詞慢 歌詞快 對拍 late early delay sync", toTrad: "簡體 繁體 翻譯", cover: "圖片 封面", eq: "跳動 音樂",
-  xpStyle: "展開樣式 展開版型 展開 lyricify 雙欄 大封面 舞台 播放器 expand", xpHome: "", calHold: "通知 提醒 一直 停留 消失 自動收 太快不見 reminder", calRemind: "通知 提醒 跳出來 自己跳 一直跳 勿擾 安靜 不要吵 打擾 reminder", calEarly: "通知 提醒 10分鐘 十分鐘 reminder", calAuto: "通知 提醒 提前 reminder", modCal: "行事曆 關掉 小圓", modLinks: "關掉 小圓", gcalBox: "行事曆 綁定 連動 連接 同步 google calendar 帳號 移除 拿掉 刪掉 連日曆 日曆 disconnect remove", cnSp: "spotify 綁定 連動 連接 登入 帳號 音樂", lkAdd: "連結 網址 網站 捷徑 加網站 書籤 bookmark", localFonts: "離線 沒網路" };
+const FIND_MORE = { sideInk: "黑色 白色 看不清楚 看不到字 顏色 字色 color", font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島 隱藏 hide", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 介面 language english", size: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", sideSize: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", weight: "粗體 細 bold", sideAvoid: "擋住 擋到 蓋住 遮住 點不到 讓開 滑鼠 cover block", sideZh: "直的 橫的 直式 橫式 直排 橫排 vertical horizontal", anim: "動畫 效果 換行 animation", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚 transparent opacity", blur: "霧 看不清楚",
+  panelTone: "行程顏色 捷徑顏色 日曆顏色 行程的顏色 預覽 面板 背景 底色 亮色 淺色 暗色 深色 淺色模式 深色模式 暗色模式 白色 黑色 太暗 太黑 theme light dark panel", calClear: "清空行程 清掉行程 刪掉全部行程 全部刪掉 清除 clear delete all", lkReset: "重設 還原 捷徑", springDur: "展開太慢 展開太快 展開速度 動畫太慢 動畫太快 動畫速度 打開太慢 animation", sideEn: "英文歌詞", fontEn: "英文歌詞 英文字", fontJa: "日文歌詞 日文字", widthMode: "太長 太寬 太短 變窄 變短 變長 變寬 長度 寬 wide narrow width", radius: "圓 方", colorMode: "顏色 文字顏色", width: "長度 寬 太長 太寬 太短 變窄 變短 變長 變寬 wide narrow", height: "大小 高", posSel: "右邊 左邊 上方 下方 中間 換位置 島的位置 移動 搬 上面 下面 靠左 靠右 左 右 角落 position move", lyrOff: "太快 太慢 慢 快 延遲 對不上 同步 提早 歌詞慢 歌詞快 對拍 late early delay sync", toTrad: "簡體 繁體 翻譯", cover: "圖片 封面 專輯圖 專輯封面 artwork", eq: "跳動 音樂",
+  xpStyle: "展開樣式 展開版型 展開 lyricify 雙欄 大封面 舞台 播放器 expand", xpHome: "", calHold: "通知 提醒 一直 停留 消失 自動收 太快不見 reminder", calRemind: "通知 提醒 跳出來 自己跳 一直跳 勿擾 安靜 不要吵 打擾 reminder", calEarly: "通知 提醒 10分鐘 十分鐘 reminder", calAuto: "通知 提醒 提前 reminder", modCal: "行事曆 關掉 小圓", modLinks: "關掉 小圓", gcalBox: "行事曆 綁定 連動 連接 同步 google calendar 帳號 移除 拿掉 刪掉 連日曆 日曆 disconnect remove", cnSp: "spotify 綁定 連動 連接 登入 帳號 音樂", lkAdd: "連結 網址 網站 捷徑 加網站 書籤 bookmark", localFonts: "離線 沒網路 下載 字體下載" };
 // 不是一個欄位、但常會找的
 const FIND_EXTRA = [["換樣式", "style", () => $("presetsSide").previousElementSibling, "島上 上面 放回 改回 兩側 不要兩側 外觀 主題 theme style"],
-  ["回到原本的樣子", "home", () => $("rstBtn").closest(".row"), "還原 原本 重設 重來 復原 預設 改壞 回到 恢復 reset undo restore"],
+  ["回到原本的樣子", "home", () => $("rstBtn").closest(".row"), "還原 原本 重設 重置 重來 復原 預設 改壞 回到 恢復 reset undo restore"],
   ["備份、換電腦", "home", () => $("bkRow"), "備份 匯出 匯入 換電腦 別台 搬到 搬過去 帶到 搬家 另一台 新電腦 重灌 存檔 帶走 backup export import transfer"],
   ["版本和更新", "home", () => $("verRow"), "更新 新版 版本 升級 update version"]];
 // 島上的功能不在設定裡：搜到就寫在哪裡，不能按
 const FIND_HOW = [["加行程", "按島左邊的日曆小圓，打「明天 14:00 考試」", "加行程 新增行程 加考試 加截止 event"],
   ["一次加很多件", "日曆小圓打開後，把整段公告貼進輸入框", "貼上 公告 簡章 很多件 一次加 批次 匯入行程 paste"],
-  ["每週的課", "按島左邊的日曆小圓，打「每週三 10:00-12:00 電子學」", "每週 課表 重複 固定 上課 每個禮拜 weekly repeat class"],
-  ["改行程、刪行程", "日曆小圓打開後點那一件；一週課表上可以直接拖", "改行程 刪行程 刪除行程 改時間 編輯 修改 改期 edit delete event"],
+  ["每週的課", "按島左邊的日曆小圓，打「每週三 10:00-12:00 電子學 2/24 到 6/20」", "每週 課表 重複 固定 上課 每個禮拜 weekly repeat class"],
+  ["改行程、刪行程", "日曆小圓打開後點那一件；一週課表上可以直接拖", "改行程 刪行程 刪除行程 移除行程 改時間 編輯 修改 改期 edit delete event"],
   ["找行程", "日曆小圓打開後，直接打名稱、「1/26」或「1月」", "找行程 搜尋 搜尋行程 查行程 月曆 下個月 哪一天 翻到 search find month"],
   ["複製空檔", "日曆小圓 → 一週，在日期旁邊", "空檔 有空 約時間 沒空 free"],
   ["加入會議", "開始前 15 分鐘起，在提醒和日曆小圓裡", "會議 開會 meet zoom teams join"],
@@ -8709,12 +8795,14 @@ const FIND_HOW = [["加行程", "按島左邊的日曆小圓，打「明天 14:0
   ["計時", "按島左邊的日曆小圓，打「25分 煮麵」", "計時 倒數 鬧鐘 番茄鐘 timer"],
   ["看整首歌詞，點一句跳過去", "滑鼠移到島上，按音符圖示", "整首 全部歌詞 完整歌詞 看歌詞 歌詞列表 跳到 full lyrics jump"],
   ["調歌詞：早一點、晚一點、換一份、不顯示", "滑鼠移到島上，按音符圖示", "這首 調歌詞 換歌詞 換一份 歌詞不對 歌詞錯 抓錯 別份 沒有歌詞 找不到歌詞 收起兩側 收兩側 對準 對不準 沒對到 不顯示歌詞 不要歌詞 關掉歌詞 wrong lyrics sync hide"],
-  ["音量：只調 Spotify", "滑鼠移到島上，滾滾輪或按喇叭圖示", "音量 聲音 大聲 小聲 喇叭 靜音 volume mute"],
+  ["音量：只調 Spotify", "滑鼠移到島上，滾滾輪或按喇叭圖示", "音量 聲音 大聲 小聲 喇叭 靜音 滾輪 volume mute wheel"],
   ["暫停、下一首", "滑鼠移到島上，中間三顆", "暫停 播放 下一首 上一首 停止 切歌 pause play next previous skip"],
   ["複製歌名和歌手", "在島上按右鍵（要版本 14）", "複製歌名 複製 歌名 歌手 分享 copy share title artist"],
-  ["排捷徑、排待辦", "小圓打開後，按住拖到想要的位置", "排順序 排序 順序 換位置 排捷徑 reorder sort order"],
+  ["排捷徑、排待辦", "小圓打開後，按住拖到想要的位置", "排順序 排序 順序 排捷徑 排待辦 捷徑位置 reorder sort order"],
   ["先藏起來", "滑鼠移到島上，按眼睛圖示", "藏起來 先藏 隱藏 收起來 暫時 hide"],
-  ["放到另一個螢幕", "按住島，拖到那個螢幕再放開", "雙螢幕 兩個螢幕 多螢幕 第二個螢幕 另一個螢幕 別的螢幕 外接 換螢幕 投影機 monitor screen display"],
+  ["放到另一個螢幕", "按住島，拖到那個螢幕再放開", "雙螢幕 兩個螢幕 多螢幕 第二螢幕 第二個螢幕 另一個螢幕 別的螢幕 外接 換螢幕 投影機 monitor screen display"],
+  ["一直開著", "展開後點一下島，再點一下就放開", "固定 釘住 一直開 不要收起來 不要縮回去 pin"],
+  ["做完的待辦", "日曆小圓 → 清單，最下面；7 天內取消打勾就放回去", "做完的 做完 已完成 完成的 打錯勾 勾錯 done completed"],
   ["結束程式", "螢幕右下角的圖示按右鍵", "結束 結束程式 關閉 關掉程式 退出 離開 exit quit close"]];
 const findHow = q => { const k = q.toLowerCase().replace(/\s+/g, ""); return !k ? [] : FIND_HOW.filter(([n, , m]) => (n + T(n)).toLowerCase().replace(/\s+/g, "").includes(k) || m.split(" ").some(x => x.length > 1 && (k.includes(x) || (k.length > 1 && x.includes(k))))).slice(0, 3); };
 const PG_NAME = p => $("setnav").querySelector(`[data-p="${p}"]`).textContent;
@@ -8805,7 +8893,7 @@ function appInit() {
     setTimeout(checkAppUpdate, 20000); setInterval(checkAppUpdate, 12 * 3600 * 1000);
     // 一直開著的人：沒在播歌、離開電腦 5 分鐘以上時，網站有新的就換過去；開滿 20 小時也重開一次，放掉累積的記憶體。連不到就不動
     const born = performance.now();
-    const calm = () => idle && idleSec > 300 && !pinned && !timers.length && !noticeOn && !noticeQ.length && !document.querySelector(".island.open, .panel.on, .peek.on");
+    const calm = () => idle && !laterN && idleSec > 300 && !pinned && !timers.length && !noticeOn && !noticeQ.length && !document.querySelector(".island.open, .panel.on, .peek.on");
     setInterval(async () => {
       const h = (performance.now() - born) / 36e5;
       if (h < 1 || !calm()) return;

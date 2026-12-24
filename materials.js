@@ -308,7 +308,7 @@ function renderLiquidGL() {
   gl.uniform1f(U.scale, scale); gl.uniform1f(U.R, rad); gl.uniform1f(U.dpr, dpr);
   gl.uniform1f(U.bezel, big ? Math.min(23, Math.min(W, H) / 2 * .68) : Math.min(11.5, Math.min(W, H) / 2 * .6));
   gl.uniform1f(U.maxDisp, big ? 22 : 15.5);
-  gl.uniform1f(U.blurPx, Math.max(5, (S.blur || 16) * .95));
+  gl.uniform1f(U.blurPx, Math.max(5, (S.blur ?? 16) * .95));
   gl.uniform1f(U.coreA, coreA); gl.uniform1f(U.rimA, Math.max(coreA * .62, Math.min(coreA, .18)));
   gl.uniform1f(U.dark, auto.darkText ? 1 : 0); gl.uniform1f(U.satK, APP ? 1.2 : 1);   // 電腦版截來的圖沒有先加飽和度
   gl.uniform3f(U.tint, tint[0] / 255, tint[1] / 255, tint[2] / 255);
