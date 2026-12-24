@@ -213,7 +213,7 @@ const LQ_FS = `#version 300 es
 precision highp float;
 uniform sampler2D tex;
 uniform vec2 srcSize, origin, isl, tintScale;
-uniform float scale, R, bezel, maxDisp, blurPx, coreA, rimA, dark, dpr;
+uniform float scale, R, bezel, maxDisp, blurPx, coreA, rimA, dark, dpr, satK;
 uniform vec3 tint;
 out vec4 o;
 vec2 uv(vec2 cssPos) { return clamp((origin + cssPos) * scale / srcSize, vec2(.001), vec2(.999)); }
@@ -233,12 +233,12 @@ void main() {
   vec2 v = -n * disp - (x - h) * mag;
   // 清楚的那層：三個顏色各偏一點點（很細的色散）。越靠邊壓縮得越多，改取縮小過的貼圖，後面有字時才不會拉成一條一條的彩色直線
   float sl = clamp(log2(max(1., scale)) + 2.8 * smoothstep(0., .55, bt), 0., 4.5);
-  vec3 sharp = sat(vec3(at(x + v * .985, sl).r, at(x + v, sl).g, at(x + v * 1.015, sl).b), 1.12);
+  vec3 sharp = sat(vec3(at(x + v * .985, sl).r, at(x + v, sl).g, at(x + v * 1.015, sl).b), 1.12 * satK);
   // 柔焦那層：先取縮小過的貼圖（mipmap，本身就是模糊的），再在圓盤上取 12 點平均，才不會有一圈一圈的花紋
   vec2 f = x - (x - h) * mag * .6; vec3 fr = vec3(0.);
   float lod = log2(max(1., blurPx * scale * .45));
   for (int i = 0; i < 12; i++) { float t = float(i) * 2.39996, r = sqrt((float(i) + .5) / 12.) * blurPx; fr += textureLod(tex, uv(f + vec2(cos(t), sin(t)) * r), lod).rgb; }
-  fr = sat(fr / 12., 1.38);
+  fr = sat(fr / 12., 1.38 * satK);
   float clr = .08 + .80 * sstep(.18, .72, bt);
   vec3 c = mix(fr, sharp, clr);
   float lip = sstep(.68, .98, bt), veil = mix(coreA, rimA, lip);
@@ -266,9 +266,9 @@ function lqInit() {
   const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
   [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  const U = {}; ["srcSize", "origin", "isl", "scale", "R", "bezel", "maxDisp", "blurPx", "coreA", "rimA", "dark", "dpr", "tint"].forEach(k => U[k] = gl.getUniformLocation(pr, k));
+  const U = {}; ["srcSize", "origin", "isl", "scale", "R", "bezel", "maxDisp", "blurPx", "coreA", "rimA", "dark", "dpr", "tint", "satK"].forEach(k => U[k] = gl.getUniformLocation(pr, k));
   cv.addEventListener("webglcontextlost", e => { e.preventDefault(); lqGL = null; });
-  return { gl, cv, U, srcKey: "", drawKey: "" };
+  return { gl, cv, U, srcKey: "", drawKey: "", box: [0, 0, 0, 0] };
 }
 function renderLiquidGL() {
   const src = APP ? (BD.on && bdCanvas.width ? bdCanvas : null) : $("wall");
@@ -282,27 +282,35 @@ function renderLiquidGL() {
   const scale = src.width / (APP ? (BD.rect[2] - BD.rect[0] || 1) : (desk.clientWidth || 1));
   // 後面的畫面變了才重新上傳（網頁：換桌布；電腦版：新的一張截圖）
   const sk = APP ? "bd" + BD.v : wallId + "|" + src.width + "x" + src.height + "|" + (drawWall.v || 0);
-  if (sk !== lqGL.srcKey) {
+  // 電腦版收著時只拿島旁邊那一塊（透鏡、柔焦會用到島外約 60px，沿 32 點切，縮小的貼圖才跟整張的一樣）；
+  // 展開、收起的途中拿整張，不用邊變大邊重拿
+  const all = [0, 0, src.width, src.height], small = APP && H < 60 && !island.classList.contains("open");
+  const box = m => !small ? all : [ox - m, oy - m, ox + W + m, oy + H + m].map((v, i) => Math.max(0, Math.min(all[2 + i % 2], (i < 2 ? Math.floor : Math.ceil)(v * scale / 32) * 32)));
+  const nb = box(62);
+  if (sk !== lqGL.srcKey || nb.some((v, i) => i < 2 ? v < lqGL.box[i] : v > lqGL.box[i])) {
+    const b = box(94), [x, y, x1, y1] = lqGL.box = b[2] - b[0] > 8 && b[3] - b[1] > 8 ? b : all;
     lqGL.srcKey = sk;
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, x1 - x, y1 - y, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
+  const B = lqGL.box;
   const rad = Math.min(parseFloat(getComputedStyle(island).borderTopLeftRadius) || 0, W / 2, H / 2);
   const tint = auto.tint || (auto.darkText ? [252, 253, 255] : [14, 17, 24]), coreA = auto.tintA ?? .18;
-  const dk = [sk, ox.toFixed(1), oy.toFixed(1), W, H, rad.toFixed(1), tint.join(), coreA.toFixed(2), S.blur, dpr].join("|");
+  const dk = [sk, B.join(), ox.toFixed(1), oy.toFixed(1), W, H, rad.toFixed(1), tint.join(), coreA.toFixed(2), S.blur, dpr].join("|");
   if (dk === lqGL.drawKey) return;
   lqGL.drawKey = dk;
   const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
   if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
   gl.viewport(0, 0, cw, ch);
   const big = H > 80;
-  gl.uniform2f(U.srcSize, src.width, src.height); gl.uniform2f(U.origin, ox, oy); gl.uniform2f(U.isl, W, H);
+  gl.uniform2f(U.srcSize, B[2] - B[0], B[3] - B[1]); gl.uniform2f(U.origin, ox - B[0] / scale, oy - B[1] / scale); gl.uniform2f(U.isl, W, H);
   gl.uniform1f(U.scale, scale); gl.uniform1f(U.R, rad); gl.uniform1f(U.dpr, dpr);
   gl.uniform1f(U.bezel, big ? Math.min(23, Math.min(W, H) / 2 * .68) : Math.min(11.5, Math.min(W, H) / 2 * .6));
   gl.uniform1f(U.maxDisp, big ? 22 : 15.5);
   gl.uniform1f(U.blurPx, Math.max(5, (S.blur || 16) * .95));
   gl.uniform1f(U.coreA, coreA); gl.uniform1f(U.rimA, Math.max(coreA * .62, Math.min(coreA, .18)));
-  gl.uniform1f(U.dark, auto.darkText ? 1 : 0);
+  gl.uniform1f(U.dark, auto.darkText ? 1 : 0); gl.uniform1f(U.satK, APP ? 1.2 : 1);   // 電腦版截來的圖沒有先加飽和度
   gl.uniform3f(U.tint, tint[0] / 255, tint[1] / 255, tint[2] / 255);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
