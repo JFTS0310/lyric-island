@@ -527,13 +527,18 @@
   .sb-l { left: var(--sdIn); }
   .sb-r { right: var(--sdIn); }
   .scol:lang(ja) { font-family: var(--fontJa), "Yu Gothic UI", sans-serif; }
+  /* 夾在中文（日文）之間的標點：不讓英文字體先挑（hanMarks） */
+  .hp { font-family: var(--hanZh); } .hp:lang(ja) { font-family: var(--hanJa); }
   .scol { position: absolute; top: 0; max-height: var(--sdH); white-space: normal; transition: opacity .5s ease; }
   .sb-l .scol { left: 0; writing-mode: vertical-lr; }
   .sb-r .scol { right: 0; writing-mode: vertical-rl; }
   /* 欄後面是亮的：黑字白暈（每一邊自己判斷） */
   .sidebox.ink-dark { color: #111;
     text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 3px rgba(255,255,255,.7), 0 0 10px rgba(255,255,255,.5), 0 0 22px rgba(255,255,255,.3); }
-  /* 每個字自己判斷（S.sideInk = "char"） */
+  /* 一句字一半在深色、一半在淺色上：暈加深，跟背景同色的那幾個字才看得清楚 */
+  .sidebox.ink-mix { text-shadow: 0 0 1px #000, 0 0 2px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.85), 0 0 9px rgba(0,0,0,.6), 0 0 22px rgba(0,0,0,.3); }
+  .sidebox.ink-dark.ink-mix { text-shadow: 0 0 1px #fff, 0 0 2px rgba(255,255,255,.95), 0 0 4px rgba(255,255,255,.85), 0 0 9px rgba(255,255,255,.6), 0 0 22px rgba(255,255,255,.35); }
+  /* 每個字自己判斷（S.sideInk = "each"） */
   .sc.inkd { color: #111;
     text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 3px rgba(255,255,255,.7), 0 0 10px rgba(255,255,255,.5), 0 0 22px rgba(255,255,255,.3); }
   /* 一行一個 .sline（sideFit 排好）：第二行起每行往下錯開兩個字 */
@@ -1905,7 +1910,7 @@
           <label>英文歌<select id="sideEn"><option value="v">直排</option><option value="h">橫排</option></select></label></div><span></span></div>
         <div class="row" data-for="side" id="sideSizeRow"><label for="sideSize">兩側字的大小</label><input type="range" id="sideSize" min="60" max="200" step="5"><output for="sideSize"></output></div>
         <div class="row" data-for="side"><label for="sideInk">黑字或白字</label>
-          <select id="sideInk"><option value="char">每個字看自己後面</option><option value="line">整句同一個顏色</option></select><span></span></div>
+          <select id="sideInk"><option value="line">整句同一個顏色</option><option value="each">每個字看自己後面</option></select><span></span></div>
         <div class="row" data-for="sideV"><label for="sideEdge">直排離左右邊</label><input type="range" id="sideEdge" min="0" max="35" step="0.5"><output for="sideEdge"></output></div>
         <div class="row" data-for="sideV"><label for="sideTop">直排離上面</label><input type="range" id="sideTop" min="2" max="60" step="1"><output for="sideTop"></output></div>
         <div class="row" data-for="sideH"><label for="hzEdge">橫排離左右邊</label><input type="range" id="hzEdge" min="0" max="35" step="0.5"><output for="hzEdge"></output></div>
@@ -2412,6 +2417,10 @@ Object.assign(EN, {
   "歌詞時間與字": "Lyric timing and text", "字的大小": "Text size", "兩側字的大小": "Side text size", "太慢往右拉。只有這首不準：移到島上按音符圖示": "Late? Drag right. Only this song? Use the note icon on the island.",
   "按島左邊的日曆小圓，直接打「買牛奶」": "Calendar circle left of the island, type “buy milk”", "按島左邊的日曆小圓，打「25分 煮麵」": "Calendar circle left of the island, type “25 min noodles”",
   "加行程": "Add an event", "按島左邊的日曆小圓，打「明天 14:00 考試」": "Calendar circle left of the island, type “tomorrow 14:00 exam”", "日曆小圓 → 一週，在日期旁邊": "Calendar circle → Week, next to the dates",
+  "裝進電腦": "Install it", "按一下就好，以後清「下載」也不會不見": "One click, so clearing Downloads won't remove it", "安裝中…": "Installing…", "裝好了": "Installed", "沒有裝成": "Not installed", "正在換過去…": "Switching over…",
+  "照原本的用。設定的「常用」可以再試一次": "Still running as before. You can try again in Settings → Home", "以後在開始功能表打開，下載的那個檔可以刪了": "Open it from the Start menu from now on. You can delete the downloaded file",
+  "沒有裝成，照原本的用。等一下再試": "Couldn't install; still running as before. Try again in a moment", "裝好了，正在換過去…": "Installed. Switching over…", "開始功能表找得到，清「下載」也不會不見。設定都會留著": "Puts it in the Start menu, and clearing Downloads won't remove it. Your settings stay", "安裝": "Install",
+  "Windows 的「設定」→「應用程式」，找「歌詞靈動島」按「解除安裝」。會問設定和行程要不要一起刪": "Windows Settings → Apps: find Lyric Island and choose Uninstall. It asks whether to delete your settings and plans too",
   "放到另一個螢幕": "Move to another screen", "移除程式": "Remove the app", "先關掉「開機自動啟動」，在右下角的圖示按右鍵「結束」，再刪掉 LyricIsland.exe。設定、行程、日曆網址在 %APPDATA%\\LyricIsland，不要了也一起刪": "Turn off “Start with Windows”, right-click the icon at the bottom right and choose Quit, then delete LyricIsland.exe. Settings, plans and calendar links are in %APPDATA%\\LyricIsland; delete that too if you don't need them", "網頁版 Spotify、YouTube": "Spotify web player, YouTube", "不會有歌詞，只跟 Spotify 電腦版": "No lyrics there. Only the Spotify desktop app works", "回報問題": "Report a problem", "到 github.com/jfts0310/lyric-island/issues": "Go to github.com/jfts0310/lyric-island/issues", "按住島，拖到那個螢幕再放開": "Drag the island onto that screen and let go",
   "開始前 15 分鐘起，在提醒和日曆小圓裡": "From 15 min before it starts, in the reminder and the calendar circle", "調歌詞：早一點、晚一點、換一份、不顯示": "Adjust lyrics: earlier, later, another version, or hide them", "看整首歌詞，點一句跳過去": "Full lyrics, click a line to jump there", "複製歌名和歌手": "Copy song and artist", "在島上按右鍵（要版本 14）": "Right-click the island (needs version 14)", "滑鼠移到島上，按音符圖示": "Hover the island, press the note icon", "滑鼠移到島上，按眼睛圖示": "Hover the island, press the eye icon", "語言 Language": "語言 Language",
   "毛玻璃背景（截圖、錄影拍不到島時關掉這個）": "Frosted glass (turn off if the island is missing from screenshots)", "自己打的行程和捷徑只存在這台電腦，不會同步到別台。": "Plans you type and shortcuts are stored on this computer only.",
@@ -2510,7 +2519,7 @@ const ALBUMS = [
 
 const BASE = { colorMode: "mono", hi: "#ffffff", fg: "#9a9a9a", material: "glass", bg: "#000000", alpha: 22, blur: 18, radius: 30,
   jump: 30, tilt: 40, typeSpeed: 15, showNext: false, cover: false, eq: false, stroke: false, glow: false, wordShine: true, expandMode: "stack",
-  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideInk: "char", sideSize: 100, sideFx: "hop", sideEdge: 2.5, sideTop: 16, hzEdge: 2.5, hzTop: 16, sideZh: "v", sideJa: "v", sideEn: "h", fontEn: "", fontJa: "", springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
+  feather: 0, hollow: false, fxParticles: false, widthMode: "auto", width: 360, height: 36, sideAvoid: "fade", sideInk: "line", sideSize: 100, sideFx: "hop", sideEdge: 2.5, sideTop: 16, hzEdge: 2.5, hzTop: 16, sideZh: "v", sideJa: "v", sideEn: "h", fontEn: "", fontJa: "", springBounce: 0, lineBounce: 50, springDur: 560, peek: false, fxPulse: false, fxRim: false, fxRipple: false, fxSpectrum: false, fxHop: false, fxAmbient: false, beatAmt: 60, glowColor: "white" };
 const FIRST_STYLE = "sideWen";   // 沒存過樣式的人看到的；已經在用的人照自己存的
 const BLACK_BG = { material: "solid", bg: "#000000", alpha: 100, feather: 20 };
 const PRESETS = [
@@ -2708,10 +2717,10 @@ function uiFont(text, song) {   // song：歌名、歌手，有假名的用日�
   if (!n) for (const c of text) if (!uiSeen.has(c)) { uiSeen.add(c); if (c >= "\u3400" && c < "\ua000" && !inBig5(c)) n = "Noto Sans SC"; }
   if (n && !fontStay.has(n)) { fontStay.add(n); linkFonts(); }
 }
-function fontStack(lang) {
-  const P = FONT_PAIRS[S.font] || {}, en = S.fontEn, ja = S.fontJa;
+function fontStack(lang, han) {   // han：夾在中文之間的標點用的，沒有英文字體
+  const P = FONT_PAIRS[S.font] || {}, en = han ? "" : S.fontEn, la = han ? "" : P.latin, ja = S.fontJa;
   // 只挑了日文字體時，日文句子裡的英文也用它自己的
-  const order = lang === "ja" ? [en || (ja ? "" : P.latin), ja, P.ja, S.font, P.sc] : [en || P.latin, S.font, P.sc, ja, P.ja];
+  const order = lang === "ja" ? [en || (ja ? "" : la), ja, P.ja, S.font, P.sc] : [en || la, S.font, P.sc, ja, P.ja];
   return [...new Set(order.filter(Boolean))].map(f => `"${f}"`).join(", ") + ', "Noto Sans SC", "Microsoft JhengHei", "Microsoft YaHei", "Yu Gothic UI", sans-serif';
 }
 // 一首歌有四分之一以上的句子出現假名就當成日文歌，連只有漢字的句子也用日文字體
@@ -2721,6 +2730,47 @@ function lineLang(text) {
   if (langOfLRC !== LRC) { langOfLRC = LRC; songJa = LRC.filter(l => hasKana(l[1])).length >= Math.max(1, LRC.length * .25); }
   if (hasKana(text) || (songJa && /[\u4e00-\u9fff]/.test(text))) return "ja";
   return /[\u4e00-\u9fff]/.test(text) ? "zh-Hant" : /[A-Za-z]/.test(text) ? "en" : "";
+}
+// 標點看它靠著誰：靠著中日韓文字的用中文（日文）字體，靠著英文、數字的才用英文字體（使用者 12-25）。
+// 前括號、前引號看後面的字，其他看前面的字，那一邊沒有字就看另一邊。回傳每個字要不要換，都不用換回 null。全形標點英文字體裡本來就沒有，不用管
+const HAN = /[\u3040-\u30ff\u31f0-\u31ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\uff66-\uff9f\u{20000}-\u{3ffff}]/u;
+function hanMarks(text) {
+  if (!HAN.test(text) || !/[^\p{L}\p{M}\p{N}\s\u3000-\u303f\uff00-\uffef]/u.test(text)) return null;
+  const a = [...text], kind = a.map(c => HAN.test(c) ? 1 : /[\p{L}\p{M}\p{N}]/u.test(c) ? 2 : 0), after = [];
+  for (let i = a.length, n = 0; i--;) { after[i] = n; n = kind[i] || n; }
+  let before = 0, quote = false;
+  const out = a.map((c, i) => {
+    if (kind[i]) { before = kind[i]; return false; }
+    if (/[\s\u3000-\u303f\uff00-\uffef]/.test(c)) return false;
+    const open = c === '"' ? (quote = !quote) : /[\p{Ps}\p{Pi}]/u.test(c);
+    return (open ? after[i] || before : before || after[i]) === 1;
+  });
+  return out.includes(true) ? out : null;
+}
+// 直排時半形的標點會橫躺：換成全形的，連續幾個點合成刪節號
+function vertText(text) {
+  const h = hanMarks(text);
+  if (!h) return text;
+  let s = "", dots = 0;
+  const flush = () => { s += dots > 1 ? "…".repeat(Math.ceil(dots / 3)) : dots ? "。" : ""; dots = 0; };
+  [...text].forEach((c, i) => {
+    if (h[i] && c === ".") { dots++; return; }
+    flush();
+    s += h[i] && /[!?,:;()~&]/.test(c) ? String.fromCharCode(c.charCodeAt(0) + 0xfee0) : c;
+  });
+  flush();
+  return s;
+}
+// 整句一起放（不是一個字一個 span）的地方用；font：量寬度的那個元素拿不到變數，直接給字體
+function putLine(el, text, font) {
+  const h = hanMarks(text);
+  if (!h) { el.textContent = text; return; }
+  el.replaceChildren(...[...text].map((c, i) => {
+    if (!h[i]) return c;
+    const e = document.createElement("span");
+    e.className = "hp"; e.textContent = c; if (font) e.style.fontFamily = font;
+    return e;
+  }));
 }
 // 整首歌算哪一種語言，決定兩側歌詞直排或橫排：日文、中文（和韓文）、其他都算英文
 let sdLRC = null, sdLang = "zh";
@@ -2840,7 +2890,8 @@ if (APPSET) {
       <label class="check" hidden><input type="checkbox" data-pref="glass"> 毛玻璃背景（截圖、錄影拍不到島時關掉這個）</label>
       <div class="row" id="langRow"><label>語言 Language</label><span></span></div>
       <div class="row say" id="bkRow"><label id="bkLab" data-dyn></label><button class="sound-btn" id="bkSave" type="button">存成檔案</button><button class="sound-btn" id="bkLoad" type="button" data-dyn></button><input type="file" id="bkFile" accept=".json" hidden></div>
-      <div class="row say" id="verRow" hidden><label id="verLab" data-dyn></label><button class="sound-btn" id="verChk" type="button" data-dyn></button></div></div></div>`);
+      <div class="row say" id="verRow" hidden><label id="verLab" data-dyn></label><button class="sound-btn" id="verChk" type="button" data-dyn></button></div>
+      <div class="row say" id="instRow" hidden><label id="instLab" data-dyn></label><button class="sound-btn" id="instBtn" type="button" data-dyn></button></div></div></div>`);
   home.querySelector("#langRow span").replaceWith(document.querySelector(".langsw"));
   home.id = "homePage";
   document.querySelector("main .lead").before(home);
@@ -3181,6 +3232,7 @@ function autoColor() {
 function apply() {
   syncXpick();
   if (S.material === "frost") S.material = "glass";   // 磨砂玻璃拿掉了（跟玻璃看起來一樣）
+  if (S.sideInk === "char") S.sideInk = "line";   // 舊的預設是每個字各看各的，大家存的都是它；使用者 12-25 改成整句同一個顏色，要各看各的現在存 "each"
   if (APP_HOST) S.feather = 0;   // 電腦版沒有羽化（透明視窗後面沒有東西可以模糊），設定裡也藏起來
   if (RHYTHM_OFF) FX_KEYS.forEach(k => { S[k] = false; });
   const ws = FONT_W[S.font] || [400, 500, 700, 900];
@@ -3192,6 +3244,7 @@ function apply() {
   st.setProperty("--font", `"${S.font}"`);
   st.setProperty("--fontZh", fontStack("zh"));
   st.setProperty("--fontJa", fontStack("ja"));
+  st.setProperty("--hanZh", fontStack("zh", true)); st.setProperty("--hanJa", fontStack("ja", true));
   const FP = FONT_PAIRS[S.font] || {};
   fontMiss();
   $("fontInfo").textContent = S.fontEn && S.fontJa ? "" : T("英文用 {a}，日文用 {b}", { a: S.fontEn || FP.latin || T("同一個字體"), b: S.fontJa || FP.ja || S.font });
@@ -3199,7 +3252,7 @@ function apply() {
   desk.style.fontSynthesis = S.fontEn || S.fontJa ? "none" : "";   // 這些字體大多只有一種粗細，不要讓瀏覽器硬描粗
   st.setProperty("--weight", S.weight);
   // 兩側的歌詞不在島裡面，拿不到島上的變數，也要設一份
-  ["sideL", "sideR"].forEach(id => ["--font", "--fontZh", "--fontJa", "--weight"].forEach(k => $(id).style.setProperty(k, st.getPropertyValue(k))));
+  ["sideL", "sideR"].forEach(id => ["--font", "--fontZh", "--fontJa", "--hanZh", "--hanJa", "--weight"].forEach(k => $(id).style.setProperty(k, st.getPropertyValue(k))));
   st.setProperty("--size", S.size + "px");
   st.setProperty("--blur", S.blur + "px");
   st.setProperty("--radius", S.radius >= 30 ? "999px" : S.radius + "px");
@@ -3451,11 +3504,11 @@ function makeLine(text, animate, idx) {
   let wd = null;
   // 一個字一個字出現的樣式：長句（尤其英文）照原本的間隔會唱完了還沒出現完，縮短間隔，最慢在這句的一半時間、1.6 秒內全部出來
   const slot = LRC[idx] ? Math.max(.5, (LRC[idx + 1] ? LRC[idx + 1][0] : LRC[idx][0] + 6) - LRC[idx][0]) : 6;
-  const q = Math.min(1, Math.min(1600, slot * 500) / Math.max(1, [...text].length * 55));
+  const q = Math.min(1, Math.min(1600, slot * 500) / Math.max(1, [...text].length * 55)), hp = hanMarks(text);
   d.style.setProperty("--q", q.toFixed(3));
   d._chs = [...text].map((c, i) => {
     const s = document.createElement("span");
-    s.className = c === " " ? "ch sp" : "ch"; s.textContent = c;
+    s.className = c === " " ? "ch sp" : hp && hp[i] ? "ch hp" : "ch"; s.textContent = c;
     const v = { "--i": i };
     if (S.anim === "type") Object.assign(v, { "--r0": sp(4 * k) + "deg", "--y0": sp(2.5 * k) + "px", "--ink": 1 - r() * .35 * Math.min(1, k * 2) });
     if (S.anim === "scatter") {
@@ -3518,9 +3571,9 @@ function buildRoll(slot) {
   const box = document.createElement("div");
   box.className = "roll";
   box._rls = LRC.map(([, text]) => {
-    const rl = document.createElement("div"), rin = document.createElement("span");
+    const rl = document.createElement("div"), rin = document.createElement("span"), hp = hanMarks(text);
     rl.className = "rl"; rin.className = "rin"; setLang(rl, text);
-    rl._chs = [...text].map(c => { const s = document.createElement("span"); s.className = "ch"; s.textContent = c; rin.appendChild(s); return s; });
+    rl._chs = [...text].map((c, i) => { const s = document.createElement("span"); s.className = hp && hp[i] ? "ch hp" : "ch"; s.textContent = c; rin.appendChild(s); return s; });
     phraseWrap(rin, text);
     rl._rin = rin; rl.appendChild(rin); box.appendChild(rl);
     return rl;
@@ -3615,7 +3668,7 @@ function showLine(i) {
   });
   document.querySelectorAll("[data-next]").forEach(n => {
     n.classList.add("swap");
-    setTimeout(() => { n.textContent = next; setLang(n, next); n.classList.remove("swap"); }, 200);
+    setTimeout(() => { putLine(n, next); setLang(n, next); n.classList.remove("swap"); }, 200);
   });
   if (S.anim === "bounce") {
     island.classList.remove("kick"); void island.offsetWidth; island.classList.add("kick");
@@ -3623,7 +3676,7 @@ function showLine(i) {
   fit();
 }
 
-const meas = document.createElement("span");
+const meas = document.createElement("span"), measLine = text => putLine(meas, text, fontStack(lineLang(text), true));
 meas.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;left:-9999px";
 document.body.appendChild(meas);
 
@@ -3635,7 +3688,7 @@ function natW(text, px) {
   const f = `${S.weight} ${px}px ${fontStack(lineLang(text))}`, k = f + "|" + text;
   let w = natCache.get(k);
   if (w == null) {
-    meas.style.font = f; meas.textContent = text;
+    meas.style.font = f; measLine(text);
     w = meas.getBoundingClientRect().width;
     if (natCache.size > 1500) natCache.clear();
     natCache.set(k, w);
@@ -3691,14 +3744,14 @@ function fit() {
   if (S.showNext) {
     const nx = LRC[(cur + 1) % LRC.length][1];
     meas.style.font = `${S.weight} ${S.size * .72}px ${fontStack(lineLang(nx))}`;
-    meas.textContent = nx;
+    measLine(nx);
     w = Math.max(w, meas.offsetWidth);
   }
   // 捲動模式露出前後句：前後句（縮成 90%）比較長時也要放得下
   if (S.anim === "roll" && S.peek) for (const l of [LRC[cur - 1], LRC[cur + 1]]) {
     if (!l) continue;
     meas.style.font = `${S.weight} ${S.size}px ${fontStack(lineLang(l[1]))}`;
-    meas.textContent = l[1];
+    measLine(l[1]);
     w = Math.max(w, meas.offsetWidth * .9);
   }
   const roll = S.anim === "roll";
@@ -3800,7 +3853,7 @@ function songNeeds2(maxW) {
   if (k !== l2Key) {
     l2Key = k;
     l2Val = S.anim !== "roll" && LRC.some(([, x]) => {
-      meas.style.font = `${S.weight} ${S.size * 1.35}px ${fontStack(lineLang(x))}`; meas.textContent = x;
+      meas.style.font = `${S.weight} ${S.size * 1.35}px ${fontStack(lineLang(x))}`; measLine(x);
       return meas.offsetWidth + 42 > maxW;
     });
     island.classList.toggle("lyr2", l2Val);
@@ -3876,13 +3929,16 @@ function sideCol(text, idx) {
   const hz = !!desk._hz;
   d.className = hz ? "scol hz" : "scol"; setLang(d, text);
   if (text.length > 800) text = text.slice(0, 800);   // 三行再怎樣也放不下這麼多
-  let wd = null, n = 0;
+  if (!hz) text = vertText(text);
+  let wd = null, n = 0, at = 0;
+  const hp = hanMarks(text);
   // 直排裡一兩位數的數字（17 歲、凌晨 3 點）擠成一格立著放，不然中文是正的、數字倒著；三位以上、跟英文連在一起的照舊
   for (const [c, up] of hz ? [...text].map(c => [c]) : text.matchAll(SIDE_CH)) {
     // 橫排時標點跟著前後的英文字走，逗號才不會自己飄走
     const latin = !up && /[\p{L}\p{N}'’-]/u.test(c) && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(c) || (hz && /[!-~‘’“”…–—]/.test(c));
     const e = document.createElement("span");
-    e.className = c === " " ? "sc sp" : up ? "sc up" : "sc"; e.textContent = c;
+    e.className = c === " " ? "sc sp" : up ? "sc up" : hp && hp[at] ? "sc hp" : "sc"; e.textContent = c;
+    at += [...c].length;
     if (latin) {
       if (!wd) { wd = document.createElement("span"); wd.className = "sw"; d.appendChild(wd); n++; }
       // 字母比中文字小，歪斜、上下偏移、大小差別都減半，單字才讀得出來
@@ -4020,28 +4076,31 @@ function sideFit(d) {
   }));
   const last = d.lastElementChild, cells = [...last.querySelectorAll(".sc:not(.sp)")];
   if (fits) for (let g = .99; g > .91 && sz(last) > H + 1; g -= .01) d.style.fontSize = fs * f * g + "px";
-  while (sz(last) > H + 1 && cells.length > 2) { cells.pop().remove(); cells[cells.length - 1].textContent = "…"; }
+  while (sz(last) > H + 1 && cells.length > 2) { cells.pop().remove(); const z = cells[cells.length - 1]; z.textContent = "…"; z.classList.toggle("hp", d.lang !== "en"); }
 }
 const sideOf = k => (k % 2 ? $("sideR") : $("sideL"));
 // 看字後面亮不亮：平均亮度 > .5 用黑字白暈，< .4 用白字黑暈，中間維持原狀（才不會一直換）。
-// 每個字各看各的（sideInk = "char"），或整句看同一塊（"line"）。
+// 整句同一個顏色（sideInk = "line"，預設）：每一行字分三段量，照字數平均，三段差很多就把暈加深；或每個字各看各的（"each"）。
 // 網頁從桌布 canvas 取；電腦版由程式每秒截一次（縮很小）回傳亮度。量的是字佔的那一塊，欄位可以放三行，大半是空的
-const sideToneRect = id => { const b = $(id), r = b.getBoundingClientRect(); return sideRect(b) || [r.left, r.top, r.right, r.bottom]; };
 function toneSpots() {
-  if (S.sideInk === "line") return ["sideL", "sideR"].map(id => ({ box: $(id), r: sideToneRect(id) }));
   const d = desk.getBoundingClientRect(), out = [];
   document.querySelectorAll(".scol:not(.out)").forEach(c => {
     const b = c.parentElement, x0 = d.left + b.offsetLeft + c.offsetLeft, y0 = d.top + b.offsetTop + c.offsetTop;
     // 用排版的位置，不管字正跳到哪裡
-    c.querySelectorAll(".sc:not(.sp)").forEach(e => { const x = x0 + e.offsetLeft, y = y0 + e.offsetTop; out.push({ el: e, r: [x, y, x + e.offsetWidth, y + e.offsetHeight] }); });
+    const at = (e, z = e) => [x0 + Math.min(e.offsetLeft, z.offsetLeft), y0 + Math.min(e.offsetTop, z.offsetTop), x0 + Math.max(e.offsetLeft + e.offsetWidth, z.offsetLeft + z.offsetWidth), y0 + Math.max(e.offsetTop + e.offsetHeight, z.offsetTop + z.offsetHeight)];
+    if (S.sideInk === "each") c.querySelectorAll(".sc:not(.sp)").forEach(e => out.push({ el: e, r: at(e) }));
+    else c.querySelectorAll(".sline").forEach(l => {
+      const q = l.querySelectorAll(".sc:not(.sp)"), m = Math.min(3, q.length);
+      for (let i = 0; i < m; i++) { const a = Math.floor(i * q.length / m), z = Math.floor((i + 1) * q.length / m) - 1; out.push({ box: b, n: z - a + 1, r: at(q[a], q[z]) }); }
+    });
   });
   return out;
 }
 let askSideTone = () => sideTone();
 function sideTone(lums, spots = toneSpots()) {
-  const each = S.sideInk !== "line";
+  const each = S.sideInk === "each";
   if (spots.some(s => each ? !s.el : !s.box)) return;   // 等亮度回來時剛好換了「黑字或白字」
-  if (each) ["sideL", "sideR"].forEach(id => $(id).classList.remove("ink-dark")); else document.querySelectorAll(".sc.inkd").forEach(e => e.classList.remove("inkd"));
+  if (each) ["sideL", "sideR"].forEach(id => $(id).classList.remove("ink-dark", "ink-mix")); else document.querySelectorAll(".sc.inkd").forEach(e => e.classList.remove("inkd"));
   const Ls = spots.map(({ r }, k) => {
     let L = lums && lums[k];
     if (L == null && !APP) {
@@ -4054,10 +4113,16 @@ function sideTone(lums, spots = toneSpots()) {
     }
     return L;
   });
-  const dark = spots.map((s, k) => Ls[k] > .5 || !(Ls[k] < .4) && (each ? s.el.classList.contains("inkd") : s.box.classList.contains("ink-dark")));
+  if (!each) return ["sideL", "sideR"].forEach(id => {
+    const b = $(id); let sum = 0, n = 0, lo = 1, hi = 0;
+    spots.forEach((s, k) => { const L = Ls[k]; if (s.box === b && L != null) { sum += L * s.n; n += s.n; lo = Math.min(lo, L); hi = Math.max(hi, L); } });
+    if (!n) return;
+    b.classList.toggle("ink-dark", sum / n > .5 || !(sum / n < .4) && b.classList.contains("ink-dark"));
+    b.classList.toggle("ink-mix", hi - lo > (b.classList.contains("ink-mix") ? .25 : .35));
+  });
+  const dark = spots.map((s, k) => Ls[k] > .5 || !(Ls[k] < .4) && s.el.classList.contains("inkd"));
   spots.forEach((s, k) => {
     if (Ls[k] == null) return;
-    if (!each) return s.box.classList.toggle("ink-dark", dark[k]);
     // 前後兩個字一樣、只有自己不同，而且亮度不到非黑即白：跟著前後，才不會一個字一個字跳色
     const a = spots[k - 1], b = spots[k + 1], line = s.el.closest(".sline");
     const alone = a && b && a.el.closest(".sline") === line && b.el.closest(".sline") === line && dark[k - 1] === dark[k + 1] && dark[k] !== dark[k - 1];
@@ -4114,7 +4179,7 @@ function sideRefit() {
 // 整首要用的字先載入好；載入完字的寬度會變，重排一次
 let sdFontKey = "";
 function sideFont() {
-  const f = `${S.weight} 30px ${fontStack(songLang() === "ja" ? "ja" : "zh").split(", ").slice(0, 3).join(", ")}`, x = LRC.map(l => l[1]).join(""), k = f + "|" + x.slice(0, 80) + x.length;
+  const f = `${S.weight} 30px ${fontStack(songLang() === "ja" ? "ja" : "zh").split(", ").slice(0, 3).join(", ")}`, x = LRC.map(l => desk._hz ? l[1] : vertText(l[1])).join(""), k = f + "|" + x.slice(0, 80) + x.length;
   if (k === sdFontKey) return;
   sdFontKey = k;
   if (!document.fonts.check(f, x)) document.fonts.load(f, x).then(() => { if (sdFontKey === k && S.anim === "side" && cur >= 0 && !idle) sideRefit(); }, () => {});
@@ -4718,7 +4783,7 @@ function setPinned(v, press = true) {
 island.addEventListener("click", e => {
   if (island.classList.contains("welcome")) { endWelcome(); return; }
   if (!justDragged && island.classList.contains("ntbig") && (!island.classList.contains("open") || e.target.closest(".x-notice"))) { noticeClick(e.target, e); return; }
-  if (!justDragged && island.classList.contains("ntupd") && (!island.classList.contains("open") || e.target.closest(".x-notice"))) { if (noticeCur && noticeCur[3] === "@auto") autoGo(); else updGo(sayUpd); return; }
+  if (!justDragged && island.classList.contains("ntupd") && (!island.classList.contains("open") || e.target.closest(".x-notice"))) { (noticeCur && NT_GO[noticeCur[3]] || NT_GO["@upd"])(); return; }
   // 點列出來的某一句：跳過去（歌詞時間調過的要扣回來；早 0.15 秒，第一個字才不會被切掉）。不會變成固定
   const rl = !justDragged && island.classList.contains("open") && performance.now() - openedAt > 300 && !(spTrack && (island.dataset.lyr || spTrack.lyrics === "inst")) && e.target.closest(".x-lyric .rl.go"), li = rl ? rl.parentNode._rls.indexOf(rl) : -1;
   if (li >= 0 && LRC[li]) { seekTo(LRC[li][0] - (spTrack ? lyrOffset + songOff() : 0) - .15, true); return; }
@@ -6245,7 +6310,7 @@ function showNotice(when, text, imp = false, ev = "", marks = [], again = false)
   noticeEv = imp && evt && CAN_DONE.test(evt.title) ? ev : "";
   island.querySelectorAll('[data-nt="done"]').forEach(b => { b.hidden = !noticeEv; });
   if (imp && !APP && !APPSET && !$("calInput").value && document.querySelector(".panel.on")) closePanels();   // 網頁版的面板會蓋住提醒；正在打字就不關
-  noticeOn = true; noticeImp = imp; island.classList.remove("ntlater"); island.classList.add("notice"); island.classList.toggle("ntbig", imp); island.classList.toggle("ntupd", ev === "@upd" || ev === "@auto");
+  noticeOn = true; noticeImp = imp; island.classList.remove("ntlater"); island.classList.add("notice"); island.classList.toggle("ntbig", imp); island.classList.toggle("ntupd", !!NT_GO[ev]);
   refreshNotice(false); rowNotice();
   if (APP) appHide();
   const up = island.classList.contains("open");
@@ -6397,12 +6462,14 @@ function endNotice() {
   if (noticeQ.length) setTimeout(nextNotice, 500); else seatPanel();
 }
 const pending = (k, mk) => [noticeMarks, ...noticeQ.map(q => q[4])].some(m => valOf(m).some(x => x[0] === k && x[1] === mk));
+// 按下去會做事的通知：更新、開機自動開、裝進電腦
+var NT_GO = { "@upd": () => updGo(sayUpd), "@auto": () => autoGo(), "@inst": () => instGo() };
 // 排隊的時候已經打勾或刪掉的就不用說了
 function nextNotice() {
   if (noticeOn || (quiet() && noticeQ.every(q => q[5]))) return;
   while (noticeQ.length) {
     const q = noticeQ.shift(), ev = q[3] && allEvents().find(e => e.id === q[3]);
-    if (!q[3] || q[3] === "@upd" || q[3] === "@auto" || (ev && !ev.done)) { showNotice(...q); return; }
+    if (!q[3] || NT_GO[q[3]] || (ev && !ev.done)) { showNotice(...q); return; }
   }
 }
 const notified = new Set(), missed = new Set();   // missed：說的時候人不在（5 分鐘以上沒動電腦）
@@ -8336,8 +8403,32 @@ async function autoGo() {
   const p = await appCall("set_pref", "autostart", true);
   showNotice(T("開機自動啟動"), T(p && p.autostart ? "開好了。設定的「常用」可以關" : "沒有設成。到設定的「常用」再試一次"));
 }
+// 版本 14 起可以裝進電腦（app/install.py）。第一次用的人打開就裝好了；本來就在用的、還放在下載資料夾的，聽到第三首時問一次
+let inst = "";   // in＝裝好了，out＝還沒，空的＝不能裝（舊版、開發用）
+const instAsk = async () => inst = window.pywebview?.api?.install_state ? await appCall("install_state") || "" : "";
+async function askInst() {
+  if (store.get("instAsked", 0) || await instAsk() !== "out") return;
+  if (noticeOn || appHidden || idle || idleSec > 60 || quiet() || document.querySelector(".island.open, .panel.on")) { setTimeout(askInst, 6e4); return; }
+  store.set("instAsked", 1);
+  showNotice(T("裝進電腦"), T("按一下就好，以後清「下載」也不會不見"), false, "@inst");
+}
+let instBusy = false;
+async function instGo() {
+  if (instBusy) return;
+  instBusy = true; clearTimeout(noticeTimer); noticeCur[1] = T("安裝中…"); refreshNotice();
+  const ok = await instRun();
+  instBusy = false; endNotice();
+  showNotice(T(ok ? "裝好了" : "沒有裝成"), T(ok ? "正在換過去…" : "照原本的用。設定的「常用」可以再試一次"));
+}
+// 裝好之後島會關掉、換裝好的那份打開，打開時再說一聲（instDone）
+async function instRun() {
+  store.set("instDone", 1);
+  const ok = await appCall("install").catch(() => null) === "";
+  if (!ok) store.set("instDone", 0);
+  return ok;
+}
 function appLoadTrack(m) {
-  if (++heard === 3) setTimeout(askAuto, 8000);
+  if (++heard === 3) setTimeout(() => { askAuto(); askInst(); }, 8000);
   const info = { id: m.id, name: m.title || "", album: m.album || "", dur: m.dur > 1 ? m.dur : 600, artist: m.artist || "",
     first: (m.artist || "").split(/\s*[,、&;／/]\s*/)[0], art: m.thumb || "", lyrics: "loading", tid: "" };
   spTrack = info;
@@ -8685,6 +8776,17 @@ async function checkAppUpdate() {
 if (APPSET) $("verChk").addEventListener("click", () => VER.web <= VER.now ? checkAppUpdate() : updCan() ? updGo(setUpd) : openUrl(RELEASE));
 if (APPSET) $("appUpd").querySelector("a").addEventListener("click", e => { if (updCan()) { e.preventDefault(); updGo(setUpd); } });
 function setUpd() { if (VER.job) sayVer(); else checkAppUpdate(); }
+// 還沒裝進電腦的人多一列「裝進電腦」
+let instSt = "";
+function sayInst() {
+  $("instRow").hidden = inst !== "out"; if (inst !== "out") return;
+  $("instLab").innerHTML = `${esc(T("裝進電腦"))}<span class="q-hint">${esc(T(instSt === "bad" ? "沒有裝成，照原本的用。等一下再試" : instSt === "ok" ? "裝好了，正在換過去…" : "開始功能表找得到，清「下載」也不會不見。設定都會留著"))}</span>`;
+  $("instBtn").textContent = T(instSt === "go" ? "安裝中…" : instSt === "bad" ? "再試一次" : "安裝"); $("instBtn").disabled = instSt === "go" || instSt === "ok";
+}
+if (APPSET) {
+  $("instBtn").addEventListener("click", async () => { instSt = "go"; sayInst(); instSt = await instRun() ? "ok" : "bad"; sayInst(); });
+  setTimeout(() => instAsk().then(sayInst), 300);
+}
 if (APPSET) setTimeout(checkAppUpdate, 300);
 
 // ---------- 設定視窗：常用頁和「找設定」 ----------
@@ -8853,7 +8955,8 @@ const FIND_MORE = { sideInk: "黑色 白色 看不清楚 看不到字 顏色 字
 const FIND_EXTRA = [["換樣式", "style", () => $("presetsSide").previousElementSibling, "島上 上面 放回 改回 兩側 不要兩側 外觀 主題 theme style side"],
   ["回到原本的樣子", "home", () => $("rstBtn").closest(".row"), "還原 原本 重設 重置 重來 復原 預設 改壞 回到 恢復 reset undo restore"],
   ["備份、換電腦", "home", () => $("bkRow"), "備份 匯出 匯入 換電腦 別台 搬到 搬過去 帶到 搬家 另一台 新電腦 重灌 存檔 帶走 backup export import transfer"],
-  ["版本和更新", "home", () => $("verRow"), "更新 新版 版本 升級 update version"]];
+  ["版本和更新", "home", () => $("verRow"), "更新 新版 版本 升級 update version"],
+  ["裝進電腦", "home", () => $("instRow"), "安裝 裝到電腦 開始功能表 下載資料夾 program files install start menu"]];
 // 島上的功能不在設定裡：搜到就寫在哪裡，不能按
 const FIND_HOW = [["加行程", "按島左邊的日曆小圓，打「明天 14:00 考試」", "加行程 新增行程 加考試 加截止 event"],
   ["一次加很多件", "日曆小圓打開後，把整段公告貼進輸入框", "貼上 公告 簡章 很多件 一次加 批次 匯入行程 paste announcement notice"],
@@ -8886,7 +8989,7 @@ function findSet(q) {
   if (!words.length) return out;
   const seen = new Set();
   document.querySelectorAll("main [data-pg] :is(.row, .check, .pos-row, .preset, .conn, #xpStyle, #gcalBox, #lkAdd, #lkReset, #testNotice, #calClear, #gcalClear)").forEach(el => {
-    if (el.closest("#quick, #verRow, #bkRow, label:has(#modAlbums), [hidden]:not(.gc-more)") || el.matches("#cnCal") || getComputedStyle(el).display === "none" && !el.classList.contains("off") && el.offsetParent === null && !el.closest(".pg-off")) return;
+    if (el.closest("#quick, #verRow, #bkRow, #instRow, label:has(#modAlbums), [hidden]:not(.gc-more)") || el.matches("#cnCal") || getComputedStyle(el).display === "none" && !el.classList.contains("off") && el.offsetParent === null && !el.closest(".pg-off")) return;
     const c = el.matches("button:not(.preset)") ? el : el.querySelector("input, select"), id = [c && (c.id || c.dataset.pref), el.id].find(k => k && FIND_MORE[k]) || "";
     const name = (el.matches(".xpick") ? { textContent: T("展開樣子") } : el.matches(".preset") ? el.querySelector("b") : el.matches(".conn, #gcalBox") ? el.querySelector("h3") : el.matches(".check") ? el : el.matches("button") ? el : el.querySelector("label") || el).textContent.trim();
     const more = (FIND_MORE[id] || "") + " " + (c && c.tagName === "SELECT" ? [...c.options].map(o => o.textContent).join(" ") : "") + " " + (el.matches(".preset") ? el.textContent : "");
@@ -8897,9 +9000,10 @@ function findSet(q) {
     seen.add(name + el.closest("[data-pg]").dataset.pg);
     out.push({ el, name: name.split(/[：（(]/)[0], off: el.classList.contains("off"), pg: el.closest("[data-pg]").dataset.pg, s: (near ? 8 : 0) + (name.toLowerCase().includes(words[0]) ? 0 : 1) + (el.matches(".preset") ? 2 : 0) + (el.classList.contains("off") ? 4 : 0) });
   });
+  const say = all.replace(/解除安裝|反安裝|uninstall/g, "");
   FIND_EXTRA.forEach(([name, pg, at, more]) => {
     const el = at();
-    if (el && !el.hidden && (T(name).toLowerCase().includes(q.trim().toLowerCase()) || more.split(" ").some(k => k.length > 1 && all.includes(k)))) out.push({ el, name: T(name), off: false, pg, s: pg === "home" ? -1 : 3 });
+    if (el && !el.hidden && (T(name).toLowerCase().includes(q.trim().toLowerCase()) || more.split(" ").some(k => k.length > 1 && say.includes(k)))) out.push({ el, name: T(name), off: false, pg, s: pg === "home" ? -1 : 3 });
   });
   // 現在的樣式用不到的，找不到別的才列
   const use = out.filter(f => !f.off), good = use.filter(f => f.s < 8);
@@ -8913,7 +9017,7 @@ if (APPSET) {
   const draw = () => {
     const no = !inp.value.trim() || FIND_ALL.test(inp.value.trim());   // 還沒打字：列出所有不在設定裡的功能
     found = findSet(inp.value); box.hidden = false; box.scrollTop = 0;
-    const how = (no ? FIND_HOW : findHow(inp.value)).map(([n, w]) => `<div class="fhow"><b>${esc(T(n))}</b><small>${esc(T(VER.now >= 14 ? w.replace("（要版本 14）", "") : w))}</small></div>`).join("");
+    const how = (no ? FIND_HOW : findHow(inp.value)).map(([n, w]) => `<div class="fhow"><b>${esc(T(n))}</b><small>${esc(T(inst === "in" && n === "移除程式" ? "Windows 的「設定」→「應用程式」，找「歌詞靈動島」按「解除安裝」。會問設定和行程要不要一起刪" : VER.now >= 14 ? w.replace("（要版本 14）", "") : w))}</small></div>`).join("");
     box.innerHTML = (no ? `<p>${T("還能做這些")}</p>` : "") + found.map((f, i) => `<button type="button" data-i="${i}"${i ? "" : ' class="first"'}>${esc(f.name)}<span>${f.off ? T("現在的樣式用不到") : esc(PG_NAME(f.pg))}</span></button>`).join("") + how || `<p>${T("找不到。換個說法，例如「大小」「透明」「提醒」。")}</p>`;
   };
   inp.addEventListener("input", draw); inp.addEventListener("focus", () => { if (inp.value.trim()) draw(); }); inp.addEventListener("click", () => { if (box.hidden) draw(); });
@@ -8966,6 +9070,7 @@ function appInit() {
     appCall("lang", UI_LANG);
     // 剛更新完：說一聲
     if (window.pywebview.api.version) appCall("version").then(v => { const was = store.get("verRan", 0); if (!v || v === was) return; store.set("verRan", v); if (!was && !savedStyle) store.set("askAuto", 1); if (was && v > was) setTimeout(() => { if (!noticeOn) showNotice(T("更新好了"), T("版本 {n}", { n: v })); }, 2500); });
+    if (store.get("instDone", 0)) instAsk().then(s => { store.set("instDone", 0); if (s === "in") setTimeout(() => showNotice(T("裝好了"), T("以後在開始功能表打開，下載的那個檔可以刪了")), 2500); });
     setTimeout(checkAppUpdate, 20000); setInterval(checkAppUpdate, 12 * 3600 * 1000);
     // 一直開著的人：沒在播歌、離開電腦 5 分鐘以上時，網站有新的就換過去；開滿 20 小時也重開一次，放掉累積的記憶體。連不到就不動
     const born = performance.now();
