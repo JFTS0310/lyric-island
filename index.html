@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<script>if (new URLSearchParams(location.search).has("app")) { document.documentElement.classList.add("app"); addEventListener("error", e => { window.__err ||= e.message + " @" + e.lineno + (e.error && e.error.stack ? " | " + e.error.stack.split("\n").slice(1, 5).join(" < ") : ""); }); }</script>
+<script>if (new URLSearchParams(location.search).has("app")) { document.documentElement.classList.add("app"); addEventListener("error", e => { window.__err ||= e.message + " @" + e.lineno + (e.error && e.error.stack ? " | " + e.error.stack.split("\n").slice(1, 5).join(" < ") : ""); }); }
+else if (!new URLSearchParams(location.search).has("appset")) { document.documentElement.classList.add("pre", "pre2"); setTimeout(() => document.documentElement.classList.remove("pre"), 3000); addEventListener("DOMContentLoaded", () => { document.documentElement.classList.remove("pre"); setTimeout(() => document.documentElement.classList.remove("pre2"), 300); }); }   // 網站：排好了才顯示，兩顆小圓直接站好</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>歌詞靈動島 測試版</title>
 <meta name="claude:search" content="歌詞靈動島測試版：螢幕上方一顆像 iPhone 動態島的膠囊，模擬播放歌曲並逐句顯示歌詞，可以切換樣式、字體、玻璃或實色背景與節奏效果。沒播歌時展開可以選示範專輯；兩側小圓是行程和常用網站捷徑，行程可以貼上 Claude 整理好的清單匯入，時間到會在島上提醒。">
@@ -774,6 +775,7 @@
   .h2row { display: flex; justify-content: space-between; align-items: baseline; } .h2row button { border: 0; padding: 4px 0; background: none; font: inherit; font-size: 13px; color: var(--acc); cursor: pointer; } .h2row button:hover { text-decoration: underline; }
   .setfind { position: relative; margin-left: auto; flex: 1 1 60px; min-width: 60px; max-width: 190px; } html:lang(en).appset .setfind { margin-left: 8px; }
   .setfind input { width: 100%; font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  .setfind input::-webkit-search-cancel-button { appearance: none; width: 16px; height: 16px; margin: 0 -2px 0 4px; cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%235d6270' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 3l6 6M9 3 3 9'/%3E%3C/svg%3E") no-repeat center; }
   .findout { position: absolute; right: 0; top: calc(100% + 6px); width: 320px; max-height: 340px; overflow-y: auto; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
   .findout button { display: flex; width: 100%; justify-content: space-between; gap: 12px; align-items: baseline; text-align: left; padding: 8px 10px; white-space: normal; }
   .findout button:hover, .findout button:focus-visible, .findout button.first { background: #eef0f5; }
@@ -824,7 +826,7 @@
   html.appset main > h2, html.appset .conns, html.appset #homePage h2 { letter-spacing: .01em; } html.appset #homePage > h2:not(:first-child) { margin-top: 20px; }
   html.appset h2 { font-size: 14px; margin: 0 0 10px; }
   html.appset .conn { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 2px 12px; padding: 12px 18px; }
-  html.appset .conn > * { grid-column: 1; margin: 0; } html.appset .conn > button { grid-column: 2; grid-row: 1 / 4; align-self: center; }
+  html.appset .conn > * { grid-column: 1; margin: 0; } html.appset .conn > button { grid-column: 2; grid-row: 1 / 4; align-self: start; }
   html.appset .conn:has(.st.ok) p:not(.st) { display: none; } html.appset .conns { margin-bottom: 18px; }
   html.appset .group, html.appset .conn { border-radius: 12px; box-shadow: 0 1px 2px rgba(20,28,45,.04); }
   html.appset .group { padding: 4px 18px; margin-bottom: 14px; }
@@ -855,6 +857,7 @@
   html.appset .check:hover input { background: #aeb7c5; } html.appset .check:hover input:checked, html.appset .go-btn:hover { background: #35486a !important; }
   html.appset input[type=range]:focus-visible { outline-offset: 4px; }
   html.appset .group .note, html.appset .group .readout { margin: 2px 0 12px; text-wrap: pretty; }
+  html.appset :is(.group, .app-only) > :is(.row, .check) + :is(.note, .readout) { margin-top: -5px; }   /* 靠著它說明的那一列 */
   html.appset .lead { max-width: none; margin-bottom: 16px; font-size: 13px; line-height: var(--lh-note); text-wrap: pretty; }
   html.appset .row:not(:has(output)) :is(select, .q-style, input[type="text"]), html.appset .pos-row select { grid-column: 2 / 4; }
   /* :has() 後面不要接 span：瀏覽器把所有 :has() 的對象合在一起算，島上每個字都是 span，時間每跳一秒就全部重算一次 */
@@ -929,6 +932,7 @@
     select, input { font-size: 16px; }
   }
   /* ---------- 網頁：介紹和下載放在示範桌面中間的視窗；往下捲就收起來，島留在上面（.scr，由 webTop 切換） ---------- */
+  html.pre body { opacity: 0; } html.pre2 .sat { transition: none !important; }
   html.web { overflow-anchor: none; }   /* 示範縮小時瀏覽器會自己補捲動距離，把頁面拉回最上面 */
   html.web:not(.scr) .desk.desk { position: relative; height: var(--dkF) !important; margin-bottom: 0 !important; }
   html.web:not(.scr) .desk-hint { display: none; } html.web:not(.scr) .desk:not(.isl-bottom) .wallbar { bottom: 56px; }
@@ -938,7 +942,7 @@
   .wn .bar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 6px 0 16px; background: #e9ecf2; font-size: 12px; color: #5d6270; }
   .wn .bar .langsw { background: transparent; }
   html.web .wn .in { padding: 28px 34px 30px; } html.web .wn h1 { font-size: 30px; line-height: 1.3; margin: 0 0 10px; } html.web .wn .what { line-height: 1.75; }
-  html.web .wn .dl { margin: 20px 0 0; } html.web .wn .dl a:not(.src) { padding: 11px 22px; font-size: 15px; } html.web .wn .dl { row-gap: 4px; } html.web .wn .dl > a { margin-bottom: 4px; } html.web .wn .dl > span { flex-basis: 100%; order: 3; }
+  html.web .wn .dl { margin: 20px 0 0; } html.web .wn .dl a:not(.src) { padding: 11px 22px; font-size: 15px; } html.web .wn .dl { row-gap: 4px; } html.web .wn .dl > a + span { margin-top: 4px; } html.web .wn .dl > span { flex-basis: 100%; order: 3; }
   html:not(.web) .wn .bar { padding: 0; background: none; } html:not(.web) .wn .bar > span { visibility: hidden; }
   .fold { border-top: 1px solid var(--line); } .fold > summary { padding: 16px 2px; font-size: 15px; font-weight: 700; cursor: pointer; } .fold > summary:hover { color: var(--acc); }
   .fold > summary small { margin-left: 10px; font-size: 13px; font-weight: 400; color: var(--muted); } .fold > .tune { padding-bottom: 24px; } .fold[open] > .tune { animation: foldIn var(--d3) var(--e-out); } @keyframes foldIn { from { opacity: 0; } } .fold + .export { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -1153,7 +1157,6 @@
   .wk-nav b { min-width: 7.5em; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .wk-nav button { font: inherit; font-size: var(--t-s); font-weight: var(--w-name); height: var(--btn-m); min-width: var(--btn-m); padding: 0 var(--btn-x); border: 0; border-radius: 999px; background: var(--pnFill); color: var(--pkHi); cursor: pointer; }
   .wk-nav button:hover { background: var(--pnOn); }
-  .wk-nav .wk-now { margin-left: auto; }
   .wk-nav [data-wk="-1"], .wk-nav [data-wk="1"] { padding: 0 0 3px; font-size: 18px; line-height: 1; }
   /* 這一列很擠時縮計時的名稱，按鈕不要折成兩行 */
   .wk-nav button { white-space: nowrap; flex: none; } .td-row.wk { min-width: 0; } .td-row.wk .td-c { min-width: 0; flex: 0 1 auto; } .td-row.wk .td-more { flex: none; }
@@ -1186,7 +1189,7 @@
   .wk-b.lowb i { font-weight: 500; opacity: .8; }
   .wk-b.sel, .wk-chip.sel { outline: 1.5px solid var(--pkHi); outline-offset: 0; z-index: 2; opacity: 1; }
   .wk-b.nar { padding: 0 3px; font-size: 11px; line-height: 12px; } .wk-b.nar b { text-overflow: clip; }
-  .wk-b b { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; word-break: keep-all; overflow-wrap: anywhere; padding-bottom: 2px; margin-bottom: -2px; }   /* 留 2px 給 g、y 的下緣 */
+  .wk-b b { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; word-break: keep-all; overflow-wrap: anywhere; padding-bottom: 1px; margin-bottom: -1px; }   /* 留 1px 給 g、y 的下緣，2px 會露出下一行的頂端 */
   .wk-b.nar b { padding-bottom: 1px; margin-bottom: -1px; }
   .wk-b.clash { box-shadow: inset 0 0 0 1.5px var(--nowRed); }
   .wk-b small { display: block; margin: 0; white-space: nowrap; } .wk-b.lowb small, .wk-b.nar small { font-size: 11px; line-height: 12px; }
@@ -1194,16 +1197,18 @@
   .wk-now-ln::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--nowRed); }
   .wk-scroll { overflow: hidden auto; scrollbar-gutter: stable; margin-right: -12px; padding-right: 4px; border-top: 1px solid transparent; }   /* 捲軸放在面板的留白裡，格子才跟上面的日期對齊 */
   .wk-b i { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 3px; }
-  .wk-info { min-height: 1.5em; margin: 8px 2px 0; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.08); font-size: var(--t-m); line-height: 22px; color: var(--pkHi); overflow-wrap: anywhere; }
+  .wk-info { min-height: 1.5em; margin: 8px 2px 0; padding-top: 6px; border-top: 1px solid var(--pnLine); font-size: var(--t-m); line-height: 22px; color: var(--pkHi); overflow-wrap: anywhere; }
   .wk-info small { color: var(--pkFg); } .wk-info:not(:has(.nm)) { font-size: var(--t-s); color: var(--pkFg); }
   .wk-due { color: var(--pkDue); }
   .wk-link { padding: 0; border: 0; background: none; color: var(--pkLink); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .wk-link:hover { color: var(--pkHi); }
-  .cal-parse button { height: var(--btn-s); margin-left: 8px; padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); background: var(--pnFill); color: var(--pkHi); font: inherit; font-weight: var(--w-name); cursor: pointer; }
+  .cal-parse > .say { margin-right: 8px; }
+  .cal-parse button { height: var(--btn-s); margin: 0 8px 0 0; padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); background: var(--pnFill); color: var(--pkHi); font: inherit; font-weight: var(--w-name); cursor: pointer; }
   .cal-parse.warn { color: var(--pkDue); }
   .cal-parse .hits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--t-s); color: var(--pkFg); }
   .cal-parse .hits button { max-width: 200px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cal-parse .hits button:hover { background: var(--pnOn); }
   .cal-parse .pst { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 2px 12px; margin-top: 6px; font-size: var(--t-m); line-height: var(--lh-text); }
+  .cal-parse .pst .pn { padding-left: 9px; border-left: 3px solid var(--kc, #8fa3c4); }
   .cal-parse .pst > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cal-parse .pst i { font-style: normal; color: var(--pkFg); font-variant-numeric: tabular-nums; }
   .wk-note { margin: 2px 2px 0; font-size: 12px; color: var(--pkFg); }
   .ix-resume { max-width: calc(100% - 76px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; font-size: 13px; height: var(--btn-l); padding: 0 var(--btn-lx); border-radius: 999px; border: 0; cursor: pointer;
@@ -1457,7 +1462,7 @@
   html.app .peek { --rimIn: inset 0 0 0 1px rgba(255,255,255,.1); }
   /* 設定「面板顏色」選「跟著桌布」、島又是深字時（pn-lt，由 pnTone 切換），預覽和面板也用淺底深字；顏色的意思不變，只壓深一階 */
   html.app.pn-lt :is(.panel, .peek) {
-    --pkHi: #15171c; --pkFg: #4a505c; --pkDue: #8a4a00; --pkLink: #2f4a78; --pnLine: rgba(20,28,45,.12); --pnFill: rgba(20,28,45,.08); --pnOn: rgba(20,28,45,.17);
+    --pkHi: #15171c; --pkMid: color-mix(in srgb, var(--pkHi) 80%, transparent); --pkFg: #4a505c; --pkDue: #8a4a00; --pkLink: #2f4a78; --pnLine: rgba(20,28,45,.12); --pnFill: rgba(20,28,45,.08); --pnOn: rgba(20,28,45,.17);
     --pnBase: #f2f5fa; --pnOk: #2f8f55; --pnBar: rgba(20,28,45,.32); --onLight: #ffffff; --nowRed: #e0352c; --kc: #7185a8; color-scheme: light;
     --over: linear-gradient(rgba(246,249,253,.9), rgba(246,249,253,.9)); --rimIn: inset 0 0 0 1px rgba(20,28,45,.1);
   }
@@ -2751,6 +2756,13 @@ function hanMarks(text) {
     const open = c === '"' ? (quote = !quote) : /[\p{Ps}\p{Pi}]/u.test(c);
     return (open ? after[i] || before : before || after[i]) === 1;
   });
+  // 成對的要一樣：一個用中文字體，另一個也用
+  const st = [], pair = (i, j) => { if (out[i] || out[j]) out[i] = out[j] = true; }; let q = -1;
+  a.forEach((c, i) => {
+    if (c === '"') { if (q < 0) q = i; else { pair(q, i); q = -1; } }
+    else if (/[\p{Ps}“]/u.test(c)) st.push(i);
+    else if (/[\p{Pe}”]/u.test(c) && st.length) pair(st.pop(), i);
+  });
   return out.includes(true) ? out : null;
 }
 // 直排時半形的標點會橫躺：換成全形的，連續幾個點合成刪節號
@@ -2900,6 +2912,7 @@ if (APPSET) {
       <div class="row say" id="instRow" hidden><label id="instLab" data-dyn></label><button class="sound-btn" id="instBtn" type="button" data-dyn></button></div></div></div>`);
   home.querySelector("#langRow span").replaceWith(document.querySelector(".langsw"));
   home.id = "homePage";
+  if (store.get("calOk", false)) home.querySelector("#prefBox").before(home.querySelector(".h2row"), home.querySelector(".conns"));   // 上次日曆是連好的：先排在下面，打開時才不會跳
   document.querySelector("main .lead").before(home);
   const calG = mk("", "div"); calG.className = "group"; calG.id = "gcalGroup"; calG.hidden = true; calG.append($("gcalBox"));
   $("calSettings").before(calG);
@@ -5714,7 +5727,7 @@ function renderCal() {
     : `<div class="ev${mark(e)}"><input type="checkbox" data-id="${esc(e.id)}" aria-label="${T("完成「{t}」", { t: esc(e.title) })}"${e.done ? " checked" : ""}>`
     + `<span class="t">${e.tl || (hasDue(e) ? T("{t}\u00a0前", { t: dueAt(e) }) : e.time) || T("整天")}</span><span class="x"><button type="button" class="ed" data-edit="${esc(e.id)}" aria-label="${T("改「{t}」", { t: esc(e.title) })}">${T("改")}</button><button type="button" class="del" data-del="${esc(e.id)}" aria-label="${T("刪除「{t}」", { t: esc(e.title) })}">×</button><b>${esc(e.title)}</b>${e.end && !e.tl && !hasDue(e) ? `<small>${T("到 {t}", { t: endLabel(e) })}</small>` : ""}${noteOf(e)}</span></div>`;
   // 鈴鐺一律在右上角（使用者連按時不會跳走），設了就在旁邊寫幾天前；已經開始的跨日活動不放
-  const row = e => e.done || e.date < td || (e.d0 && e.d0 !== e.date && !isSpan(e)) ? row0(e) : row0(e).replace("<b>", () => bellBtn(e) + "<b>").replace(/<\/div>$/, () => bellRow(e) + "</div>"), whenText = e => !e.g && e.end ? spanText(e) : timeText(e);
+  const row = e => e.done || e.date < td || (e.d0 && e.d0 !== e.date && !isSpan(e)) ? row0(e) : row0(e).replace(/(<button type="button" class="del".*?<\/button>)?<b>/, (_, x) => bellBtn(e) + (x || "") + "<b>").replace(/<\/div>$/, () => bellRow(e) + "</div>"), whenText = e => !e.g && e.end ? spanText(e) : timeText(e);
   // 兩週以後的另外放一區，一筆一行寫日期
   const farFrom = ymd(new Date(Date.now() + 14 * 864e5)), md = ds => { const d = new Date(ds + "T00:00"); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const farRow = e => row({ ...e, tl: md(e.date), note: [(d => UI_LANG === "en" ? WK_EN[d] : `週${"日一二三四五六"[d]}`)(new Date(e.date + "T00:00").getDay()), whenText(e), e.to ? T("到 {d}", { d: md(e.to) }) : "", e.note].filter(Boolean).join(" ") });
@@ -5783,7 +5796,8 @@ $("calWeek").addEventListener("click", e => { const u = e.target.closest("[data-
 let sayAt = 0, pasted = null;   // pasted：貼上的公告讀到的那幾件，還沒按加入
 function calSay(text, ...acts) {
   sayAt = Date.now(); pasted = null;
-  const p = $("calParse"); p.textContent = text; p.classList.remove("warn");
+  const p = $("calParse"); p.textContent = ""; p.classList.remove("warn");
+  if (text) { const s = document.createElement("span"); s.className = "say"; s.textContent = text; p.append(s); }
   for (let i = 0; i < acts.length; i += 2) { const btn = acts[i], fn = acts[i + 1]; if (!btn) continue; const b = document.createElement("button"); b.type = "button"; b.textContent = btn; b.addEventListener("click", () => { fn(); if ($("pnCal").classList.contains("on")) $("calInput").focus({ preventScroll: true }); }); p.append(b); }
 }
 // 開 Google 日曆的新增畫面，標題和時間先填好；按儲存後手機也看得到
@@ -5972,11 +5986,11 @@ function parseWords(str, flip) {
 const quickLine = q => !q ? "" : q.bad ? T(q.bad) : (q.odd ? T(q.odd) + "　" : "") + `→ ${dayLabel(q.date)}　${clockText(q)}${q.pm ? T(q.pm) : ""}　${q.title || T(q.dated && !q.time && !editing && !fromTodo ? "按 Enter 看那一週，或接著寫要做什麼" : "（還要寫要做什麼）")}${q.from ? T("（{d} 開始）", { d: q.from }) : ""}${q.note ? "　" + T("＋連結") : ""}`;
 // 改自己打的行程：原本的字放回輸入框，改完按「改好」。名稱裡有像日期、時間的字（frag）時，沒動到的那一半照原本的，不重新猜
 let editing = null;
-const inputBtns = () => { $("calGo").hidden = !!editing; $("calOk").hidden = !editing; };
+const inputBtns = () => { const on = !!(editing || fromTodo); $("calGo").hidden = on; $("calOk").hidden = !on; };
 function startEdit(id) {
   const ev = events.find(x => x.id === id);
   if (!ev) return;
-  if (fromTodo) endFromTodo();
+  if (fromTodo) cancelTodo();
   const flip = editing ? editing.flip : apFlip, draft = editing ? editing.draft : $("calInput").value, [y, m, dd] = ev.date.split("-").map(Number), short = `${m}/${dd}`;
   const pre = (parseQuick(short + " x").date === ev.date ? short : `${y}/${short}`) + (ev.time ? " " + ev.time + (ev.end ? "-" + ev.end : "") : "") + " ", q = parseQuick(pre + ev.title);
   editing = { id, pre, title: ev.title, draft, flip, frag: ["date", "time", "end", "title"].some(k => (q[k] || "") !== (ev[k] || "")) };
@@ -6092,7 +6106,7 @@ function previewQuick() {
   if (wq && !wq.bad) acts.push(T("改成每週"), () => { $("calInput").value = every; $("calInput").focus(); previewQuick(); });
   if (!editing && !fromTodo && parseTimer(v, true)) acts.push(T("改成計時"), () => { tmForce = true; tmPlain = false; previewQuick(); });
   calSay(quickLine(q), ...acts, ...(editing ? [T("取消"), stopEdit] : fromTodo ? [T("取消"), cancelTodo] : []));
-  $("calParse").classList.toggle("warn", !!(q && q.odd));
+  $("calParse").classList.toggle("warn", !!(q && (q.odd || q.bad)));
 }
 const putEvent = (ev, q) => { delete ev.end; delete ev.sure; Object.assign(ev, { date: q.date, time: q.time, title: q.title, ...endOf(q.time, q.end) }); if (q.note != null) ev.note = q.note; };
 function saveEdit(q) {
@@ -6175,7 +6189,7 @@ $("calInput").addEventListener("paste", e => {
   e.preventDefault();
   calSay(T("讀到 {n} 件", { n: out.length }) + (skip ? T("，{n} 行的日期過了或讀不懂", { n: skip }) : ""), T("全部加入"), addPasted, T("取消"), () => calSay(""));
   const l = document.createElement("span"), max = out.length > 8 ? 7 : 8; l.className = "pst";
-  l.innerHTML = out.slice(0, max).map(q => `<span>${dayLabel(q.date)}</span><i>${clockText(q)}</i><span>${esc(q.title)}</span>`).join("") + (out.length > max ? `<i style="grid-column:1/-1">${T("還有 {n} 件", { n: out.length - max })}</i>` : "");
+  l.innerHTML = out.slice(0, max).map(q => `<span>${dayLabel(q.date)}</span><i>${clockText(q)}</i><span class="pn${kindCls(q)}">${esc(q.title)}</span>`).join("") + (out.length > max ? `<i style="grid-column:1/-1">${T("還有 {n} 件", { n: out.length - max })}</i>` : "");
   $("calParse").append(l); pasted = out;
 });
 function addPasted() {
@@ -6710,7 +6724,7 @@ async function altFind(info) {
   if (!got.size && Z) await q({ q: `${toSimp(nm, Z)} ${toSimp(info.first, Z)}` });
   if (!got.size) await q({ q: nm }, x => normT(x.trackName) === normT(info.name));
   // 現在放的是上次換的那一份：原本的要重新找
-  const off = info.lyrics === "offline", now = info.raw && info.lyrics !== "none" && !off ? info.raw : null, c = { ...info }, o = off || (now && now.pick) ? await fetchLine(c, true) : now, out = [o];
+  const off = info.lyrics === "offline", now = info.raw && info.lyrics !== "none" && !off ? info.raw : null, c = { ...info, of: info }, o = off || (now && now.pick) ? await fetchLine(c, true) : now, out = [o];
   if ((now || off) && !o && c.netFail) return { list: [], at: 0, fail: true };
   [...got.values()].sort((x, y) => otherArtist(x, info) - otherArtist(y, info) || Math.abs(x.duration - info.dur) - Math.abs(y.duration - info.dur)).forEach(x => {
     const p = parseLRC(x.syncedLyrics), lrc = p && dropPairs(p);
@@ -6840,7 +6854,7 @@ function renameTodo(v) {
   calSay(T("已改名　{x}", { x: title }), T("復原"), () => { const y = todos.find(x => x.id === t.id); if (y) { y.title = old; saveTodos(); renderCal(); } calSay(""); });
 }
 function cancelTodo() { endFromTodo(); $("calInput").value = ""; previewQuick(); }
-function endFromTodo() { fromTodo = ""; const i = $("calInput"); if (i.dataset.ph0) { i.placeholder = i.dataset.ph0; delete i.dataset.ph0; } }
+function endFromTodo() { fromTodo = ""; inputBtns(); const i = $("calInput"); if (i.dataset.ph0) { i.placeholder = i.dataset.ph0; delete i.dataset.ph0; } }
 // 打勾：先劃掉，4 秒後才真的拿掉；4 秒內再點一次就是復原
 const tdGone = {};
 function todoDone(id, on) {
@@ -6889,7 +6903,7 @@ document.addEventListener("click", e => {
   if (!t) return;
   e.stopPropagation(); e.preventDefault();
   if (editing) stopEdit();
-  const i = $("calInput"); fromTodo = t.id;
+  const i = $("calInput"); fromTodo = t.id; inputBtns();
   if (!i.dataset.ph0) i.dataset.ph0 = i.placeholder;
   i.placeholder = T("打上日期或幾點就會變成行程"); i.value = t.title + " "; i.focus(); i.setSelectionRange(i.value.length, i.value.length);
   previewQuick();
@@ -7988,14 +8002,15 @@ const normT = s => cleanTitle(s).toLowerCase().replace(/[\s\p{P}]/gu, "");
 // 連不到（斷網、網站掛了）時記在 lrcFail，那首歌不存進快取，等一下再找
 let lrcFail = false, lrcWait = 15000;
 async function lrclib(path, params, who) {   // who：替哪一首找的。已經換歌就不找了，失敗也不算在現在這首
-  if (who && who !== spTrack) return null;
+  const gone = () => who && (who.of || who) !== spTrack;   // of：「換一份歌詞」用複本去找
+  if (gone()) return null;
   if (lrcFail === "slow") return null;   // 剛剛等很久還是連不到：同一次就不再一個一個等（以前最久三分鐘）
   const t0 = performance.now();
   try {
     const r = await fetch(`https://lrclib.net/api/${path}?` + new URLSearchParams(params), { signal: AbortSignal.timeout?.(lrcWait) });
-    if (!r.ok && r.status !== 404 && (!who || who === spTrack)) lrcFail = true;   // 404 是真的沒有；查太快（429）、網站出錯都算沒連上
+    if (!r.ok && r.status !== 404 && !gone()) lrcFail = true;   // 404 是真的沒有；查太快（429）、網站出錯都算沒連上
     return r.ok ? await r.json() : null;
-  } catch { if (!who || who === spTrack) lrcFail = performance.now() - t0 > 3000 ? "slow" : true; return null; }
+  } catch { if (!gone()) lrcFail = performance.now() - t0 > 3000 ? "slow" : true; return null; }
 }
 // LRCLIB 有些「有時間的歌詞」其實是沒有 [分:秒] 的純文字，要真的有時間才算
 const hasLrc = x => !!x && (x.instrumental || /\[\d+:\d+/.test(x.syncedLyrics || ""));
@@ -8170,7 +8185,7 @@ async function fetchLine(info, orig) {
   if (pk) {
     const x = await lrclib("get/" + pk, {}, info), p = x && parseLRC(x.syncedLyrics), lrc = p && dropPairs(p);
     if (lrc) return { lrc, kind: lrc.some(l => l[2]) ? "word" : "line", pick: pk, name: x.trackName, artist: x.artistName };
-    if (lrcFail) { info.netFail = true; return null; }
+    if (lrcFail || info !== spTrack) { info.netFail = true; return null; }   // 找到一半換歌：沒連上也不會記，不要當成那一份不見了
     setPick(info.id, 0);
   }
   const tried = new Set();
@@ -8957,7 +8972,7 @@ function syncQuick() {
   const ok = s && s.cals && s.state === "ok";
   $("cnCalSt").textContent = !s ? T("讀取中…") : !s.cals ? T("還沒連") : ok ? T("已連上 {n} 個日曆", { n: s.cals }) : T("有日曆讀不到");
   $("cnCalSt").className = "st" + (ok ? " ok" : s && s.cals ? " bad" : "");
-  if (s && !cnPlaced) { cnPlaced = true; const c = $("cnCal").parentElement; if (ok) $("prefBox").before(c.previousElementSibling, c); }
+  if (s && !cnPlaced) { cnPlaced = true; const c = $("cnCal").parentElement, l = [c.previousElementSibling, c]; if (ok) $("prefBox").before(...l); else $("homePage").prepend(...l); store.set("calOk", !!ok); }
   $("cnCalTx").textContent = !s || !s.cals ? T("連上後行程會出現在島旁邊，時間到會提醒。大約 1 分鐘。") : ok ? T("讀到 {m} 筆（{t} 更新）", { m: (s.list || []).reduce((n, c) => n + (+c.n || 0), 0) || s.events.length, t: s.at }) : T(GCAL_MSG[s.state] || GCAL_MSG.offline);
   $("cnCalGo").textContent = !s || !s.cals ? T("連上 Google 日曆") : ok ? T("管理") : T("去看看"); $("cnCalGo").classList.toggle("go-btn", !!(s && !ok));
 }
@@ -9047,6 +9062,7 @@ if (APPSET) {
   });
   box.addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) go(found[+b.dataset.i]); });
   document.addEventListener("pointerdown", e => { if (!e.target.closest(".setfind")) close(); });
+  inp.closest(".setfind").addEventListener("focusout", e => { if (e.relatedTarget && !e.relatedTarget.closest(".setfind")) close(); });
   $("moreHow").addEventListener("click", () => { inp.value = ""; inp.focus(); draw(); });
   addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); inp.focus(); inp.select(); draw(); } });
 }
@@ -9183,7 +9199,7 @@ function applyUILang() {
   renderCal(); renderGcal(); renderLinks(); renderLinkEditor(); renderAlbums(); spRenderStatus(); spLyrStatus(); renderOffset();
   if (spTrack) lyrState(spTrack);
   if (idle) renderIdle();
-  renderNow(); syncQuick(); sayVer(); bkSay();
+  renderNow(); syncQuick(); sayVer(); if (APPSET) sayInst(); bkSay();
   fit();
 }
 document.querySelectorAll(".langsw button").forEach(b => b.addEventListener("click", () => {
