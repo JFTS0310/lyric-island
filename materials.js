@@ -95,12 +95,12 @@ function renderCoverBlur(cv, W, H, now) {
   const cW = Math.max(4, Math.round(W)), cH = Math.max(4, Math.round(H));
   if (cv.width !== cW || cv.height !== cH) { cv.width = cW; cv.height = cH; }
   const g = cv.getContext("2d");
-  const art = (spTrack && spArtImg) ? spArtImg : getDemoArt(albumIdx).canvas;
+  const art = spArtImg || getDemoArt(albumIdx).canvas;   // 沒播歌時留著上一首的，跟兩邊小圓同一色
   const side = Math.max(cW, cH) * 1.42;
   const driftX = 0, driftY = 0;
   g.save();
   g.fillStyle = "#0b0d12"; g.fillRect(0, 0, cW, cH);
-  g.filter = `blur(${H > 80 ? 22 : 16}px) saturate(.85)`;
+  g.filter = `blur(${Math.round(Math.max(16, side * .09))}px) saturate(.85)`;   // 跟著圖的大小，展開時才看不出封面裡的形狀
   g.drawImage(art, (cW - side) * .42 + driftX, (cH - side) * .46 + driftY, side, side);
   g.filter = "none";
   // 不對稱遮罩：左邊封面區保留透光呼吸感，歌詞閱讀區加深維持高對比

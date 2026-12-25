@@ -244,7 +244,7 @@
   .side b { display: block; color: var(--hi); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
   .tier-l .compact .side { display: block; }
   .tier-s .compact .cover, .tier-s .compact .eq { display: none !important; }
-  .tier-s .compact .rl, .tier-s .compact .line { text-align: center; transform-origin: center; }
+  .tier-s .compact .rl, .tier-s .compact .line, .no-cover.no-eq:not([data-anim="type"]) .compact .line { text-align: center; transform-origin: center; }
 
   /* 玻璃：模糊＋提高飽和，邊緣一圈亮線，上緣一道反光 */
   .island.glass {
@@ -473,7 +473,7 @@
   .x-lrow button { border: 0; border-radius: var(--r-pill); height: var(--btn-m); padding: 0 var(--btn-x); font: inherit; color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); cursor: pointer; }
   .x-all { display: none; position: absolute; left: calc(var(--pad-isl) - 8px); right: 12px; bottom: 84px; height: 145px; overflow: hidden auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; font: 500 14px/1.5 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; }
   .island.lyrow .x-all.has { display: block; animation: ltIn var(--d2) ease .18s backwards; }
-  .island:not(.lyrow) .expanded.music > :is(.x-all, .x-lrow, .x-lrow2) { opacity: 0; pointer-events: none; transition: opacity var(--d1) ease, display var(--d1) allow-discrete; }   /* 關上：淡出再拿掉 */ .island.stage-mode .x-all { display: none !important; }
+  .island:not(.lyrow) .expanded.music > :is(.x-all, .x-lrow, .x-lrow2) { opacity: 0; pointer-events: none; transition: opacity 60ms linear, display 60ms allow-discrete; }   /* 關上：很快淡出再拿掉，島變矮時才不會滑過播放鍵 */ .island.stage-mode .x-all { display: none !important; }
   .x-all button { scroll-snap-align: start; display: block; width: 100%; padding: 4px 8px; border: 0; border-radius: var(--r-s); background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
   .x-all button:hover { background: color-mix(in srgb, var(--hi) 14%, transparent); } .x-all .cur { color: var(--hi); font-weight: 600; } .island.lyrow .x-all.no { display: grid; place-items: center; color: var(--fg); } .island[data-lyr="off"] .x-all.no ~ .x-lrow2 #lrAltT { display: none; }
   .x-lrow2 { display: none; position: absolute; left: var(--pad-isl); right: 20px; bottom: 46px; height: 30px; align-items: center; gap: 8px; font: 500 13px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--fg); white-space: nowrap; }
@@ -487,7 +487,7 @@
   .lr-t { display: inline-flex; align-items: center; gap: 6px; } .lr-t b { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 84px; text-align: center; color: var(--hi); cursor: pointer; }
   #tLyr[hidden] { display: none; } #tLyr.on { color: var(--hi); }
   .desk.side-off .sidebox { display: none !important; }
-  .island.has-next .x-next { display: flex; }
+  .island.has-next .x-next { display: flex; animation: ltIn var(--d2) ease 60ms backwards; }   /* 關掉調歌詞：等那兩排走了才出來。展開時不會重跑（display 沒變） */
   .x-next svg { flex: none; width: var(--ic-s); height: var(--ic-s); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .x-next b { flex: none; font-weight: var(--w-name); font-variant-numeric: tabular-nums; }
   .x-next span { min-width: 0; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hi); }
@@ -501,6 +501,9 @@
   html.app .island.open .x-tools { opacity: 1; pointer-events: auto; transition: opacity var(--d3) ease .16s, bottom var(--dH, .5s) var(--eH, ease); }
   .x-tools button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--fg); cursor: pointer; display: grid; place-items: center; }
   html.app .island.idle .x-tools { --xb: 17px; }   /* 沒播歌時跟左邊那顆「打開 Spotify」對齊中線 */
+  html.app .island:not(.idle, .has-next, .lyrow, .lrh, .stage-mode) .x-tools { --xb: 19px; }   /* 沒有「接下來」那一排：跟播放鍵同一排，對齊中線 */
+  html.app .island[data-anim="side"]:not(.idle, .has-next, .lyrow, .lrh, .stage-mode) .x-tools { --xb: 15px; }
+  html.app .island[data-anim="roll"]:not(.idle, .has-next, .lyrow, .lrh, .stage-mode) .x-tools { --xb: calc(27px - var(--size) * .1425); }
   .x-tools button:hover { color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); }
   .x-tools button:focus-visible { outline: 2px solid var(--hi); }
   .x-tools svg { width: var(--ic-l); height: var(--ic-l); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -640,6 +643,7 @@
   /* 跳字歸位：從歌詞附近隨機位置冒出來再落回原位，停下時有點歪並微微晃 */
   [data-anim="scatter"]:not(.open) { overflow: visible; }
   [data-anim="scatter"] .line { overflow: visible; }
+  [data-anim="scatter"]:not(.open) .line.leave { overflow-x: clip; }   /* 島變窄時走掉的字不要蓋到右邊小圓 */
   [data-anim="scatter"] .ch { display: inline-block; transform: translateY(var(--y0)) rotate(var(--r0)) scale(var(--s0)); }
   [data-anim="scatter"] .ch:not(.on) { opacity: 0; }
   [data-anim="scatter"] .ch.on {
@@ -693,7 +697,7 @@
   @media (prefers-reduced-motion: reduce) {
     .island, .line, .ch, .layer, .expanded > * { animation: none !important; transition: none !important; }
     .sat, .panel, .peek, .peek > *, .x-notice, .x-tools, .rl, .next-line, .pin-mark, .sidebox, .wn { transition: none !important; }
-    .x-lrow, .x-lrow2, .notel > *, .nt-dot, .pin-mark, .nt-act .lt,.fold > .tune, .cal-sync svg { animation: none !important; }
+    .x-lrow, .x-lrow2, .x-next, .notel > *, .nt-dot, .pin-mark, .nt-act .lt,.fold > .tune, .cal-sync svg { animation: none !important; }
     .line.leave { display: none; }
     .scol, .scol .sc { animation: none !important; } .scol.out { display: none; }
   }
@@ -809,6 +813,7 @@
   :is(#calList, #lkGrid, .wk-scroll, #ixList, #xnText, .x-all, .findout, html.appset)::-webkit-scrollbar-track { background: transparent; }
   :is(#calList, #lkGrid, .wk-scroll, #ixList, #xnText, .x-all, .findout, html.appset)::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 99px; background: var(--pnBar, rgba(255,255,255,.28)) padding-box; }
   @supports not selector(::-webkit-scrollbar) { :is(#calList, #lkGrid, .wk-scroll, #ixList, #xnText) { scrollbar-width: thin; scrollbar-color: var(--pnBar, rgba(255,255,255,.28)) transparent; } }
+  .island { --pnBar: color-mix(in srgb, var(--hi) 28%, transparent); }
   html.appset { --pnBar: #b4bcc9; } html.appset::-webkit-scrollbar { width: 12px; background: var(--panel); } html.appset::-webkit-scrollbar-thumb { border-width: 3px; }
   html.appset main .top { display: none; }
   html.appset .langsw { background: #eceef3; } .q-hint { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
@@ -853,7 +858,7 @@
   html.appset .lead { max-width: none; margin-bottom: 16px; font-size: 13px; line-height: var(--lh-note); text-wrap: pretty; }
   html.appset .row:not(:has(output)) :is(select, .q-style, input[type="text"]), html.appset .pos-row select { grid-column: 2 / 4; }
   /* :has() 後面不要接 span：瀏覽器把所有 :has() 的對象合在一起算，島上每個字都是 span，時間每跳一秒就全部重算一次 */
-  html.appset .row > select ~ span:empty, html.appset .row > .dir3 ~ span:empty, html.appset #quick .q-style + span { display: none; }
+  html.appset .row > :is(select, input[type="text"]) ~ span:empty, html.appset .row > .dir3 ~ span:empty, html.appset #quick .q-style + span { display: none; }
   html.appset #posHead { margin-top: 14px !important; }
   html.appset .sound-btn { border-radius: 8px; line-height: 20px; } html.appset .sound-btn:not(.gc-list *) { min-height: 32px; padding-block: 5px; } html.appset .setnav button { line-height: 20px; } html.appset :is(.setfind input, .lk-row input) { height: 32px; border-radius: 8px; } html.appset .lk-row button { border-radius: 8px; } html.appset #lkEdit { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); } html.appset .btns { margin: 8px 0 4px; }
   html.appset .setnav button[aria-current="true"] { background: var(--acc); }
@@ -1017,6 +1022,7 @@
   .island.ntbig.ntcol .notel { grid-template-rows: 22px auto 46px; } .island.ntbig.ntcol .nt-text, .island.ntbig.notice.ntcol .notel .nt-time { grid-column: 2 / 4; } .island.ntbig.ntcol .notel .nt-act { grid-column: 1 / 4; grid-row: 3; align-self: end; justify-content: flex-end; gap: 6px; } .island.ntbig.ntcol .notel .nt-act button { padding: 0 12px; }
   .island.open.ntbig .x-notice { background: #ffb340; color: #1d1200; font-size: 16px; }
   .island.open.ntbig .x-notice b { color: #8a1c08; }
+  .island.open.notice.ntbig .x-notice { transition: opacity 60ms linear, transform var(--d3) var(--e-out); }
   .x-notice { position: absolute; z-index: 5; left: 8px; right: 8px; top: 8px; height: 60px; padding: 0 20px; border-radius: min(22px, calc(var(--radius) - 6px)); display: flex; align-items: center; gap: 12px;
     font: 600 14px/1 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; color: #fff; background: rgb(24,25,30); box-shadow: var(--sh-pn), inset 0 0 0 1px rgba(255,255,255,.1);
     opacity: 0; visibility: hidden; transform: translateY(-10px); pointer-events: none; transition: opacity var(--d2) ease, transform var(--d3) var(--e-out), visibility 0s linear var(--d3); }
@@ -1095,7 +1101,7 @@
   .pk-b.past, .wk-b.past, .wk-chip.past { color: var(--pkFg); border-color: color-mix(in srgb, var(--kc, #8fa3c4) 50%, transparent); background: color-mix(in srgb, var(--kc, #8fa3c4) 11%, transparent); }
   .pk-b.past.past em, .wk-b.past.past i { opacity: 1; } .pk-b.past small.due { color: var(--pkFg); }
   .pk-lab { margin: 14px 0 4px; font-size: 13px; color: var(--pkFg, #a9adb8); }
-  .pk-nxs { display: grid; grid-template-columns: minmax(116px, auto) minmax(0, 1fr); column-gap: 10px; }
+  .pk-nxs { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
   .pk-nx { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; font-size: 14px; line-height: 27px; color: var(--pkHi, #f2f3f6); }
   .pk-nx span { color: var(--pkHi, #f2f3f6); font-variant-numeric: tabular-nums; }
   .pk-nx b { padding-left: 9px; line-height: 18px; border-left: 3px solid var(--kc, #8fa3c4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
@@ -2410,15 +2416,15 @@ Object.assign(EN, {
   "在剛剛打開的 Google 日曆網頁上：": "On the Google Calendar page that just opened:", "左邊「我的日曆的設定」點你的日曆。": "Click your calendar on the left, under “Settings for my calendars”.", "捲到最下面「整合日曆」。": "Scroll down to “Integrate calendar”.", "按「iCal 格式的私人網址」右邊的複製。": "Press copy next to “Secret address in iCal format”.",
   "複製好就會自動連上，不用回來按": "It connects by itself once you copy", "等的時候（最多 4 分鐘）程式會看剪貼簿，只認 Google 日曆的網址，其他內容不會存也不會傳出去。": "While waiting (up to 4 minutes) the app watches the clipboard for a Google Calendar address. Anything else is neither stored nor sent.",
   "我複製好了，現在連上": "I've copied it, connect now", "取消": "Cancel", "連上了，讀取中…": "Connected. Loading…", "等太久了，先停下來。再按一次「連上」就會繼續等。": "Stopped waiting. Press connect again to continue.", "剪貼簿裡沒有 iCal 私人網址。照步驟複製後再按一次。": "No secret iCal address on the clipboard. Follow the steps and try again.",
-  "最常調的": "Most used", "自己調的": "Custom", "換樣式 ›": "Change ›", "程式": "App", "沒在播放時隱藏島": "Hide the island when nothing is playing", "毛玻璃（開著時，玻璃類的樣式截圖拍不到）": "Frosted glass (glass styles don't show in screenshots)", "開機自動啟動": "Start with Windows", "按這裡，以後開機島會自己出現": "Click here to open the island whenever Windows starts", "開好了。設定的「常用」可以關": "Done. You can turn it off in Settings → Home", "沒有設成。到設定的「常用」再試一次": "That didn't work. Try again in Settings → Home",
+  "最常調的": "Most used", "自己調的": "Custom", "換樣式 ›": "Change ›", "程式": "App", "沒在播放時隱藏島": "Hide the island when nothing is playing", "毛玻璃（開著時，玻璃類的樣式截圖拍不到）": "Frosted glass (glass styles don't show in screenshots)", "開機自動啟動": "Start with Windows", "按這裡，以後開機島會自己出現": "Click to turn this on", "開好了。設定的「常用」可以關": "On. Undo it in Settings", "沒有設成。到「常用」再試一次": "Failed. Try Settings",
   "還剩 {h} 小時 {m} 分": "{h} h {m} min left", "還剩 {h} 小時": "{h} h left", "還剩 {m} 分鐘": "{m} min left", "{t} 前": "by {t}", "{t}\u00a0前": "≤{t}", "{d} 撞期": "Clash on {d}", "還有 {n} 件，點日曆小圓看": "{n} more in the schedule bubble",
   "重要": "Key dates", "重要的 {n} 件": "{n} key dates", "接下來沒有截止、考試或口試。": "No deadlines, exams or interviews coming up.", "打開連結": "Open link", "加入會議": "Join", "複製空檔": "Copy free time", "複製不了，請選起來複製": "Couldn't copy. Select the text to copy it.", "這週平日 9:00～18:00 沒有 1 小時以上的空檔": "No free hour left Mon–Fri 09:00–18:00", "在 Google 日曆改": "Edit in Google Calendar", "也加到 Google 日曆": "Add to Google Calendar too",
   "一次只能加一天，先加第一天。": "One day at a time; adding the first day.", "日期好像沒讀到，會加在今天。": "No date recognised; this will go on today.",
   "歌詞時間與字": "Lyric timing and text", "字的大小": "Text size", "兩側字的大小": "Side text size", "太慢往右拉。只有這首不準：移到島上按音符圖示": "Late? Drag right. Only this song? Use the note icon on the island.",
   "按島左邊的日曆小圓，直接打「買牛奶」": "Calendar circle left of the island, type “buy milk”", "按島左邊的日曆小圓，打「25分 煮麵」": "Calendar circle left of the island, type “25 min noodles”",
   "加行程": "Add an event", "按島左邊的日曆小圓，打「明天 14:00 考試」": "Calendar circle left of the island, type “tomorrow 14:00 exam”", "日曆小圓 → 一週，在日期旁邊": "Calendar circle → Week, next to the dates",
-  "裝進電腦": "Install it", "按一下就好，以後清「下載」也不會不見": "One click, so clearing Downloads won't remove it", "安裝中…": "Installing…", "裝好了": "Installed", "沒有裝成": "Not installed", "正在換過去…": "Switching over…",
-  "照原本的用。設定的「常用」可以再試一次": "Still running as before. You can try again in Settings → Home", "以後在開始功能表打開，下載的那個檔可以刪了": "Open it from the Start menu from now on. You can delete the downloaded file",
+  "裝進電腦": "Install it", "按一下，清「下載」時就不會誤刪": "Click here to install", "安裝中…": "Installing…", "裝好了": "Installed", "沒有裝成": "Not installed", "正在換過去…": "Switching over…",
+  "照原本的用。到「常用」再試一次": "Try again in Settings", "開始功能表找得到，下載的檔可以刪": "It's in the Start menu",
   "沒有裝成，照原本的用。等一下再試": "Couldn't install; still running as before. Try again in a moment", "裝好了，正在換過去…": "Installed. Switching over…", "開始功能表找得到，清「下載」也不會不見。設定都會留著": "Puts it in the Start menu, and clearing Downloads won't remove it. Your settings stay", "安裝": "Install",
   "Windows 的「設定」→「應用程式」，找「歌詞靈動島」按「解除安裝」。會問設定和行程要不要一起刪": "Windows Settings → Apps: find Lyric Island and choose Uninstall. It asks whether to delete your settings and plans too",
   "放到另一個螢幕": "Move to another screen", "移除程式": "Remove the app", "先關掉「開機自動啟動」，在右下角的圖示按右鍵「結束」，再刪掉 LyricIsland.exe。設定、行程、日曆網址在 %APPDATA%\\LyricIsland，不要了也一起刪": "Turn off “Start with Windows”, right-click the icon at the bottom right and choose Quit, then delete LyricIsland.exe. Settings, plans and calendar links are in %APPDATA%\\LyricIsland; delete that too if you don't need them", "網頁版 Spotify、YouTube": "Spotify web player, YouTube", "不會有歌詞，只跟 Spotify 電腦版": "No lyrics there. Only the Spotify desktop app works", "回報問題": "Report a problem", "到 github.com/jfts0310/lyric-island/issues": "Go to github.com/jfts0310/lyric-island/issues", "按住島，拖到那個螢幕再放開": "Drag the island onto that screen and let go",
@@ -3246,7 +3252,6 @@ function apply() {
   st.setProperty("--fontJa", fontStack("ja"));
   st.setProperty("--hanZh", fontStack("zh", true)); st.setProperty("--hanJa", fontStack("ja", true));
   const FP = FONT_PAIRS[S.font] || {};
-  fontMiss();
   $("fontInfo").textContent = S.fontEn && S.fontJa ? "" : T("英文用 {a}，日文用 {b}", { a: S.fontEn || FP.latin || T("同一個字體"), b: S.fontJa || FP.ja || S.font });
   linkFonts();
   desk.style.fontSynthesis = S.fontEn || S.fontJa ? "none" : "";   // 這些字體大多只有一種粗細，不要讓瀏覽器硬描粗
@@ -3299,7 +3304,7 @@ function apply() {
     if (el.type === "checkbox") el.checked = S[k]; else el.value = S[k];
     if (el.type === "range") paintRange(el);
   }
-  syncFontPick();
+  syncFontPick(); fontMiss();
   document.querySelectorAll("output").forEach(o => {
     const k = o.htmlFor.value, v = S[k];
     if (!(k in S)) return;   // 歌詞時間這類不在樣式裡的自己管
@@ -5808,7 +5813,7 @@ const EV_AT = new RegExp("^(?:\\s|$|" + EV_WORD + ")", "i");
 const PERWK = "(?!\\s*次|(?!日)(?:" + COUNT + ")|天|小時|分鐘)";   // 「每週一篇」「每週三天」是一週幾次，不是星期幾
 const WDAY = new RegExp("(下下|下個|下|這個|這|本)?\\s*(?:週|周|星期|禮拜)([一二三四五六日天](?!點|\\s*次)(?:(?<!每個?(?:週|周|星期|禮拜).)|" + PERWK + ")|[1-7](?![\\d點:]|\\s*次))");
 const REPEAT = new RegExp("每個?(?:週|周|星期|禮拜)(?:[一二三四五六日天]" + PERWK + "|末|[1-7](?!\\s*次))|每天|每日|每個?月\\s*\\d|\\bevery\\s+(?:days?|week(?:day|end)?s?|months?|(?:mon|tue|tues|wed|wednes|thu|thur|thurs|fri|sat|satur|sun)(?:day)?s?)\\b", "i");
-const REPEAT2 = /每[早晚]|每個?平日|每\s*[兩二三四2-4]\s*個?(?:天|日|週|周|星期|禮拜|月)|每隔|隔(?:週|周)|[雙單](?:週|周)|每個?月\s*(?:底|初|中旬|第|最後)|\bevery\s+(?:other|\d+)\s|\bbi-?weekly\b/i;
+const REPEAT2 = /每[早晚]|每個?平日|每\s*[兩二三四2-4]\s*個?(?:天|日|週|周|星期|禮拜|月)|每隔|(?:隔|[雙單])(?:週|周)(?!\s*(?:會|例會|報|專題|聚|meeting|sync|report))|每個?月\s*(?:底|初|中旬|第|最後)|\bevery\s+(?:other|\d+)\s|\bbi-?weekly\b(?!\s*(?:會|例會|報|專題|聚|meeting|sync|report))/i;   // 「雙週會議」「隔週例會」是名稱
 const ONCE = /(?<!(?:從|自|到|至|~|～|-|–|—)\s*)(?:(?<![\d/])(?:20\d{2}[/.-])?\d{1,2}\s*[/月]\s*\d{1,2}\s*[日號]?(?:\s*[（(][^（()）]{1,3}[)）])?(?!\d|\s*[日號（(]|\s*(?:起|開始|到|至|~|～|-|–|—|to\b|until\b))|(?:今天|明天|後天)(?!\s*(?:起|開始))).*?(?:每個?(?:週|周|星期|禮拜|月|平日)|每天|每日|每[早晚]|每隔|隔(?:週|周)|[雙單](?:週|周)|\bevery\b|\bbi-?weekly\b)/i;
 const noRepeat = s => WEEKLY.test(wkNorm(s)) ? "這裡只能改這一件，每週的請另外加" : "每天、隔週、每月重複的請在 Google 日曆加，這裡只能加每週的";
 function parseQuick(str, flip = false) {
@@ -6007,6 +6012,7 @@ const enWeek = v => {
 const wkNorm = v => {
   const W = "一二三四五六日", at = c => W.indexOf(c === "天" ? "日" : c), K = "(?:週|周|星期|禮拜)", D = "([一二三四五六日天])", P = "(每個?" + K + "\\s*)";
   let s = enWeek(String(v || "")).replace(new RegExp("每個?" + K + "\\s*的?\\s*(?=" + K + "[一二三四五六日天1-7])", "g"), "每")
+    .replace(new RegExp("(每個?" + K + ")\\s+(?=[一二三四五六日天](?:[\\s、,，]*[一二三四五六日天])*\\s*(?:早上|上午|中午|下午|傍晚|晚上)?\\s*\\d{1,2}\\s*[:：點時~～-])"), "$1")   // 「每週 三 10:00」
     .replace(new RegExp(P + "([1-7](?:\\s*[、,，/和跟及到至~～-]\\s*" + K + "?[1-7])*)(?![\\d:：/.]|\\s*(?:點|次|天|小時|時|分|個|堂|節|篇|頁|題|遍|趟|回|月|樓|號|人|元|年))"), (_, a, b) => a + b.replace(/[1-7]/g, d => W[d - 1]))
     .replace(/(?<![週周期拜])[一二三四五六七八九十]{1,3}(?=\s*(?:月(?!考)|號))/g, zhToNum).replace(/(月\s*)([一二三四五六七八九十]{1,3})(?=\s*日)/g, (_, a, b) => a + zhToNum(b)).replace(/每個?平日(?:每天)?/, "每週一到五 ").replace(/每個?(?:週|周)末(?!考)/, "每週六、日 ")
     .replace(new RegExp(P + D + "\\s*(?:到|至|~|～|-|–|—)\\s*(?:每?個?" + K + ")?" + D + "(?!\\s*(?:月|點|時|樓|號|:|：))"), (_, p, a, b) => p + Array.from({ length: (at(b) - at(a) + 7) % 7 + 1 }, (_, k) => W[(at(a) + k) % 7]).join("、") + " ");
@@ -6031,7 +6037,9 @@ function parseWeekly(v) {
     if ((u = cut("[\\s，,（(]*(?:從|自)\\s*" + D + "(?:\\s*(?:起|開始))?\\s*[)）]?") || cut("[\\s，,（(]*" + D + "\\s*(?:起|開始)\\s*[)）]?"))) from = day(u[1]);
     if ((u = cut("[\\s，,（(]*(?:到|至)\\s*" + D + Z + "(?=\\s|$)"))) to = day(u[1]);
   }
-  if (from && to && to < from) to = +to.slice(0, 4) + 1 + to.slice(4);
+  // 開始那天過了兩個月以上會被當成明年：結束那天還沒到，就是現在這個學期（12 月打「9/1 到 1/15」）
+  const was = from && +from.slice(0, 4) - 1 + from.slice(4);
+  if (from && to && to < from) { if (to >= todayStr() && new Date(to) - new Date(was) < 300 * 864e5 && !new RegExp("20\\d{2}\\s*[/年]\\s*0?" + +from.slice(5, 7) + "\\s*[/月]").test(v)) from = was; else to = +to.slice(0, 4) + 1 + to.slice(4); }
   if (/(?:週|周|星期|禮拜)[一二三四五六日天]\s*(?:早上|上午|中午|下午|傍晚|晚上)?\s*(?:\d{1,2}|[一二兩三四五六七八九十]{1,3})\s*[:：點]/.test(s.replace("下週" + m[1][0], ""))) return { bad: "時間不一樣的請分開加" };
   if (/(?<![\d/])\d{1,2}\s*[\/月]\s*\d{1,2}(?![\d/])/.test(s)) return { bad: "起訖日請寫成「2/24 到 6/20」" };
   const q = parseQuick(s), days = [...new Set([...m[1].replace(/天/g, "日")].filter(c => "一二三四五六日".includes(c)))].sort((a, b) => "一二三四五六日".indexOf(a) - "一二三四五六日".indexOf(b));   // 用「下週」讀，今天幾點了才不會影響早上下午
@@ -7013,7 +7021,7 @@ function calHint() {
   store.set("calHintN", n); i.placeholder = T(l[n % l.length][1]);
 }
 function togglePanel(pid, sat) {
-  if (pid === "pnCal") calHint();
+  if (pid === "pnCal" && !$(pid).classList.contains("on")) calHint();
   const pn = $(pid), wasOn = pn.classList.contains("on");
   closePanels();
   if (wasOn) return;
@@ -7979,14 +7987,15 @@ const cleanTitle = s => String(s || "")
 const normT = s => cleanTitle(s).toLowerCase().replace(/[\s\p{P}]/gu, "");
 // 連不到（斷網、網站掛了）時記在 lrcFail，那首歌不存進快取，等一下再找
 let lrcFail = false, lrcWait = 15000;
-async function lrclib(path, params) {
+async function lrclib(path, params, who) {   // who：替哪一首找的。已經換歌就不找了，失敗也不算在現在這首
+  if (who && who !== spTrack) return null;
   if (lrcFail === "slow") return null;   // 剛剛等很久還是連不到：同一次就不再一個一個等（以前最久三分鐘）
   const t0 = performance.now();
   try {
     const r = await fetch(`https://lrclib.net/api/${path}?` + new URLSearchParams(params), { signal: AbortSignal.timeout?.(lrcWait) });
-    if (!r.ok && r.status !== 404) lrcFail = true;   // 404 是真的沒有；查太快（429）、網站出錯都算沒連上
+    if (!r.ok && r.status !== 404 && (!who || who === spTrack)) lrcFail = true;   // 404 是真的沒有；查太快（429）、網站出錯都算沒連上
     return r.ok ? await r.json() : null;
-  } catch { lrcFail = performance.now() - t0 > 3000 ? "slow" : true; return null; }
+  } catch { if (!who || who === spTrack) lrcFail = performance.now() - t0 > 3000 ? "slow" : true; return null; }
 }
 // LRCLIB 有些「有時間的歌詞」其實是沒有 [分:秒] 的純文字，要真的有時間才算
 const hasLrc = x => !!x && (x.instrumental || /\[\d+:\d+/.test(x.syncedLyrics || ""));
@@ -8052,7 +8061,12 @@ async function showLyrics(info, res) {
     for (let k = 1; k < lrc.length && lrc[k][0] <= tl; k++) ni = k;
     // 兩邊的大小寫、標點常常不一樣（If You're／If you're）；字數一樣逐字光才對得上每個字
     const key = x => x.toLowerCase().replace(/[\s\p{P}]/gu, "");
-    if (lrc[ni] && key(lrc[ni][1]) === key(old) && [...lrc[ni][1]].length === [...old].length) { LRC = lrc; cur = ni; lyrState(info); return; }
+    if (lrc[ni] && key(lrc[ni][1]) === key(old) && [...lrc[ni][1]].length === [...old].length) {
+      LRC = lrc; cur = ni; lyrState(info);
+      if (S.anim === "roll") { document.querySelectorAll(".roll").forEach(r => r.remove()); lastRoll = -1; showLine(ni); }   // 捲動樣式整首都排在畫面上，要用新的重排
+      lrShow();
+      return;
+    }
   }
   spShowTrack(info, lrc, t);
 }
@@ -8099,7 +8113,7 @@ async function nativeLine(j, info) {
   if (!want) return null;
   const title = cleanTitle(info.name), names = [normT(info.name), normT(j.trackName)], artists = [normT(info.first), normT(j.artistName)];
   for (const p of [{ track_name: title, artist_name: info.first }, { q: `${title} ${info.first}` }, { q: title }, { q: info.first }, { q: j.artistName }]) {
-    const ok = (await lrclib("search", p) || []).filter(x => hasLrc(x) && !x.instrumental && Math.abs((x.duration || 0) - info.dur) <= 4).map(x => {
+    const ok = (await lrclib("search", p, info) || []).filter(x => hasLrc(x) && !x.instrumental && Math.abs((x.duration || 0) - info.dur) <= 4).map(x => {
       const M = lrcLines(x);
       if (lrcShare(M, want) < .25) return null;
       const m = timeMatch(L, M);
@@ -8154,7 +8168,7 @@ async function fetchLine(info, orig) {
   const pk = !orig && pickOf(info.id);
   if (pk === -1) return lrcOff(info);
   if (pk) {
-    const x = await lrclib("get/" + pk, {}), p = x && parseLRC(x.syncedLyrics), lrc = p && dropPairs(p);
+    const x = await lrclib("get/" + pk, {}, info), p = x && parseLRC(x.syncedLyrics), lrc = p && dropPairs(p);
     if (lrc) return { lrc, kind: lrc.some(l => l[2]) ? "word" : "line", pick: pk, name: x.trackName, artist: x.artistName };
     if (lrcFail) { info.netFail = true; return null; }
     setPick(info.id, 0);
@@ -8164,10 +8178,10 @@ async function fetchLine(info, orig) {
     const key = v.name + "|" + v.artist;
     if (!v.name || tried.has(key)) return null;
     tried.add(key);
-    const x = await lrclib("get", { track_name: v.name, artist_name: v.artist, album_name: v.album, duration: Math.round(info.dur) });
+    const x = await lrclib("get", { track_name: v.name, artist_name: v.artist, album_name: v.album, duration: Math.round(info.dur) }, info);
     if (hasLrc(x)) return x;
-    return bestOf(await lrclib("search", { track_name: cleanTitle(v.name), artist_name: v.artist }), info.dur)
-      || bestOf(await lrclib("search", { q: `${cleanTitle(v.name)} ${v.artist}` }), info.dur);
+    return bestOf(await lrclib("search", { track_name: cleanTitle(v.name), artist_name: v.artist }, info), info.dur)
+      || bestOf(await lrclib("search", { q: `${cleanTitle(v.name)} ${v.artist}` }, info), info.dur);
   };
   let j = await tryVariant({ name: info.name, artist: info.first, album: info.album });
   if (!j && info.tid) for (const v of await nameVariants(info)) if ((j = await tryVariant(v))) break;
@@ -8177,12 +8191,12 @@ async function fetchLine(info, orig) {
   if (!j && simp && (simp.name !== info.name || simp.artist !== info.first)) j = await tryVariant(simp);
   // 「Arigato...」在 LRCLIB 是「ありがとう…」：換回假名，歌手一樣、長度對得上才算
   if (!j) for (const k of kanaTitles(info.name)) {
-    j = bestOf((await lrclib("search", { q: `${k} ${info.first}` }) || []).filter(x => normT(x.artistName).includes(normT(info.first)) && normT(x.trackName).startsWith(k)), info.dur);
+    j = bestOf((await lrclib("search", { q: `${k} ${info.first}` }, info) || []).filter(x => normT(x.artistName).includes(normT(info.first)) && normT(x.trackName).startsWith(k)), info.dur);
     if (j) break;
   }
   // 最後只用歌名找：歌名要完全一樣、長度差 4 秒內，才不會抓到別首同名的歌（LRCLIB 常用歌手英文名，例如 薛之謙＝Joker Xue）
-  if (!j) j = bestOf((await lrclib("search", { q: cleanTitle(info.name) }) || []).filter(x => normT(x.trackName) === normT(info.name) && !otherArtist(x, info)), info.dur, 4);
-  if (!j && simp && simp.name !== info.name) j = bestOf((await lrclib("search", { q: cleanTitle(simp.name) }) || []).filter(x => normT(x.trackName) === normT(simp.name) && !otherArtist(x, { artist: simp.artist })), info.dur, 4);
+  if (!j) j = bestOf((await lrclib("search", { q: cleanTitle(info.name) }, info) || []).filter(x => normT(x.trackName) === normT(info.name) && !otherArtist(x, info)), info.dur, 4);
+  if (!j && simp && simp.name !== info.name) j = bestOf((await lrclib("search", { q: cleanTitle(simp.name) }, info) || []).filter(x => normT(x.trackName) === normT(simp.name) && !otherArtist(x, { artist: simp.artist })), info.dur, 4);
   if (j && !j.instrumental) j = await nativeLine(j, info) || j;
   let res = null;
   if (j && j.instrumental) res = { lrc: [[0, T("♪ 純音樂")]], kind: "inst" };
@@ -8401,7 +8415,7 @@ async function askAuto() {
 async function autoGo() {
   endNotice();
   const p = await appCall("set_pref", "autostart", true);
-  showNotice(T("開機自動啟動"), T(p && p.autostart ? "開好了。設定的「常用」可以關" : "沒有設成。到設定的「常用」再試一次"));
+  showNotice(T("開機自動啟動"), T(p && p.autostart ? "開好了。設定的「常用」可以關" : "沒有設成。到「常用」再試一次"));
 }
 // 版本 14 起可以裝進電腦（app/install.py）。第一次用的人打開就裝好了；本來就在用的、還放在下載資料夾的，聽到第三首時問一次
 let inst = "";   // in＝裝好了，out＝還沒，空的＝不能裝（舊版、開發用）
@@ -8410,7 +8424,7 @@ async function askInst() {
   if (store.get("instAsked", 0) || await instAsk() !== "out") return;
   if (noticeOn || appHidden || idle || idleSec > 60 || quiet() || document.querySelector(".island.open, .panel.on")) { setTimeout(askInst, 6e4); return; }
   store.set("instAsked", 1);
-  showNotice(T("裝進電腦"), T("按一下就好，以後清「下載」也不會不見"), false, "@inst");
+  showNotice(T("裝進電腦"), T("按一下，清「下載」時就不會誤刪"), false, "@inst");
 }
 let instBusy = false;
 async function instGo() {
@@ -8418,7 +8432,7 @@ async function instGo() {
   instBusy = true; clearTimeout(noticeTimer); noticeCur[1] = T("安裝中…"); refreshNotice();
   const ok = await instRun();
   instBusy = false; endNotice();
-  showNotice(T(ok ? "裝好了" : "沒有裝成"), T(ok ? "正在換過去…" : "照原本的用。設定的「常用」可以再試一次"));
+  showNotice(T(ok ? "裝好了" : "沒有裝成"), T(ok ? "正在換過去…" : "照原本的用。到「常用」再試一次"));
 }
 // 裝好之後島會關掉、換裝好的那份打開，打開時再說一聲（instDone）
 async function instRun() {
@@ -9070,7 +9084,7 @@ function appInit() {
     appCall("lang", UI_LANG);
     // 剛更新完：說一聲
     if (window.pywebview.api.version) appCall("version").then(v => { const was = store.get("verRan", 0); if (!v || v === was) return; store.set("verRan", v); if (!was && !savedStyle) store.set("askAuto", 1); if (was && v > was) setTimeout(() => { if (!noticeOn) showNotice(T("更新好了"), T("版本 {n}", { n: v })); }, 2500); });
-    if (store.get("instDone", 0)) instAsk().then(s => { store.set("instDone", 0); if (s === "in") setTimeout(() => showNotice(T("裝好了"), T("以後在開始功能表打開，下載的那個檔可以刪了")), 2500); });
+    if (store.get("instDone", 0)) instAsk().then(s => { store.set("instDone", 0); if (s === "in") setTimeout(() => showNotice(T("裝好了"), T("開始功能表找得到，下載的檔可以刪")), 2500); });
     setTimeout(checkAppUpdate, 20000); setInterval(checkAppUpdate, 12 * 3600 * 1000);
     // 一直開著的人：沒在播歌、離開電腦 5 分鐘以上時，網站有新的就換過去；開滿 20 小時也重開一次，放掉累積的記憶體。連不到就不動
     const born = performance.now();
@@ -9139,7 +9153,7 @@ function buildMatBar() {
     bar.appendChild(b);
   });
   const sep = document.createElement("i"); sep.className = "sep"; bar.appendChild(sep);
-  ALB_CHIPS.forEach(idx => {
+  (UI_LANG === "en" || albumIdx === 3 ? [3, ...ALB_CHIPS] : ALB_CHIPS).forEach(idx => {
     const b = document.createElement("button");
     b.type = "button"; b.dataset.alb = idx; b.textContent = "♪ " + ALBUMS[idx].title;
     b.addEventListener("click", () => { const keep = { ...S }; playAlbum(idx); Object.assign(S, keep); apply(); });
