@@ -146,9 +146,9 @@ def spawn(cmd, **kw):
             ctypes.windll.kernel32.SetDllDirectoryW(mei)
 
 
-def again_cmd():
-    me = [sys.executable] if FROZEN else [sys.executable, os.path.abspath(sys.argv[0])]
-    return me + [a for a in sys.argv[1:] if a == "--local"] + ["--after", str(outer_pid())]
+def again_cmd(exe=None):
+    me = [exe or sys.executable] if exe or FROZEN else [sys.executable, os.path.abspath(sys.argv[0])]
+    return me + [a for a in sys.argv[1:] if a in ("--local", "--portable")] + ["--after", str(outer_pid())]
 
 
 class Updater:
@@ -239,7 +239,7 @@ class Updater:
         if not self.exe or not os.path.exists(self.old):
             return False
         back(self.exe, self.new, self.old)
-        spawn([self.exe, "--after", str(outer_pid())], cwd=os.path.dirname(self.exe))
+        spawn(again_cmd(self.exe), cwd=os.path.dirname(self.exe))
         return True
 
     @staticmethod

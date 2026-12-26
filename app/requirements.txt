@@ -2,7 +2,13 @@
 pythonnet==3.2.1
 clr_loader==0.3.1
 pywebview==6.2.1      # 只借用裡面附的 WebView2 DLL
-winsdk==1.0.0b10
+winrt-runtime==4.2.1  # 讀 Windows 媒體控制（以前用 winsdk，一個檔就 38 MB）
+winrt-Windows.Foundation==4!10.0.28000.3231
+winrt-Windows.Foundation.Collections==4!10.0.28000.3231
+winrt-Windows.Media==4!10.0.28000.3231
+winrt-Windows.Media.Control==4!10.0.28000.3231
+winrt-Windows.Storage==4!10.0.28000.3231
+winrt-Windows.Storage.Streams==4!10.0.28000.3231
 pystray==0.19.5
 pillow==13.0.0
 icalendar==7.3.3             # Google 日曆（gcal.py）

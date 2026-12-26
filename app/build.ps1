@@ -9,21 +9,22 @@ if (Test-Path $lib) { $env:Path = "$lib;$env:Path" }
 python make_icon.py
 # WebView2 的兩個 DLL 借用 pywebview 套件裡附的，套件本身不打包
 $wv = python -c "import importlib.util; print(importlib.util.find_spec('webview').submodule_search_locations[0])"
-# beat、numpy、pyaudiowpatch：節奏效果目前關掉，要恢復時把這三個拿掉
-$skip = @("webview", "PySide6", "qtpy", "PyQt5", "PyQt6", "tkinter", "beat", "numpy", "pyaudiowpatch", "cv2", "dxcam", "psutil", "comtypes")
+python make_tz.py
+python make_version.py
+# beat、numpy、pyaudiowpatch：節奏效果目前關掉，要恢復時把這三個拿掉。tzdata 改放 zip（lyric_island.py 最上面加進來）；PIL 的 AVIF、WebP、字型、色彩檔用不到
+$skip = @("webview", "PySide6", "qtpy", "PyQt5", "PyQt6", "tkinter", "beat", "numpy", "pyaudiowpatch", "cv2", "dxcam", "psutil", "comtypes", "winsdk", "tzdata",
+  "PIL._avif", "PIL.AvifImagePlugin", "PIL._webp", "PIL.WebPImagePlugin", "PIL._imagingcms", "PIL.ImageCms", "PIL._imagingft", "setuptools", "pkg_resources", "pip")
 $ex = $skip | ForEach-Object { "--exclude-module"; $_ }
-python -m PyInstaller --noconfirm --clean --onefile --windowed --name LyricIsland --icon icon.ico `
+python -m PyInstaller --noconfirm --clean --onefile --windowed --name LyricIsland --icon icon.ico --version-file build\version.txt `
   --add-data "..\index.html;." `
   --add-data "..\zh-conv.js;." `
   --add-data "..\materials.js;." `
   --add-data "..\app-version.json;." `
   --add-data "icon.ico;." `
+  --add-data "build\tzdata.zip;." `
   --add-data "$wv\lib\Microsoft.Web.WebView2.Core.dll;webview2" `
   --add-data "$wv\lib\runtimes\win-x64\native\WebView2Loader.dll;webview2" `
   --hidden-import pystray._win32 `
   --hidden-import clr `
-  --collect-data tzdata `
-  --collect-submodules winsdk.windows.media `
-  --collect-submodules winsdk.windows.storage `
-  --collect-submodules winsdk.windows.foundation `
+  --collect-submodules winrt `
   @ex lyric_island.py

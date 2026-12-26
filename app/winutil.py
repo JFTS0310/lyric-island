@@ -126,7 +126,19 @@ def set_region(hwnd, rects):
 
 def single_instance(name="LyricIsland.SingleInstance"):
     h = kernel32.CreateMutexW(None, False, name)
-    return h if kernel32.GetLastError() != 183 else None   # 183：已經有一個在跑
+    if kernel32.GetLastError() != 183:
+        return h
+    kernel32.CloseHandle(wt.HANDLE(h))   # 已經有一個在跑。不關的話，等那一個結束了這個名字也還在，永遠輪不到這個
+    return None
+
+
+def running(name="LyricIsland.SingleInstance"):
+    """有沒有一個正在跑（只看，不佔位子）。"""
+    kernel32.OpenMutexW.restype, kernel32.OpenMutexW.argtypes = wt.HANDLE, [wt.DWORD, wt.BOOL, wt.LPCWSTR]
+    h = kernel32.OpenMutexW(0x100000, False, name)
+    if h:
+        kernel32.CloseHandle(wt.HANDLE(h))
+    return bool(h)
 
 
 def wait_pid(pid, seconds):
@@ -138,10 +150,25 @@ def wait_pid(pid, seconds):
         kernel32.CloseHandle(wt.HANDLE(h))
 
 
+def end(code=0):
+    """馬上結束整個程式。用 os._exit 的話 .NET 要收尾，視窗都關了還會多等 2 秒，更新和關掉馬上再開都會卡在那裡。"""
+    kernel32.GetCurrentProcess.restype, kernel32.TerminateProcess.argtypes = wt.HANDLE, [wt.HANDLE, wt.UINT]
+    kernel32.TerminateProcess(kernel32.GetCurrentProcess(), code)
+
+
 def open_event(name):
     """同名的 Windows 事件：第二次執行 exe 時用它通知已經開著的那個。回傳 (事件, 之前就有了沒)。"""
     h = kernel32.CreateEventW(None, False, False, name)
     return h, kernel32.GetLastError() == 183
+
+
+def event_there(name):
+    """有沒有這個名字的事件（只看，不建立）。"""
+    kernel32.OpenEventW.restype, kernel32.OpenEventW.argtypes = wt.HANDLE, [wt.DWORD, wt.BOOL, wt.LPCWSTR]
+    h = kernel32.OpenEventW(0x100000, False, name)
+    if h:
+        kernel32.CloseHandle(wt.HANDLE(h))
+    return bool(h)
 
 
 def set_event(h):
@@ -187,6 +214,23 @@ def bring_back(hwnd):
     return True
 
 
+def inside(win, area):
+    """視窗 (x, y, 寬, 高) 超出工作區 (左, 上, 右, 下) 就挪進來，比工作區大就縮小。"""
+    x, y, w, h = win
+    w, h = min(w, area[2] - area[0]), min(h, area[3] - area[1])
+    return max(area[0], min(x, area[2] - w)), max(area[1], min(y, area[3] - h)), w, h
+
+
+def keep_inside(hwnd):
+    """剛建好的視窗整個放進它在的那個螢幕。"""
+    r = wt.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(r))
+    was = (r.left, r.top, r.right - r.left, r.bottom - r.top)
+    now = inside(was, work_area((r.left + r.right) // 2, r.top))
+    if now != was:
+        user32.SetWindowPos(wt.HWND(hwnd), None, *now, 0x4 | 0x10)
+
+
 def wait_event(h):
     return kernel32.WaitForSingleObject(h, 0xFFFFFFFF) == 0
 
@@ -205,10 +249,10 @@ def autostart_enabled(name="LyricIsland"):
         return False
 
 
-def set_autostart(on, name="LyricIsland"):
+def set_autostart(on, name="LyricIsland", exe=None):
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
         if on:
-            winreg.SetValueEx(k, name, 0, winreg.REG_SZ, f'"{sys.executable}"')
+            winreg.SetValueEx(k, name, 0, winreg.REG_SZ, f'"{exe or sys.executable}"')
         else:
             try:
                 winreg.DeleteValue(k, name)
@@ -240,6 +284,35 @@ def clipboard_text():
         user32.CloseClipboard()
 
 
+def set_clipboard_text(text):
+    """把文字放進剪貼簿。"""
+    data = ctypes.create_unicode_buffer(text)
+    kernel32.GlobalAlloc.argtypes, kernel32.GlobalAlloc.restype = [wt.UINT, ctypes.c_size_t], wt.HANDLE
+    kernel32.GlobalLock.argtypes, kernel32.GlobalLock.restype = [wt.HANDLE], ctypes.c_void_p
+    kernel32.GlobalUnlock.argtypes = kernel32.GlobalFree.argtypes = [wt.HANDLE]
+    user32.SetClipboardData.argtypes, user32.SetClipboardData.restype = [wt.UINT, wt.HANDLE], wt.HANDLE
+    for _ in range(10):   # 別的程式剛好在用剪貼簿時會打不開，等一下再試
+        if user32.OpenClipboard(None):
+            break
+        time.sleep(0.03)
+    else:
+        return False
+    try:
+        user32.EmptyClipboard()
+        h = kernel32.GlobalAlloc(2, ctypes.sizeof(data))   # 2：GMEM_MOVEABLE，剪貼簿只收這種
+        p = h and kernel32.GlobalLock(h)
+        if not p:
+            return False
+        ctypes.memmove(p, data, ctypes.sizeof(data))
+        kernel32.GlobalUnlock(h)
+        if user32.SetClipboardData(13, h):   # 成功的話記憶體歸 Windows 管
+            return True
+        kernel32.GlobalFree(h)
+        return False
+    finally:
+        user32.CloseClipboard()
+
+
 def refresh_autostart(name="LyricIsland"):
     """已經開了開機啟動、但記的是別的位置的 exe：改成現在這個。"""
     try:
@@ -254,6 +327,10 @@ def refresh_autostart(name="LyricIsland"):
 def message_box(text, title="歌詞靈動島"):
     user32.MessageBoxW(None, text, title, 0x40)
 
+
+def ask(text, title="歌詞靈動島"):
+    """是／否／取消，一開始停在「否」。回傳 True、False，取消或關掉回 None。"""
+    return {6: True, 7: False}.get(user32.MessageBoxW(None, text, title, 0x3 | 0x20 | 0x100 | 0x10000 | 0x40000))   # 問號、跳到最前面
 
 
 def exclude_from_capture(hwnd, on):

@@ -48,7 +48,8 @@ WM_SETTINGCHANGE, WM_DISPLAYCHANGE, SPI_SETWORKAREA = 0x1A, 0x7E, 0x2F
 WS_POPUP, WS_OVERLAPPEDWINDOW = 0x80000000, 0xCF0000
 EX_TOPMOST, EX_TOOLWINDOW, EX_NOREDIRECTIONBITMAP, EX_NOACTIVATE = 0x8, 0x80, 0x200000, 0x8000000
 # 島藏起來或被全螢幕視窗蓋住時，瀏覽器會以為沒人在看而停住，之後就叫不回來，所以關掉這個判斷
-BROWSER_ARGS = ("--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows "
+# AsyncDns：WebView2 自己查網址時，電腦的第一台 DNS 不回要等滿 1 秒才換第二台；關掉就用 Windows 的，開機快 1 秒
+BROWSER_ARGS = ("--disable-features=CalculateNativeWinOcclusion,AsyncDns --disable-backgrounding-occluded-windows "
                 "--disable-renderer-backgrounding --disable-background-timer-throttling")
 
 # 網頁裡的 window.pywebview.api（名稱沿用舊版，網頁不用管是哪一種外殼）
@@ -105,17 +106,33 @@ class Host:
         self.env = self.wait(CoreWebView2Environment.CreateAsync(
             None, data_dir, CoreWebView2EnvironmentOptions(args, "zh-TW" if winutil.is_zh() else "en-US", None, False)))
 
-    def wait(self, task, seconds=60):
-        """在主執行緒等 .NET 的非同步工作做完，等的時候照樣處理視窗訊息。一直沒回來就放棄，不要卡住整個程式。"""
+    def wait(self, task):
+        """在主執行緒等 .NET 的非同步工作做完。"""
+        self.pump(lambda: task.IsCompleted)
+        return task.Result
+
+    def controller(self, parent):
+        """建立網頁。上一次開的 WebView2 還沒關完、啟動參數又不同時會回 0x8007139F，最多等 15 秒。"""
+        end = time.monotonic() + 15
+        while True:
+            try:
+                return self.wait(self.env.CreateCoreWebView2ControllerAsync(parent))
+            except Exception as e:  # noqa: BLE001
+                if "0x8007139F" not in str(e) or time.monotonic() > end:
+                    raise
+                log.info("old webview2 still closing, retry")
+                time.sleep(0.3)
+
+    def pump(self, done, seconds=60):
+        """在主執行緒等到 done() 是真的，等的時候照樣處理視窗訊息。一直沒好就放棄，不要卡住整個程式。"""
         msg, end = wt.MSG(), time.monotonic() + seconds
-        while not task.IsCompleted:
+        while not done():
             if time.monotonic() > end:
-                raise TimeoutError("webview2 no answer")
+                raise TimeoutError("no answer")
             while user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):
                 user32.TranslateMessage(ctypes.byref(msg))
                 user32.DispatchMessageW(ctypes.byref(msg))
             time.sleep(0.001)
-        return task.Result
 
     def call(self, fn, *args):
         """從別的執行緒請主執行緒執行 fn，回傳 Future。"""
@@ -179,13 +196,15 @@ class Window:
                                            None, None, None, None)
         host._windows[self.hwnd] = self
         self._resize()
+        if not overlay:
+            winutil.keep_inside(self.hwnd)
         if host._icon and not overlay:
             for which, px in ((0, 16), (1, 32)):
                 user32.SendMessageW(self.hwnd, 0x80, which, user32.LoadImageW(None, host._icon, 1, px, px, 0x10) or 0)
 
         from System import IntPtr
         from System.Drawing import Color
-        self.ctrl = host.wait(host.env.CreateCoreWebView2ControllerAsync(IntPtr(self.hwnd)))
+        self.ctrl = host.controller(IntPtr(self.hwnd))
         # 只照螢幕的縮放，不再乘上 Windows 的「文字大小」，不然島會比視窗大
         self.ctrl.ShouldDetectMonitorScaleChanges = False
         self.ctrl.RasterizationScale = self.ratio
@@ -282,7 +301,9 @@ class Window:
         elif msg == WM_MOUSEACTIVATE and self.overlay and not self.focusable:
             return 3   # MA_NOACTIVATE
         elif msg == WM_DPICHANGED:
-            self._resize()
+            if self.size and lp:   # 設定視窗：Windows 算好的位置和大小。自己改大小的話，在兩個螢幕交界會來回跳
+                r = wt.RECT.from_address(lp)
+                user32.SetWindowPos(wt.HWND(self.hwnd), None, r.left, r.top, r.right - r.left, r.bottom - r.top, 0x4 | 0x10)
             self._rescale()
             if self._on_screen:
                 self._on_screen()

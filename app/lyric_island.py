@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import re
+import ssl
 import sys
 import threading
 import time
@@ -23,11 +24,16 @@ try:
 except (AttributeError, OSError):
     pass
 
+if getattr(sys, "frozen", False):
+    sys.path.append(os.path.join(sys._MEIPASS, "tzdata.zip"))   # 時區資料（build.ps1 包的）
+
+import certifi
 import pystray
 import qrc
 from PIL import Image, ImageDraw
 
 import gcal
+import install
 import updater
 import volume
 import winutil
@@ -40,7 +46,7 @@ SITE = "https://jfts0310.github.io/lyric-island/"
 DATA = os.environ.get("LYRIC_DATA") or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
 os.makedirs(DATA, exist_ok=True)
 CFG_PATH = os.path.join(DATA, "config.json")
-APP_VERSION = 13   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
+APP_VERSION = 14   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
 FROZEN = getattr(sys, "frozen", False)
 RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -48,18 +54,32 @@ logging.basicConfig(filename=os.path.join(DATA, "log.txt"), level=logging.INFO, 
                     format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
 
+FRESH = not os.path.exists(CFG_PATH) and not os.path.isdir(os.path.join(DATA, "webview2"))   # 這台電腦第一次開
 cfg = {"hideIdle": False, "glass": True}
 try:
     with open(CFG_PATH, encoding="utf-8") as f:
         cfg.update(json.load(f))
-except (OSError, ValueError):
+except (OSError, ValueError, TypeError):   # 內容壞掉也照開
     pass
 
 
 def save_cfg():
-    with open(CFG_PATH, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, ensure_ascii=False, indent=2)
+    try:
+        with open(CFG_PATH + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+        os.replace(CFG_PATH + ".tmp", CFG_PATH)
+    except OSError as e:   # 磁碟滿、被鎖住：這次先不記，不要讓拖曳、選單跟著失敗
+        log.warning("config not saved: %s", e)
 
+
+def _https(*a, **k):
+    """Python 只認得 Windows 已經裝好的根憑證，乾淨的電腦不一定有網站和 Google 用的那張：自己再帶一份。"""
+    ctx = ssl.create_default_context(*a, **k)
+    ctx.load_verify_locations(certifi.where())
+    return ctx
+
+
+ssl._create_default_https_context = _https   # 之後每個 urlopen（網站、字體、日曆）都用這個
 
 HOST = "jfts0310.github.io"
 FONT_HOST = "fonts.lyricisland.example"     # 存到電腦的字體用這個網址供應（見 Api.fonts）
@@ -73,7 +93,7 @@ def site_up(timeout=4):
     try:
         urllib.request.urlopen(SITE, timeout=timeout).close()
         return True
-    except OSError as e:
+    except Exception as e:  # noqa: BLE001
         log.warning("site unreachable: %s", e)
         return False
 
@@ -102,9 +122,13 @@ LINK_OK = re.compile(r"^(https?|mailto|spotify|discord|obsidian|notion|vscode|li
                      r"|ms-(word|excel|powerpoint|outlook|todo|settings)):", re.I)
 
 
-def tr(zh, en):
+def lang_now():
     """系統匣和訊息的語言跟著設定視窗的「中文／English」；還沒選過就看 Windows 的語言。"""
-    return en if (cfg.get("lang") or ("zh" if winutil.is_zh() else "en")) == "en" else zh
+    return cfg.get("lang") or ("zh" if winutil.is_zh() else "en")
+
+
+def tr(zh, en):
+    return en if lang_now() == "en" else zh
 
 
 def open_external(url):
@@ -121,7 +145,8 @@ class Api:
         self._media, self._beat = media, None
         self._host = self._win = None
         self._rects, self._shape = [], None    # 網頁最後一次回報的範圍（網頁像素）
-        self._passive, self._active_px, self._watching = [], [], False   # 見 zones()
+        self._passive, self._active_px, self._passive_px, self._watching = [], [], [], False   # 見 zones()
+        self._side_moved, self._by_side = threading.Event(), False   # 滑鼠在兩側歌詞附近動了
         self._bd = Backdrop()
         self._area = None                      # 視窗現在蓋住的範圍（某個螢幕扣掉工作列，實際像素）
         self._panel_lock = threading.Lock()
@@ -135,7 +160,7 @@ class Api:
         self._gcal = gcal.Calendar(DATA)
         self._gcal.start()
         self._upd = updater.Updater(APP_VERSION, lambda: self._leave())
-        self._leave = lambda: None
+        self._leave = self._menu = lambda: None
 
     def _px(self, v):
         return int(round(v * self._win.ratio))
@@ -150,11 +175,25 @@ class Api:
             r["track"].update(thumb="", same=True)
         return r
 
+    def media_wait(self, ver=-1, have=""):
+        """歌、播放或暫停、位置有變就馬上回，沒變最多等 1 秒；網頁一收到就再叫一次。
+        ver：網頁手上是第幾版。have：網頁手上的封面（track 的 cover，同一首的封面可能晚一點才換成對的）。"""
+        ver = self._media.wait(ver)
+        r = self.media()
+        if r["track"] and have and have == r["track"].get("cover"):
+            r["track"].update(thumb="", same=True)
+        return {**r, "ver": ver, "now": time.time()}   # now：網頁卡住、晚收到時用來補上路上的時間
+
     def hide(self, on=True):
-        """「先藏起來」：只記在這裡、不存檔，重開程式一定看得到。網頁每 0.5 秒從 media() 讀到。"""
+        """「先藏起來」：只記在這裡、不存檔，重開程式一定看得到。網頁從 media()、media_wait() 讀到。"""
         self._hidden = bool(on)
+        self._media.poke()
         if self._tray:
             self._tray.update_menu()
+
+    def menu(self):
+        """島上按右鍵：開右下角圖示的那個選單。"""
+        self._menu()
 
     def beat(self):
         # 網頁第一次要節奏時才開始擷取聲音。節奏效果目前關掉，打包時也沒放 beat.py 和它要的套件（見 build.ps1）
@@ -184,8 +223,8 @@ class Api:
         """rects：島、小圓、面板，收滑鼠的；passive：只給看的（兩側的歌詞），滑鼠直接點到底下的視窗。都是網頁像素。"""
         px = lambda rs: [[self._px(v) for v in r] for r in rs or []]
         self._rects, self._passive = rects or [], passive or []
-        self._active_px = px(self._rects)
-        winutil.set_region(self._win.hwnd, self._active_px + px(self._passive))
+        self._active_px, self._passive_px = px(self._rects), px(self._passive)
+        winutil.set_region(self._win.hwnd, self._active_px + self._passive_px)
         if self._passive and not self._watching:
             self._watching = True
             threading.Thread(target=self._watch_mouse, name="through", daemon=True).start()
@@ -193,16 +232,24 @@ class Api:
     def _watch_mouse(self):
         """有「只給看的」範圍時跑：滑鼠不在島、小圓、面板上，整個視窗就不收滑鼠；移到島上才收。
         按著滑鼠時不換，從別的視窗拖東西經過、或正在拖島都不會中斷。"""
-        through = False
+        through, last, moved = False, None, 0.0
         while self._passive:
-            if not winutil.mouse_down():
-                x, y = winutil.cursor()
-                x, y = x - self._area[0], y - self._area[1]
-                want = not any(a <= x < c and b <= y < d for a, b, c, d in self._active_px)
-                if want != through:
-                    through = want
-                    winutil.set_through(self._win.hwnd, through)
-            time.sleep(0.008)
+            p, now = winutil.cursor(), time.monotonic()
+            x, y = p[0] - self._area[0], p[1] - self._area[1]
+            want = not any(a <= x < c and b <= y < d for a, b, c, d in self._active_px)
+            if want != through and not winutil.mouse_down():
+                through = want
+                winutil.set_through(self._win.hwnd, through)
+            if p != last:
+                last, moved = p, now
+                near = 100 * self._win.ratio
+                if any(a - near <= x < c + near and b - near <= y < d + near for a, b, c, d in self._passive_px):
+                    self._by_side = True
+                    self._side_moved.set()
+                elif self._by_side:   # 剛離開附近：再說一次，字才會回來
+                    self._by_side = False
+                    self._side_moved.set()
+            time.sleep(0.008 if now - moved < 0.5 else 0.03)   # 滑鼠沒在動就看慢一點
         if through:
             winutil.set_through(self._win.hwnd, False)
         self._watching = False
@@ -256,6 +303,12 @@ class Api:
         """游標在視窗裡的位置（網頁像素）。兩側的歌詞不收滑鼠，網頁看不到滑鼠在哪，要靠這個讓開。"""
         x, y = winutil.cursor()
         return [(x - self._area[0]) / self._win.ratio, (y - self._area[1]) / self._win.ratio]
+
+    def cursor_wait(self):
+        """跟 cursor() 一樣，但滑鼠在兩側歌詞附近動了才回，不然最多等 0.5 秒。"""
+        self._side_moved.wait(0.5)
+        self._side_moved.clear()
+        return self.cursor()
 
     def side_lum(self, rects):
         """兩側歌詞那兩塊（網頁像素）後面的平均亮度 0～1。島沒有從截圖裡消失時會截到自己的字，回 None（固定白字黑暈）。"""
@@ -389,6 +442,21 @@ class Api:
     def update_state(self):
         return self._upd.state()
 
+    def install_state(self):
+        """裝進電腦了沒：in＝現在就是裝好的那份，out＝還放在下載的地方，空字串＝不能裝。"""
+        return "in" if install.here() else "out" if CAN_INSTALL else ""
+
+    def install(self):
+        """裝進電腦（見 install.py），好了島會關掉、換裝好的那份打開。回傳空字串＝好了；folder、bad＝沒裝成，照舊用。"""
+        try:
+            install.put(APP_VERSION, lang_now())
+            install.hand_over()
+        except (updater.Fail, OSError) as e:
+            log.warning("install failed: %s", e)
+            return getattr(e, "kind", "bad")
+        threading.Timer(.8, self._leave).start()   # 讓網頁來得及說「裝好了」
+        return ""
+
     def gcal(self, have=None):
         """Google 行事曆的行程和連動狀態；have＝網頁手上的版本，沒變回 None。網址不會給網頁。"""
         return self._gcal.get(have)
@@ -442,6 +510,7 @@ class Api:
             cfg[key] = on
             save_cfg()
             self._refresh()
+            self._media.poke()
         if self._tray:
             self._tray.update_menu()
         return self.prefs()
@@ -475,28 +544,64 @@ def tray_image():
     return img
 
 
+# 沒打包的、開發用的不裝；不想裝的人加 --portable 就在原地用
+CAN_INSTALL = FROZEN and "--portable" not in sys.argv and (not install.TEST or "LYRIC_INST" in os.environ)
+
+
+def ask_to_leave(inst, seconds=15):
+    """請開著的島結束。本來就沒開、或真的結束了回 True；版本 13 以前的聽不懂，回 False。"""
+    if not winutil.running(inst):
+        return True
+    leave, there = winutil.open_event(inst + ".Leave")
+    if there:
+        winutil.set_event(leave)
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            time.sleep(.2)
+            if not winutil.running(inst):
+                return True
+    return False
+
+
 def main():
     if "--check" in sys.argv:   # 更新時先試開一次：該載入的都載入得了、版本也對就回 0，不開視窗
         import clr  # noqa: F401
+        import zoneinfo
+        zoneinfo.ZoneInfo("Asia/Taipei")
         want = int(sys.argv[sys.argv.index("--check") + 1])
         sys.stdout = sys.stderr = None
-        os._exit(0 if APP_VERSION >= want and all(os.path.exists(os.path.join(RES, f)) for f in ("index.html", "zh-conv.js", "materials.js")) else 3)
+        winutil.end(0 if APP_VERSION >= want and all(os.path.exists(os.path.join(RES, f)) for f in ("index.html", "zh-conv.js", "materials.js")) else 3)
+    inst = "LyricIsland.SingleInstance" + (DATA if os.environ.get("LYRIC_DATA") else "").replace("\\", "/")
+    if "--uninstall" in sys.argv:   # Windows 的「設定 → 應用程式 → 解除安裝」
+        winutil.end(0 if install.uninstall(DATA, tr, lambda: ask_to_leave(inst), "--quiet" in sys.argv) else 1)
     if "--after" in sys.argv:   # 更新或重開：等舊的完全結束
         winutil.wait_pid(int(sys.argv[sys.argv.index("--after") + 1]), 30)
     began = time.monotonic()
-    inst = "LyricIsland.SingleInstance" + (DATA if os.environ.get("LYRIC_DATA") else "").replace("\\", "/")
     again, listening = winutil.open_event(inst + ".Again")
-    if not winutil.single_instance(inst):
-        if listening:
+    first, newer = winutil.single_instance(inst), APP_VERSION > cfg.get("run", 0)   # run：上次跑的是版本幾
+    mine = f"{inst}.V{APP_VERSION}"   # 有這個事件＝同一版已經開著、正在開或正在裝
+    if not first and newer:   # 剛裝好、正在裝的還沒記下 run：連點兩下的第二個不要當成有舊版
+        time.sleep(.3)
+        newer = not winutil.event_there(mine)
+    if not first and newer and CAN_INSTALL and ask_to_leave(inst):   # 下載了新版直接打開：舊的先結束，換成新的
+        first = winutil.single_instance(inst)
+    if not first:
+        if listening and not newer:
             winutil.set_event(again)   # 已經開著：請那一個把設定視窗打開，不用去找系統匣的圖示
         else:
             winutil.message_box(tr("舊版的歌詞靈動島還開著。先按系統匣圖示的右鍵 → 結束，再開這一個。",
                                    "An older Lyric Island is still running. Right-click its tray icon, quit it, then open this one again."))
         return
+    winutil.open_event(mine)
+    if CAN_INSTALL and install.at_start(APP_VERSION, FRESH or cfg.get("inst"), lang_now()):   # 換成裝好的那份打開，這個就結束
+        winutil.end()
+    mark = {"run": APP_VERSION, **({"inst": True} if install.here() else {})}   # inst：裝過了，下次再打開下載的檔就直接裝
+    if any(cfg.get(k) != v for k, v in mark.items()):
+        cfg.update(mark)
+        save_cfg()
     # 沒網路（或開發時加 --local）就用 exe 附的網頁，網路回來再換成網站上的新版
-    online = "--local" not in sys.argv and site_up()
-    state = {"base": SITE if online else OFFLINE}
-    log.info("start, page %s", state["base"])
+    # 問網站通不通要零點幾秒，先放著問，同時準備視窗
+    asking = concurrent.futures.ThreadPoolExecutor(1, "ask").submit(lambda: "--local" not in sys.argv and site_up())
     if FROZEN and not os.environ.get("LYRIC_DATA"):
         winutil.refresh_autostart()   # 重新下載、搬了資料夾：開機啟動改成現在這個 exe
     origin = f"https://{HOST}/"
@@ -529,6 +634,13 @@ def main():
     api._upd.clean()
     os.makedirs(FONT_DIR, exist_ok=True)
     island.map_folder(FONT_HOST, FONT_DIR)
+    try:
+        host.pump(asking.done, 6)   # 查網址沒有時限，最多等 6 秒就先當作沒網路
+        online = asking.result()
+    except TimeoutError:
+        online = False
+    state = {"base": SITE if online else OFFLINE}
+    log.info("start, page %s", state["base"])
     if not online:
         island.map_folder(HOST, RES)
     island.load(island_url())
@@ -640,6 +752,7 @@ def main():
         cfg["glass"] = not cfg["glass"]
         save_cfg()
         api._refresh()
+        api._media.poke()
 
     def to_top_center(icon, item):
         cfg.pop("mon", None)
@@ -650,6 +763,7 @@ def main():
     def toggle_hide(icon, item):
         cfg["hideIdle"] = not cfg["hideIdle"]
         save_cfg()
+        api._media.poke()
 
     def toggle_auto(icon, item):
         winutil.set_autostart(not winutil.autostart_enabled())
@@ -660,11 +774,13 @@ def main():
 
     def leave():
         # 更新、重開用：新的那個在等這個結束，5 秒內一定要走
-        timer = threading.Timer(5, os._exit, (0,))
+        timer = threading.Timer(5, winutil.end)
         timer.daemon = True
         timer.start()
         quit_app(api._tray, None)
     api._leave = leave
+    leaving, _ = winutil.open_event(inst + ".Leave")   # 移除、換成新版時，另外執行的那個 exe 會叫這個結束
+    threading.Thread(target=lambda: winutil.wait_event(leaving) and leave(), daemon=True).start()
 
     def browser_gone():
         # WebView2 整個當掉：手上的視窗都不能用了，自己重開一次。剛開就當掉的不重開，不然會一直循環
@@ -676,13 +792,28 @@ def main():
         leave()
     host.on_dead = lambda: threading.Thread(target=browser_gone, daemon=True).start()
 
+    def playing():
+        t = api._media.snapshot()
+        return bool(t and t["playing"])
+
+    def copy_song(*_):
+        t = api._media.snapshot()
+        if t:
+            winutil.set_clipboard_text(" ".join(x for x in (t["title"], t["artist"]) if x))
+
+    on_island = []   # 選單是在島上按右鍵開的：「先藏起來」要跟島上的按鈕一樣，說怎麼叫回來
     # 藏起來時，點一下圖示（預設動作）是叫回來；平常是打開設定
     menu = pystray.Menu(
+        pystray.MenuItem(lambda i: tr("暫停", "Pause") if playing() else tr("播放", "Play"),
+                         lambda *_: api.control("pause" if playing() else "play"), visible=lambda i: bool(api._media.snapshot())),
+        pystray.MenuItem(lambda i: tr("下一首", "Next song"), lambda *_: api.control("next"), visible=lambda i: bool(api._media.snapshot())),
+        pystray.MenuItem(lambda i: tr("複製歌名和歌手", "Copy song and artist"), copy_song, visible=lambda i: bool(api._media.snapshot())),
+        pystray.Menu.SEPARATOR,
         pystray.MenuItem(lambda i: tr("顯示島", "Show the island"), lambda *_: api.hide(False),
                          default=lambda i: api._hidden, visible=lambda i: api._hidden),
         pystray.MenuItem(lambda i: tr("開啟設定（換樣式、字體、行程、捷徑）", "Settings (styles, fonts, schedule, shortcuts)"), lambda *_: api._open_settings(),
                          default=lambda i: not api._hidden),
-        pystray.MenuItem(lambda i: tr("先藏起來", "Hide for now"), lambda *_: api.hide(True), visible=lambda i: not api._hidden),
+        pystray.MenuItem(lambda i: tr("先藏起來", "Hide for now"), lambda *_: island.js("$('tHide').click(); 1") if on_island else api.hide(True), visible=lambda i: not api._hidden),
         pystray.MenuItem(lambda i: tr("島回到螢幕正上方", "Move the island back to the top center"), to_top_center),
         pystray.MenuItem(lambda i: tr("沒在播放時隱藏島", "Hide the island when nothing is playing"), toggle_hide, checked=lambda i: cfg["hideIdle"]),
         pystray.MenuItem(lambda i: tr("毛玻璃（玻璃類的樣式，開著時截圖看不到島）", "Frosted glass (glass styles are hidden in screenshots)"), toggle_glass, checked=lambda i: cfg["glass"]),
@@ -693,6 +824,31 @@ def main():
     )
     icon = api._tray = pystray.Icon("LyricIsland", tray_image(), tr("歌詞靈動島", "Lyric Island"), menu)
 
+    # 選單打開前重做一次，「暫停」還是「播放」才會是現在的；島上按右鍵也開同一個，往滑鼠的右下方展開
+    def tray_click(wparam, lparam):
+        if lparam == 0x205:   # 右鍵放開
+            icon._update_menu()
+        icon._on_notify(wparam, lparam)
+
+    def popup(wparam, lparam):
+        icon._update_menu()
+        handle, items = icon._menu_handle
+        before = winutil.foreground()
+        winutil.user32.SetForegroundWindow(icon._hwnd)   # 不是前景視窗的話，點別的地方選單不會關
+        x, y = winutil.cursor()
+        i = winutil.user32.TrackPopupMenuEx(handle, 0x100, x, y, icon._menu_hwnd, None)   # 0x100：選了哪一項用回傳值拿
+        if winutil.foreground() == icon._hwnd:
+            winutil.user32.SetForegroundWindow(before)   # 還給原本在打字的視窗
+        if i > 0:
+            on_island.append(1)
+            try:
+                items[i - 1](icon)
+            finally:
+                on_island.clear()
+    WM_POPUP = 0x8000 + 20
+    icon._message_handlers.update({pystray._win32.win32.WM_NOTIFY: tray_click, WM_POPUP: popup})
+    api._menu = lambda: winutil.user32.PostMessageW(icon._hwnd, WM_POPUP, 0, 0)
+
     def tray_ready(icon):
         icon.visible = True
         # Windows 11 會把新圖示收進「^」，第一次開的人看不到，跳一則通知說明在哪
@@ -700,9 +856,11 @@ def main():
             cfg["hello"] = True
             save_cfg()
             try:
-                icon.notify(tr("用 Spotify 播歌，歌詞就會出現在螢幕上方。\n要換樣式：再開一次程式，或按工作列右下角「^」裡的圖示。",
-                               "Play a song on Spotify and the lyrics show up at the top of your screen.\nTo change styles, open the app again or click its icon under ^ on the taskbar."),
-                            tr("歌詞靈動島開好了", "Lyric Island is running"))
+                there = install.here()
+                icon.notify(tr("用 Spotify 電腦版播歌，歌詞就會出現在螢幕上。\n要換樣式：" + ("在開始功能表打開「歌詞靈動島」" if there else "再開一次程式") + "，或按工作列右下角「^」裡的圖示。",
+                               "Play a song in the Spotify desktop app and the lyrics show up on your screen.\nTo change styles, open "
+                               + ("Lyric Island from the Start menu" if there else "the app again") + " or click its icon under ^ on the taskbar."),
+                            tr("歌詞靈動島裝好了", "Lyric Island is installed") if there else tr("歌詞靈動島開好了", "Lyric Island is running"))
             except Exception:  # noqa: BLE001
                 log.exception("notify failed")
     threading.Thread(target=icon.run, args=(tray_ready,), name="tray", daemon=True).start()
@@ -713,7 +871,7 @@ def main():
     except Exception:  # noqa: BLE001
         pass
     log.info("exit")
-    os._exit(0)   # 還有執行緒在等（毛玻璃、面板），直接結束
+    winutil.end()   # 還有執行緒在等（毛玻璃、面板），直接結束
 
 
 if __name__ == "__main__":
@@ -722,11 +880,11 @@ if __name__ == "__main__":
     except Exception:
         log.exception("crash")
         if "--check" in sys.argv:
-            os._exit(4)   # 更新時試開：不跳視窗，直接說不行
+            winutil.end(4)   # 更新時試開：不跳視窗，直接說不行
         try:
             if "--after" in sys.argv and updater.Updater(APP_VERSION, None).undo():
                 log.warning("back to the old version")
-                os._exit(5)
+                winutil.end(5)
         except Exception:  # noqa: BLE001
             log.exception("undo failed")
         winutil.message_box("歌詞靈動島發生錯誤，詳細內容在\n" + os.path.join(DATA, "log.txt"))

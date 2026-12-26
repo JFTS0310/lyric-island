@@ -395,8 +395,8 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   .text-col .lyric { flex: none; }
   .still .island, .still .layer, .still .expanded > *, .still .sat { transition: none !important; }
 
-  .eq { flex: none; display: flex; align-items: flex-end; gap: 2px; width: 18px; height: 16px; }
-  .eq i { flex: 1; height: 100%; border-radius: 2px; background: var(--hi); transform-origin: bottom; animation: eq 1s ease-in-out infinite alternate; }
+  .eq { flex: none; display: flex; align-items: center; gap: 2px; width: 18px; height: 16px; }
+  .eq i { flex: 1; height: 100%; border-radius: 2px; background: var(--hi); transform-origin: center; animation: eq 1s ease-in-out infinite alternate; }
   .eq i:nth-child(1) { animation-duration: .62s; }
   .eq i:nth-child(2) { animation-duration: .91s; animation-delay: -.3s; }
   .eq i:nth-child(3) { animation-duration: .74s; animation-delay: -.5s; }
@@ -435,7 +435,8 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   .seek .track { transition: height var(--d1) ease; }
   .seek:hover .track, .seek.drag .track { height: 6px; }
   .seek { position: relative; } .sk-t { position: absolute; bottom: calc(100% - 3px); left: 0; padding: 3px 7px; border-radius: var(--r-pill); font: 600 12px/1.2 "Inter", sans-serif; font-variant-numeric: tabular-nums; color: var(--hiOn, #10141c); background: var(--hi); translate: -50% 0; opacity: 0; pointer-events: none; transition: opacity var(--d1) ease; }
-  .seek:hover .sk-t, .seek.drag .sk-t { opacity: 1; }
+  .seek:hover .sk-t, .seek.drag .sk-t { opacity: 1; } .sk-t:empty { display: none; }
+  .island.open.notice:not(.stage-mode) #skT { bottom: auto; top: calc(100% - 3px); z-index: 2; }   /* 上面是提醒 */
   .track { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 45%, transparent); overflow: hidden; }
   .track div { height: 100%; width: 100%; transform: scaleX(0); transform-origin: 0 50%; background: var(--hi); }
   .x-ctrl { display: flex; justify-content: center; gap: 22px; margin-top: 6px; }
@@ -826,7 +827,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   html.appset main > h2, html.appset .conns, html.appset #homePage h2 { letter-spacing: .01em; } html.appset #homePage > h2:not(:first-child) { margin-top: 20px; }
   html.appset h2 { font-size: 14px; margin: 0 0 10px; }
   html.appset .conn { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 2px 12px; padding: 12px 18px; }
-  html.appset .conn > * { grid-column: 1; margin: 0; } html.appset .conn > button { grid-column: 2; grid-row: 1 / 4; align-self: start; }
+  html.appset .conn > * { grid-column: 1; margin: 0; } html.appset .conn > button { grid-column: 2; grid-row: 1 / 3; align-self: start; } html.appset .conn > p:not(.st) { grid-column: 1 / -1; margin-top: 4px; text-wrap: balance; }
   html.appset .conn:has(.st.ok) p:not(.st) { display: none; } html.appset .conns { margin-bottom: 18px; }
   html.appset .group, html.appset .conn { border-radius: 12px; box-shadow: 0 1px 2px rgba(20,28,45,.04); }
   html.appset .group { padding: 4px 18px; margin-bottom: 14px; }
@@ -1852,7 +1853,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
     <div class="langsw" role="group" aria-label="介面語言 / Language"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div>
   </div>
   <p class="what">放在電腦螢幕上方的一顆小島。用 Spotify 播歌時，歌詞出現在島上或螢幕兩側；沒播歌時顯示時間和接下來的行程。</p>
-  <p class="dl"><a href="https://github.com/jfts0310/lyric-island/releases/download/latest/LyricIsland.exe">下載 Windows 版</a><span>免費，不用登入，也不用 Premium。要有 Windows 10 或 11 和 Spotify 電腦版（網頁版不行）</span><span data-en="If the browser says it isn&#39;t commonly downloaded: ⋯ → Keep → Keep anyway. If Windows says it protected your PC: More info → Run anyway. Code on &lt;a class=&quot;src&quot; href=&quot;https://github.com/jfts0310/lyric-island&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;GitHub&lt;/a&gt;.">可能會擋兩次。瀏覽器說「不常下載」：按「⋯」→「保留」，直到「仍要保留」。Windows 說「已保護您的電腦」：按「其他資訊」→「仍要執行」。程式碼公開在 <a class="src" href="https://github.com/jfts0310/lyric-island" target="_blank" rel="noopener">GitHub</a>。</span><button class="sound-btn" style="margin:0" type="button" data-goto="spSettings">在網頁上連動 Spotify</button></p>
+  <p class="dl"><a href="https://github.com/jfts0310/lyric-island/releases/download/latest/LyricIsland.exe">下載 Windows 版</a><span>免費，不用登入，也不用 Premium。要有 Windows 10 或 11 和 Spotify 電腦版（網頁版不行）</span><span data-en="Open it to install. If the browser says it isn&#39;t commonly downloaded: ⋯ → Keep → Keep anyway. If Windows says it protected your PC: More info → Run anyway. Code on &lt;a class=&quot;src&quot; href=&quot;https://github.com/jfts0310/lyric-island&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;GitHub&lt;/a&gt;.">打開就會裝好，可能擋兩次。瀏覽器說「不常下載」：按「⋯」→「保留」，直到「仍要保留」。Windows 說「已保護您的電腦」：按「其他資訊」→「仍要執行」。程式碼在 <a class="src" href="https://github.com/jfts0310/lyric-island" target="_blank" rel="noopener">GitHub</a>。</span><button class="sound-btn" style="margin:0" type="button" data-goto="spSettings">不下載，在網頁上試（要 Client ID）</button></p>
   <p class="upd" id="appUpd" hidden><b>程式有新版</b><span>下載後，先從螢幕右下角的圖示結束現在這個，再開新的。設定都會留著。</span><a href="https://github.com/jfts0310/lyric-island/releases/tag/latest" target="_blank" rel="noopener">下載</a></p>
   <p class="lead" data-en="The island above is a working demo: hover to expand it, drag to move it. Songs and lyrics are made up, and the two bubbles next to it are your schedule and shortcuts. The row below switches backgrounds and demo songs; under that you pick a style. Questions or ideas? Post them on &lt;a href=&quot;https://github.com/JFTS0310/lyric-island/issues&quot;&gt;GitHub Issues&lt;/a&gt;.">上面的島是可以操作的示範，滑鼠移上去會展開，按住可以拖。歌和歌詞都是自己寫的；旁邊兩顆小圓是行程和捷徑。下面這排換背景和示範歌，再往下選樣式。有問題或建議請到 <a href="https://github.com/JFTS0310/lyric-island/issues">GitHub Issues</a> 回報。</p>
   <div class="matbar" id="matbar" data-dyn role="group" aria-label="背景材質快速試看"></div>
@@ -2201,7 +2202,7 @@ const EN = {
   "捷徑": "Shortcuts", "這種連結打不開": "This kind of link can't be opened", "編輯": "Edit", "行程": "Schedule", "設定": "Settings", "加入": "Add",
   "模擬桌面": "Simulated desktop", "歌詞靈動島，按一下展開或收合": "Lyric island. Click to expand or collapse",
   "上一句": "Previous line", "下一句": "Next line", "上一首": "Previous track", "下一首": "Next track", "暫停": "Pause", "播放": "Play", "停止播放": "Stop playback", "開始播放": "Start playback",
-  "測試桌布": "Test wallpapers", "新增行程": "Add a plan", "明天 14:00 考試、25分 煮麵、買牛奶": "tomorrow 14:00 exam / 25 min pasta / buy milk",
+  "測試桌布": "Test wallpapers", "新增行程": "Add an event", "明天 14:00 考試、25分 煮麵、買牛奶": "tomorrow 14:00 exam / 25 min pasta / buy milk",
   "明天": "Tomorrow", "（沒有標題）": "(no title)", "Google 日曆": "Google Calendar", "貼上複製好的網址": "Paste the copied link", "現在重新讀取": "Refresh now", "中斷連動": "Disconnect", "再按一次中斷": "Press again to disconnect",
   "用電腦打開": "On a computer, open", "Google 日曆的設定": "Google Calendar settings", "，左邊點你的日曆。": " and click your calendar on the left.",
   "捲到最下面「整合日曆」，複製「iCal 格式的私人網址」。": "Scroll down to “Integrate calendar” and copy the “Secret address in iCal format”.",
@@ -2224,7 +2225,7 @@ const EN = {
   "讀到的不是日曆，可能是 Wi-Fi 要先登入。先顯示上次讀到的，等一下會再試。": "Got a web page instead of a calendar; the Wi-Fi may need a sign-in. Showing the last copy; it will retry.",
   "做完了": "Done", "✓ 做完了": "✓ Done", "做完了就打勾，不再提醒": "Tick when done to stop reminders",
   "點色塊看詳細": "Click an item for details", "這週沒有行程": "Nothing this week", "Google 日曆 6 週以後只看得到單次的活動": "Beyond 6 weeks, only one-off Google Calendar events are shown",
-  "還沒連動。": "Not connected yet.", "已連動 {n} 個日曆，讀到 {m} 筆（{t} 更新）": "{n} calendar(s) connected, {m} entries (updated {t})",
+  "還沒連動。": "Not connected yet.", "已連動 {n} 個日曆，讀到 {m} 筆（{t} 更新）": "{n} calendar(s) connected, {m} event(s) (updated {t})",
   "存著的網址有看不懂的。到「其他做法」按「中斷全部日曆」，再重新加一次。": "A saved link can't be used. Under “Other ways”, press “Disconnect all calendars”, then add it again.",
   "有網址不能用了：沒複製完整、已經重設，或貼成沒有公開的「公開網址」。移除讀不到的那個，再加一次。": "A link stopped working: incomplete, reset, or a private calendar's public address. Remove the one that can't be read, then add it again.",
   "連不到 Google 日曆，先顯示上次讀到的，等一下會再試。": "Can't reach Google Calendar. Showing the last copy; it will retry shortly.",
@@ -2233,13 +2234,13 @@ const EN = {
   "整天": "All day", "今天沒有行程": "Nothing scheduled today", "明天沒有行程": "Nothing scheduled tomorrow", "明天還有 {n} 件": "{n} more tomorrow", "今天的都結束了": "Today is done", "其他的都結束了": "The rest of today is done", "，{n} 件還沒打勾": ", {n} not ticked off",
   "改": "Edit", "改好": "Save", "刪除": "Delete", "改「{t}」": "Edit “{t}”", "正在改「{t}」": "Editing “{t}”", "已改成：{x}": "Changed to: {x}", "加到 Google 日曆": "Add to Google Calendar",
   "結束比開始早，只記開始時間。": "The end is before the start; only the start is kept.", "沒寫幾點，會當整天。": "No time given; this will be all-day.", "這個時間已經過了。": "That time has already passed.", "過期還沒完成": "Overdue",
-  "還沒有行程。在上面輸入「明天 14:00 電子學考試」試試看。": "No plans yet. Try typing “tomorrow 14:00 Physics exam” above.",
+  "還沒有行程。在上面輸入「明天 14:00 電子學考試」試試看。": "No events yet. Try typing “tomorrow 14:00 Physics exam” above.",
   "還沒有捷徑，按「編輯」新增。": "No shortcuts yet. Press “Edit” to add some.",
   "完成「{t}」": "Mark “{t}” done", "刪除「{t}」": "Delete “{t}”", "日期不對": "That date doesn't exist", "（還要寫要做什麼）": "(add what it is)", "已加入：{x}": "Added: {x}",
   "第 {n} 個捷徑的名稱": "Name of shortcut {n}", "第 {n} 個捷徑的網址": "Link of shortcut {n}", "刪除第 {n} 個捷徑": "Delete shortcut {n}", "名稱": "Name",
   "在 Spotify 繼續播放": "Resume on Spotify", "繼續播放「{t}」": "Resume “{t}”",
   "{n} 分鐘後": "In {n} min", "{t}（剛剛）": "{t} (just now)", "{t} 已經開始": "Started at {t}", "這是行程提醒的樣子": "This is what a reminder looks like",
-  "連結裡的行程讀不出來": "Couldn't read the plans in that link", "換成新的 {n} 筆": "Replaced with {n} plans", "加入了 {n} 筆": "Added {n} plans", "這些行程已經在裡面了": "These plans are already in your list", "，{n} 筆日期看不懂，放在今天": "; {n} had an unreadable date and went to today", "，{n} 筆時間看不懂，當成整天": "; {n} had an unclear time and became all-day",
+  "連結裡的行程讀不出來": "Couldn't read the events in that link", "換成新的 {n} 筆": "Replaced with {n} event(s)", "加入了 {n} 筆": "Added {n} event(s)", "這些行程已經在裡面了": "These events are already in your list", "，{n} 筆日期看不懂，放在今天": "; {n} had an unreadable date and went to today", "，{n} 筆時間看不懂，當成整天": "; {n} had an unclear time and became all-day",
   "螢幕兩側": "Screen sides", "歌詞在螢幕左右兩邊輪流出現，中文日文直排、英文橫排（可以改）；島上只放歌名和控制。": "Lyrics take turns on the left and right of the screen: vertical for Chinese and Japanese, horizontal for English (you can change it). The island only shows the title and controls.",
   "直排或橫排": "Direction", "中文歌": "Chinese songs", "日文歌": "Japanese songs", "英文歌": "English songs", "直排": "Vertical", "橫排": "Horizontal",
   "英文字體": "English font", "日文字體": "Japanese font", "字體名稱": "Font name", "看每個英文字體的樣子": "See the English fonts", "看每個日文字體的樣子": "See the Japanese fonts", "例如：Georgia": "e.g. Georgia", "例如：Yu Mincho": "e.g. Yu Mincho",
@@ -2256,7 +2257,7 @@ const EN = {
   "已藏起來": "Hidden", "從右下角圖示叫回來": "Tray icon brings it back", "1 小時後回來": "Back in 1 hour", "明天回來": "Back tomorrow",
   "時間到": "Time’s up", "時間到，{n} 分鐘前": "Time’s up, {n} min ago", "時間到，{h} 小時 {m} 分鐘前": "Time’s up, {h} h {m} min ago",
   "{n} 分鐘": "{n} min", "{h} 小時": "{h} h", "{h} 小時 {m} 分": "{h} h {m} min", "{d}到了": "{d} is up",
-  "→ 計時 {d}，{t} 提醒　{x}": "→ Timer {d}, rings at {t}　{x}", "開始計時 {d}　{x}": "Timer started: {d}　{x}", "改成行程": "Make it an event",
+  "→ 計時 {d}，{t} 提醒　{x}": "→ Timer {d}, ends at {t}　{x}", "開始計時 {d}　{x}": "Timer started: {d}　{x}", "改成行程": "Make it an event",
   "剩 {t}": "{t} left", "計時": "Timers", "取消計時": "Cancel timer",
   "不顯示歌詞": "Hide lyrics", "放回歌詞": "Show lyrics", "這首不顯示歌詞": "Lyrics hidden for this song",
   "現在按不了，可能在播廣告": "Not available. Maybe an ad is playing",
@@ -2267,7 +2268,7 @@ const EN = {
   "→ 待辦，做完前一直列著　{x}": "→ To-do, stays until done　{x}", "改成今天": "Make it today", "已加到待辦　{x}": "Added to to-do　{x}", "待辦": "To-do", "待辦 {n}": "To-do {n}",
   "加日期": "Add date", "待辦滿 50 件了，先把做完的打勾": "To-do is full (50). Tick off a few first", "幫「{t}」加日期或幾點": "Add a date or time to “{t}”", "已改名　{x}": "Renamed　{x}", "改成計時": "Make it a timer", "打上日期或幾點就會變成行程": "Type a date or time to make it an event",
   "打開 Spotify": "Open Spotify", "我的樣式": "My style", "你調過的設定。點別的樣式也不會不見，點這張就換回來。": "Your own tweaks. They stay here when you try other styles; click to switch back.", "Redirect URI：": "Redirect URI: ",
-  "清空自己打的行程": "Clear plans I typed", "再按一次確認清空": "Press again to confirm", "取消計時　{x}": "Timer cancelled  {x}",
+  "清空自己打的行程": "Clear events I typed", "再按一次確認清空": "Press again to confirm", "取消計時　{x}": "Timer cancelled  {x}",
   "♪ 純音樂": "♪ Instrumental", "找歌詞中…": "Looking for lyrics…", "找不到這首的歌詞": "No lyrics found for this song", "找不到歌詞": "No lyrics", "連不到歌詞網站": "Can't reach the lyrics site",
   "連不到歌詞網站，稍後會再找": "Can't reach the lyrics site. Will try again soon.",
   "歌詞靈動島開好了，用 Spotify 電腦版播歌就有歌詞": "Lyric Island is running. Play a song in the Spotify desktop app.",
@@ -2284,7 +2285,7 @@ const EN = {
   "思源黑體": "Noto Sans (Source Han Sans)", "思源宋體": "Noto Serif (Source Han Serif)", "昭源宋體": "Chiron Sung", "仙人掌明體": "Cactus Classical Serif",
   "霞鶩文楷": "LXGW WenKai", "霞鶩文楷 等寬": "LXGW WenKai Mono", "昭源圓體": "Chiron GoRound", "粉圓": "Huninn (rounded)", "芫荽": "Iansui (handwritten)", "微軟正黑體": "Microsoft JhengHei",
   "字體存到電腦": "Save fonts to this computer", "沒網路時字體也正常。一張樣式大約 5～35 MB，換過的樣式會一起留著，每張都試過約 120 MB。": "Fonts keep working offline. About 5–35 MB per style; fonts from styles you tried stay saved, about 120 MB if you try them all.",
-  "已存 {n} 個字體，共 {mb} MB": "{n} fonts saved, {mb} MB", "下載中…": "Downloading…", "下載失敗，有網路時會再試": "Download failed; will retry when online",
+  "已存 {n} 個字體，共 {mb} MB": "{n} font(s) saved, {mb} MB", "下載中…": "Downloading…", "下載失敗，有網路時會再試": "Download failed; will retry when online",
   "英文用 {a}，日文用 {b}": "English lines use {a}, Japanese lines use {b}", "同一個字體": "the same font",
   "粗細": "Weight", "一般": "Regular", "中等": "Medium", "粗": "Bold", "特粗": "Black", "字級": "Size", "換句動畫": "Line change",
   "往上滑": "Slide up", "模糊淡入": "Blur in", "逐字浮現": "Letter by letter", "彈跳": "Bounce", "不要動畫": "None", "往上捲動（前後句淡出）": "Scroll up (neighbors fade)",
@@ -2325,7 +2326,7 @@ const EN = {
   "捷徑選單": "Shortcuts", "新增一個": "Add one", "恢復預設": "Reset to defaults",
   "程式也可以放：網址填 spotify: 、vscode: 、ms-word: 這類開頭，電腦有裝那個程式才打得開。": "Apps work too: use a link starting with spotify:, vscode: or ms-word: (the app has to be installed).",
   "時間到時島會跳出來提醒": "Show a reminder on the island when it's time", "提前 10 分鐘也提醒": "Also remind me 10 minutes early",
-  "試一次提醒": "Preview a reminder", "行程和捷徑只存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。": "Plans and shortcuts are saved only in this browser. Switching computers or clearing browsing data removes them.",
+  "試一次提醒": "Preview a reminder", "行程和捷徑只存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。": "Events and shortcuts are saved only in this browser. Switching computers or clearing browsing data removes them.",
   "目前設定（回報問題時可以附上）": "Current settings (attach this when you report a problem)", "複製設定": "Copy settings",
   // 桌布、配色說明
   "深色": "Dark", "淺色": "Light", "夕陽": "Sunset", "森林": "Forest", "半黑半白": "Half & half", "細節": "Busy", "視窗文字": "Windows & text",
@@ -2398,49 +2399,50 @@ Object.assign(EN, {
 const WK_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let UI_LANG = (() => { try { const v = JSON.parse(localStorage.getItem("lyricIsland.lang")); if (v === "zh" || v === "en") return v; } catch {} return /^zh/i.test(navigator.language || "zh") ? "zh" : "en"; })();
 Object.assign(EN, {
-  "讀到 {n} 件": "Found {n} events", "，{n} 行的日期過了或讀不懂": " ({n} lines skipped: past or unreadable date)", "全部加入": "Add all", "還有 {n} 件": "{n} more", "已加入 {n} 件": "Added {n} events", "這些都已經在裡面了": "Already in the list", "一次加很多件": "Add many at once", "日曆小圓打開後，把整段公告貼進輸入框": "Open the calendar circle and paste the whole notice",
-  "→ 每週{w} {t}　{x}　共 {n} 次，{a}～{b}": "→ Every {w} {t}　{x}　{n} times, {a} to {b}", "（加上「{a} 到 {b}」可以改起訖日）": " (add “{a} to {b}” to set the dates)", "（還要寫星期幾）": "(add which day of the week)", "起訖日請寫成「2/24 到 6/20」": "Write the dates like “2/24 to 6/20”", "改成每週": "Make it weekly", "時間不一樣的請分開加": "Add each time separately", "這段日期裡沒有這一天": "That day isn't in these dates", "這裡只能改這一件，每週的請另外加": "Only this one can be changed here. Add weekly ones separately", "已加入：每週{w} {t} {x}，共 {n} 次": "Added: every {w} {t} {x}, {n} times", "後面 {n} 次也改": "Change the next {n} too", "後面 {n} 次也改了": "Changed the next {n}", "後面 {n} 次也刪": "Delete the next {n} too", "後面 {n} 次也刪了": "Deleted the next {n}", "每週的課": "Weekly classes", "一直開著": "Keep it open", "展開後點一下島，再點一下就放開": "Click the expanded island; click again to release", "做完的待辦": "Finished to-dos", "日曆小圓 → 清單，最下面；7 天內取消打勾就放回去": "Calendar circle → List, at the bottom. Uncheck within 7 days to put one back", "按島左邊的日曆小圓，打「每週三 10:00-12:00 電子學 2/24 到 6/20」": "Calendar circle left of the island, type “every Wed 10:00-12:00 Electronics 2/24 to 6/20”", "每天、隔週、每月重複的請在 Google 日曆加，這裡只能加每週的": "Add daily, biweekly or monthly repeats in Google Calendar. Only weekly ones work here",
+  "讀到 {n} 件": "Found {n} event(s)", "，{n} 行的日期過了或讀不懂": " ({n} line(s) skipped: past or unreadable date)", "全部加入": "Add all", "還有 {n} 件": "{n} more", "已加入 {n} 件": "Added {n} event(s)", "這些都已經在裡面了": "Already in the list", "一次加很多件": "Add many at once", "日曆小圓打開後，把整段公告貼進輸入框": "Open the calendar bubble and paste the whole notice",
+  "→ 每週{w} {t}　{x}　共 {n} 次，{a}～{b}": "→ Every {w} {t}　{x}　{n} time(s), {a} to {b}", "（加上「{a} 到 {b}」可以改起訖日）": " (add “{a} to {b}” to set the dates)", "（還要寫星期幾）": "(add which day of the week)", "起訖日請寫成「2/24 到 6/20」": "Write the dates like “2/24 to 6/20”", "改成每週": "Make it weekly", "時間不一樣的請分開加": "Add each time separately", "這段日期裡沒有這一天": "That day isn't in these dates", "這裡只能改這一件，每週的請另外加": "Only this one can be changed here. Add weekly ones separately", "已加入：每週{w} {t} {x}，共 {n} 次": "Added: every {w} {t} {x}, {n} time(s)", "後面 {n} 次也改": "Change the next {n} too", "後面 {n} 次也改了": "Changed the next {n}", "後面 {n} 次也刪": "Delete the next {n} too", "後面 {n} 次也刪了": "Deleted the next {n}", "每週的課": "Weekly classes", "一直開著": "Keep it open", "展開後點一下島，再點一下就放開": "Click the expanded island; click again to release", "做完的待辦": "Finished to-dos", "日曆小圓 → 清單，最下面；7 天內取消打勾就放回去": "Calendar bubble → List, at the bottom. Uncheck within 7 days to put one back", "按島左邊的日曆小圓，打「每週三 10:00-12:00 電子學 2/24 到 6/20」": "Calendar bubble left of the island, type “every Wed 10:00-12:00 Electronics 2/24 to 6/20”", "每天、隔週、每月重複的請在 Google 日曆加，這裡只能加每週的": "Add daily, biweekly or monthly repeats in Google Calendar. Only weekly ones work here",
   "點色塊看詳細，拖色塊改時間；點空格加行程": "Click an item for details, drag it to change the time, click an empty slot to add", "Google 日曆的行程要在 Google 改": "Google Calendar events are changed in Google",
-  "按 Enter 看那一週，或接著寫要做什麼": "Press Enter to see that week, or keep typing what to do", "{d}　沒有行程": "{d}　Nothing", "{d}　有 {n} 件": "{d}　{n} events", "已經有的": "Already there", "{m} 月有 {n} 件，按 Enter 翻到那個月": "Month {m}: {n} events. Press Enter to go there", "找行程": "Find an event", "日曆小圓打開後，直接打名稱、「1/26」或「1月」": "Open the calendar circle and type a name, 1/26, or 1月",
-  "拖著排順序": "drag to reorder", "做完的待辦": "Done to-dos", "放回待辦「{t}」": "Put “{t}” back", "排捷徑、排待辦": "Reorder shortcuts and to-dos", "小圓打開後，按住拖到想要的位置": "Open the circle, then drag to where you want",
+  "按 Enter 看那一週，或接著寫要做什麼": "Press Enter to see that week, or keep typing what to do", "{d}　沒有行程": "{d}　Nothing", "{d}　有 {n} 件": "{d}　{n} event(s)", "已經有的": "Already there", "{m} 月有 {n} 件，按 Enter 翻到那個月": "Month {m}: {n} event(s). Press Enter to go there", "找行程": "Find an event", "日曆小圓打開後，直接打名稱、「1/26」或「1月」": "Open the calendar bubble and type a name, 1/26 or Jan",
+  "拖著排順序": "drag to reorder", "做完的待辦": "Done to-dos", "放回待辦「{t}」": "Put “{t}” back", "排捷徑、排待辦": "Reorder shortcuts and to-dos", "小圓打開後，按住拖到想要的位置": "Open the bubble, then drag to where you want",
   "改過的地方": "Your changes", "已經回到原本的樣子": "Back to the original", "沒有，跟「{t}」原本的一樣": "None. Same as the original: {t}", "回到原本的樣子": "Restore original", "，共 {n} 項": " ({n} in total)", "換樣式": "Change style",
   "點色塊看詳細，也能設提早提醒；點空格加行程": "Click an item for details and early reminders, or an empty slot to add", "這週沒有行程，點空格就能加": "Nothing this week. Click an empty slot to add", "改名字，或加日期、幾點": "Rename, or add a date or time", "＋連結": "+ link", "會議": "Meeting",
-  "不要藏": "Keep it here", "暫停、下一首": "Pause, next song", "滑鼠移到島上，中間三顆": "Hover the island, the three middle buttons", "改行程、刪行程": "Edit or delete an event", "日曆小圓打開後點那一件；一週課表上可以直接拖": "Open the calendar circle and click it, or drag it in the week view", "在島上按右鍵": "Right-click the island", "還能做這些": "You can also",
+  "不要藏": "Keep it here", "暫停、下一首": "Pause, next song", "滑鼠移到島上，中間三顆": "Hover the island, the three middle buttons", "改行程、刪行程": "Edit or delete an event", "日曆小圓打開後點那一件；一週課表上可以直接拖": "Open the calendar bubble and click it, or drag it in the week view", "在島上按右鍵": "Right-click the island", "還能做這些": "You can also",
   "結束程式": "Quit the app", "螢幕右下角的圖示按右鍵": "Right-click the icon at the bottom right of the screen",
   "按一下歸零": "Click to reset", "之前調的": "Earlier style", "從「{t}」改的。": "Based on {t}.", "備份、換電腦": "Backup and transfer", "行程、待辦、捷徑、樣式存成一個檔案。裡面有你的行程，不要傳給別人。": "Saves events, to-dos, shortcuts and styles to one file. It contains your schedule, so keep it private.",
   "存成檔案": "Save to file", "從檔案加入": "Add from file", "歌詞靈動島備份": "Lyric Island backup", "存到「下載」了。在另一台電腦的這裡按「從檔案加入」。": "Saved to Downloads. On the other computer, press “Add from file” here.", "已經復原。": "Undone.", "有 {n} 件跟檔案不一樣，留這台的。檔案裡是：{x}": " {n} different from the file; this computer's kept. In the file: {x}", "這不是歌詞靈動島存的檔案。": "This file is not from Lyric Island.", "空間滿了，沒有加入。": "Storage is full. Nothing was added.", "存不進去": "Can't save", "空間滿了，剛才改的重開後會不見": "Storage is full. The last change will be lost after a restart.",
-  "加了 {a} 件行程、{b} 件待辦、{c} 個捷徑。樣式和設定也換了。": "Added {a} events, {b} to-dos and {c} shortcuts. Styles and settings replaced.", "行程、待辦、捷徑這台都有了。樣式和設定換好了。": "Everything was already here. Styles and settings replaced.",
+  "加了 {a} 件行程、{b} 件待辦、{c} 個捷徑。樣式和設定也換了。": "Added {a} event(s), {b} to-do(s) and {c} shortcut(s). Styles and settings replaced.", "行程、待辦、捷徑這台都有了。樣式和設定換好了。": "Everything was already here. Styles and settings replaced.",
   "版本": "Version", "版本 {n}": "Version {n}", "版本和更新": "Version and updates", "已經是最新的": "Up to date", "再檢查一次": "Check again", "下載新版": "Download", "檢查中…": "Checking…", "連不到網站，等一下再試": "Can't reach the site. Try again later", "有新版 {n}。下載後先結束現在這個，再開新的；設定都會留著": "Version {n} is out. Quit this one, then open the new one. Your settings stay",
   "往前移": "Move up", "第 {n} 個捷徑往前移": "Move shortcut {n} up",
   "常用": "Home", "設定分頁": "Settings pages", "找設定，例如：大小": "Search", "找設定": "Search settings", "找不到。換個說法，例如「大小」「透明」「提醒」。": "Nothing found. Try “size”, “font” or “calendar”.", "現在的樣式用不到": "Not used by this style",
   "連線": "Connections", "不用登入，用電腦版 Spotify 播歌就會跟著顯示歌詞。": "No login. Play a song in the Spotify desktop app and the lyrics follow.", "打開 Spotify": "Open Spotify", "正在播：{x}": "Playing: {x}", "現在沒有在播歌": "Nothing is playing",
-  "還沒連": "Not connected", "已連上 {n} 個日曆": "Calendars connected: {n}", "有日曆讀不到": "A calendar can't be read", "連上後行程會出現在島旁邊，時間到會提醒。大約 1 分鐘。": "Your events show up next to the island with reminders. Takes about a minute.", "讀到 {m} 筆（{t} 更新）": "{m} events (updated {t})",
-  "連上 Google 日曆": "Connect Google Calendar", "管理": "Manage", "去看看": "Take a look", "再加一個日曆": "Add another calendar", "已連上 {n} 個日曆，讀到 {m} 筆（{t} 更新）": "Calendars connected: {n}, {m} events (updated {t})",
-  "{m} 筆": "{m} events", "讀不到": "Can't read", "移除": "Remove", "再按一次移除": "Press again to remove", "移除了，重新讀取中…": "Removed. Refreshing…", "中斷全部日曆": "Disconnect all calendars", "其他做法": "Other ways",
+  "還沒連": "Not connected", "已連上 {n} 個日曆": "Calendars connected: {n}", "有日曆讀不到": "A calendar can't be read", "連上後行程會出現在島旁邊，時間到會提醒。大約 1 分鐘。": "Your events show up next to the island with reminders. Takes about a minute.", "讀到 {m} 筆（{t} 更新）": "{m} event(s) (updated {t})",
+  "連上 Google 日曆": "Connect Google Calendar", "管理": "Manage", "去看看": "Take a look", "再加一個日曆": "Add another calendar", "已連上 {n} 個日曆，讀到 {m} 筆（{t} 更新）": "Calendars connected: {n}, {m} event(s) (updated {t})",
+  "{m} 筆": "{m} event(s)", "讀不到": "Can't read", "移除": "Remove", "再按一次移除": "Press again to remove", "移除了，重新讀取中…": "Removed. Refreshing…", "中斷全部日曆": "Disconnect all calendars", "其他做法": "Other ways",
   "Google 日曆有一個讀不到，按這裡看原因": "A Google calendar can't be read. See why", "連上 Google 日曆，行程就會出現在這裡 ›": "Connect Google Calendar to see your events here ›",
   "在剛剛打開的 Google 日曆網頁上：": "On the Google Calendar page that just opened:", "左邊「我的日曆的設定」點你的日曆。": "Click your calendar on the left, under “Settings for my calendars”.", "捲到最下面「整合日曆」。": "Scroll down to “Integrate calendar”.", "按「iCal 格式的私人網址」右邊的複製。": "Press copy next to “Secret address in iCal format”.",
   "複製好就會自動連上，不用回來按": "It connects by itself once you copy", "等的時候（最多 4 分鐘）程式會看剪貼簿，只認 Google 日曆的網址，其他內容不會存也不會傳出去。": "While waiting (up to 4 minutes) the app watches the clipboard for a Google Calendar address. Anything else is neither stored nor sent.",
   "我複製好了，現在連上": "I've copied it, connect now", "取消": "Cancel", "連上了，讀取中…": "Connected. Loading…", "等太久了，先停下來。再按一次「連上」就會繼續等。": "Stopped waiting. Press connect again to continue.", "剪貼簿裡沒有 iCal 私人網址。照步驟複製後再按一次。": "No secret iCal address on the clipboard. Follow the steps and try again.",
   "最常調的": "Most used", "自己調的": "Custom", "換樣式 ›": "Change ›", "程式": "App", "沒在播放時隱藏島": "Hide the island when nothing is playing", "毛玻璃（開著時，玻璃類的樣式截圖拍不到）": "Frosted glass (glass styles don't show in screenshots)", "開機自動啟動": "Start with Windows", "按這裡，以後開機島會自己出現": "Click to turn this on", "開好了。設定的「常用」可以關": "On. Undo it in Settings", "沒有設成。到「常用」再試一次": "Failed. Try Settings",
-  "還剩 {h} 小時 {m} 分": "{h} h {m} min left", "還剩 {h} 小時": "{h} h left", "還剩 {m} 分鐘": "{m} min left", "{t} 前": "by {t}", "{t}\u00a0前": "≤{t}", "{d} 撞期": "Clash on {d}", "還有 {n} 件，點日曆小圓看": "{n} more in the schedule bubble",
-  "重要": "Key dates", "重要的 {n} 件": "{n} key dates", "接下來沒有截止、考試或口試。": "No deadlines, exams or interviews coming up.", "打開連結": "Open link", "加入會議": "Join", "複製空檔": "Copy free time", "複製不了，請選起來複製": "Couldn't copy. Select the text to copy it.", "這週平日 9:00～18:00 沒有 1 小時以上的空檔": "No free hour left Mon–Fri 09:00–18:00", "在 Google 日曆改": "Edit in Google Calendar", "也加到 Google 日曆": "Add to Google Calendar too",
+  "還剩 {h} 小時 {m} 分": "{h} h {m} min left", "還剩 {h} 小時": "{h} h left", "還剩 {m} 分鐘": "{m} min left", "{t} 前": "by {t}", "{t}\u00a0前": "≤{t}", "{d} 撞期": "Clash on {d}", "還有 {n} 件，點日曆小圓看": "{n} more in the calendar bubble",
+  "重要": "Key dates", "重要的 {n} 件": "{n} key date(s)", "接下來沒有截止、考試或口試。": "No deadlines, exams or interviews coming up.", "打開連結": "Open link", "加入會議": "Join", "複製空檔": "Copy free time", "複製不了，請選起來複製": "Couldn't copy. Select the text to copy it.", "這週平日 9:00～18:00 沒有 1 小時以上的空檔": "No free hour left Mon–Fri 09:00–18:00", "在 Google 日曆改": "Edit in Google Calendar", "也加到 Google 日曆": "Add to Google Calendar too",
   "一次只能加一天，先加第一天。": "One day at a time; adding the first day.", "日期好像沒讀到，會加在今天。": "No date recognised; this will go on today.",
   "歌詞時間與字": "Lyric timing and text", "字的大小": "Text size", "兩側字的大小": "Side text size", "太慢往右拉。只有這首不準：移到島上按音符圖示": "Late? Drag right. Only this song? Use the note icon on the island.",
-  "按島左邊的日曆小圓，直接打「買牛奶」": "Calendar circle left of the island, type “buy milk”", "按島左邊的日曆小圓，打「25分 煮麵」": "Calendar circle left of the island, type “25 min noodles”",
-  "加行程": "Add an event", "按島左邊的日曆小圓，打「明天 14:00 考試」": "Calendar circle left of the island, type “tomorrow 14:00 exam”", "日曆小圓 → 一週，在日期旁邊": "Calendar circle → Week, next to the dates",
+  "按島左邊的日曆小圓，直接打「買牛奶」": "Calendar bubble left of the island, type “buy milk”", "按島左邊的日曆小圓，打「25分 煮麵」": "Calendar bubble left of the island, type “25 min noodles”",
+  "加行程": "Add an event", "按島左邊的日曆小圓，打「明天 14:00 考試」": "Calendar bubble left of the island, type “tomorrow 14:00 exam”", "日曆小圓 → 一週，在日期旁邊": "Calendar bubble → Week, next to the dates",
   "裝進電腦": "Install it", "按一下，清「下載」時就不會誤刪": "Click here to install", "安裝中…": "Installing…", "裝好了": "Installed", "沒有裝成": "Not installed", "正在換過去…": "Switching over…",
   "照原本的用。到「常用」再試一次": "Try again in Settings", "開始功能表找得到，下載的檔可以刪": "It's in the Start menu",
   "沒有裝成，照原本的用。等一下再試": "Couldn't install; still running as before. Try again in a moment", "裝好了，正在換過去…": "Installed. Switching over…", "開始功能表找得到，清「下載」也不會不見。設定都會留著": "Puts it in the Start menu, and clearing Downloads won't remove it. Your settings stay", "安裝": "Install",
-  "Windows 的「設定」→「應用程式」，找「歌詞靈動島」按「解除安裝」。會問設定和行程要不要一起刪": "Windows Settings → Apps: find Lyric Island and choose Uninstall. It asks whether to delete your settings and plans too",
-  "放到另一個螢幕": "Move to another screen", "移除程式": "Remove the app", "先關掉「開機自動啟動」，在右下角的圖示按右鍵「結束」，再刪掉 LyricIsland.exe。設定、行程、日曆網址在 %APPDATA%\\LyricIsland，不要了也一起刪": "Turn off “Start with Windows”, right-click the icon at the bottom right and choose Quit, then delete LyricIsland.exe. Settings, plans and calendar links are in %APPDATA%\\LyricIsland; delete that too if you don't need them", "網頁版 Spotify、YouTube": "Spotify web player, YouTube", "不會有歌詞，只跟 Spotify 電腦版": "No lyrics there. Only the Spotify desktop app works", "回報問題": "Report a problem", "到 github.com/jfts0310/lyric-island/issues": "Go to github.com/jfts0310/lyric-island/issues", "按住島，拖到那個螢幕再放開": "Drag the island onto that screen and let go",
-  "開始前 15 分鐘起，在提醒和日曆小圓裡": "From 15 min before it starts, in the reminder and the calendar circle", "調歌詞：早一點、晚一點、換一份、不顯示": "Adjust lyrics: earlier, later, another version, or hide them", "看整首歌詞，點一句跳過去": "Full lyrics, click a line to jump there", "複製歌名和歌手": "Copy song and artist", "在島上按右鍵（要版本 14）": "Right-click the island (needs version 14)", "滑鼠移到島上，按音符圖示": "Hover the island, press the note icon", "滑鼠移到島上，按眼睛圖示": "Hover the island, press the eye icon", "語言 Language": "語言 Language",
-  "毛玻璃背景（截圖、錄影拍不到島時關掉這個）": "Frosted glass (turn off if the island is missing from screenshots)", "自己打的行程和捷徑只存在這台電腦，不會同步到別台。": "Plans you type and shortcuts are stored on this computer only.",
+  "Windows 的「設定」→「應用程式」，找「歌詞靈動島」按「解除安裝」。會問設定和行程要不要一起刪": "Windows Settings → Apps: find Lyric Island and choose Uninstall. It asks whether to delete your settings and events too",
+  "放到另一個螢幕": "Move to another screen", "移除程式": "Remove the app", "先關掉「開機自動啟動」，在右下角的圖示按右鍵「結束」，再刪掉 LyricIsland.exe。設定、行程、日曆網址在 %APPDATA%\\LyricIsland，不要了也一起刪": "Turn off “Start with Windows”, right-click the icon at the bottom right and choose Quit, then delete LyricIsland.exe. Settings, events and calendar links are in %APPDATA%\\LyricIsland; delete that too if you don't need them", "網頁版 Spotify、YouTube": "Spotify web player, YouTube", "不會有歌詞，只跟 Spotify 電腦版": "No lyrics there. Only the Spotify desktop app works", "回報問題": "Report a problem", "到 github.com/jfts0310/lyric-island/issues": "Go to github.com/jfts0310/lyric-island/issues", "按住島，拖到那個螢幕再放開": "Drag the island onto that screen and let go",
+  "開始前 15 分鐘起，在提醒和日曆小圓裡": "From 15 min before it starts, in the reminder and the calendar bubble", "調歌詞：早一點、晚一點、換一份、不顯示": "Adjust lyrics: earlier, later, another version, or hide them", "看整首歌詞，點一句跳過去": "Full lyrics, click a line to jump there", "複製歌名和歌手": "Copy song and artist", "在島上按右鍵（要版本 14）": "Right-click the island (needs version 14)", "滑鼠移到島上，按音符圖示": "Hover the island, press the note icon", "滑鼠移到島上，按眼睛圖示": "Hover the island, press the eye icon", "語言 Language": "語言 Language",
+  "毛玻璃背景（截圖、錄影拍不到島時關掉這個）": "Frosted glass (turn off if the island is missing from screenshots)", "自己打的行程和捷徑只存在這台電腦，不會同步到別台。": "Events you type and shortcuts are stored on this computer only.",
   "期限 {t}": "Due {t}", "今晚 24:00 前": "Tonight by 24:00", "{t} 已經截止": "{t} deadline passed", "昨天": "Yesterday", "Google 日曆讀不到了": "Can't read Google Calendar",
-  "新的截止不會提醒。到「設定 → 行程」重新連一次": "New deadlines won't remind you. Reconnect in Settings → Schedule", "現在的行程是 {t} 讀到的，檢查一下網路": "Showing plans from {t}. Check your network",
-  "名稱裡還有一個日期，只會加一天。": "There is another date in the title; only one day will be added.", "這天已經過了。": "That day has passed.", "時間好像沒讀到，會當整天。": "No time recognised; this will be all-day.", "在網頁上連動 Spotify": "Connect Spotify in the browser",
+  "新的截止不會提醒。到「設定 → 行程」重新連一次": "New deadlines won't remind you. Reconnect in Settings → Schedule", "現在的行程是 {t} 讀到的，檢查一下網路": "Showing events from {t}. Check your network",
+  "名稱裡還有一個日期，只會加一天。": "There is another date in the title; only one day will be added.", "這天已經過了。": "That day has passed.", "時間好像沒讀到，會當整天。": "No time recognised; this will be all-day.", "不下載，在網頁上試（要 Client ID）": "Try it in the browser (needs a Client ID)",
 });
 function T(zh, vars) {
   let s = UI_LANG === "en" && EN[zh] != null ? EN[zh] : zh;
+  if (vars && s.includes("(s)")) s = s.replace(/\{(\w+)\}([^{}()]*)\(s\)/g, (_, k, w) => `{${k}}${w}${+vars[k] === 1 ? "" : "s"}`);   // 1 day、2 days
   if (vars) for (const k in vars) s = s.split("{" + k + "}").join(vars[k]);
   return s;
 }
@@ -2863,7 +2865,8 @@ if (!APP && !APPSET) {
   webTop = () => {
     const web = !mq.matches, was = root.className;
     if (web !== root.classList.contains("web") || !wn.isConnected) { root.classList.toggle("web", web); web ? $("wall").after(wn) : main.prepend(wn); }
-    const f0 = full; full = Math.max(Math.round(mid(560, innerHeight * .84, 660)), webMini()); root.style.setProperty("--dkF", full + "px");
+    const f0 = full, card = web ? Math.ceil((wn.offsetHeight + 104) / .81) : 0;   // 卡片從 .19 開始，下面留換背景那排（56 + 36）和空隙，才不會蓋到安裝說明
+    full = Math.max(Math.round(mid(560, innerHeight * .84, 660)), webMini(), card); root.style.setProperty("--dkF", full + "px");
     const lim = full - webMini();
     root.classList.toggle("scr", web && scrollY > 0 && scrollY >= lim);
     wn.style.setProperty("--wo", web && lim > 0 ? mid(0, (1 - scrollY / lim) / .6, 1).toFixed(2) : 1);   // 捲到四成開始淡，到縮小那一下剛好沒了
@@ -5253,9 +5256,9 @@ const dayEvents = d => allEvents().filter(e => e.date === d && !e.done).sort(sor
 // 這一筆是不是活動的第一天。寒假、營隊這種已經開始好幾天的，不算「接下來」，也不算在小圓的數字裡
 // 跨好幾天的繳費、報名期間反過來，只認最後一天（那才是期限）
 const startsHere = e => isSpan(e) ? e.date === e.to : !e.d0 || e.d0 === e.date;
-// 今天還沒結束的。自己打的行程要勾完成才算；Google 的不能勾，過了結束時間就算結束
-// 自己打的、有寫幾點、不是要交要做的（開會、吃飯、上課、考試）：時間過了就是結束了，不用打勾
-const passes = e => !e.g && (!!e.r || (!!e.time && !hasDue(e) && !CAN_DONE.test(e.title) && !/交(?![流通大往])|寄(?!宿)|買|付(?!費會)/.test(e.title)));
+// 今天還沒結束的。自己打的行程要勾完成才算（使用者 12-26：開會、吃飯、考試也要自己打勾）；Google 的不能勾，過了結束時間就算結束
+// 只有自己打的「每週」的課，時間過了就算結束，不然一學期要勾 18 次
+const passes = e => !e.g && !!e.r;
 const todayLeft = () => { const now = hm(new Date()); return dayEvents(todayStr()).filter(e => (!e.g && !passes(e)) || (e.time ? (e.g ? e.end > now : evSpan(e)[1] > toMin(now)) && (!isSpan(e) || startsHere(e)) : startsHere(e) && (!isSpan(e) || !e.et || e.et > now))); };
 // 截止、繳交這種，寫成 16:00～17:00 是要在 17:00 前做完，期限看結束時間
 const isCut = e => /截止|繳|期限|deadline|due\b/i.test(e.title) && !e.r;
@@ -5843,9 +5846,21 @@ function parseUrl(str, flip) {
 const HOURS2 = /((?:開會|會議|meeting|口試|面試|聚餐|看診|值班|打工)\s*)(\d{1,2})\s*[-~–]\s*(\d{1,2})(?=\s*$)/i;   // 「開會 10-12」；考試、上課後面的可能是章節
 // 「0930 開會」「1400考試」「1400-1600」；「2000 元」「2330 股票」「0050」不算
 const CLOCK4 = new RegExp("^(\\s*)([01]\\d|2[0-3])([0-5][05]|59)(?:\\s*[-~–]\\s*([01]\\d|2[0-3])([0-5][05]|59))?(?!\\d|\\s*(?:[元塊字人份頁號年公萬]|(?:kg|g|ml|cc|km|m|k|w)\\b))(?=(\\s*(?:以?前(?![測端往面天輩言])|\\S{0,8}教室|" + EV_WORD + "))?)", "i");
+// 英文的日期換成 1/5、2027/1/5：Jan 5、Jan 5th、5 Jan、January 5, 2027。整個字是月份才算（Mary、Marketing 不是）
+// 後面是幾點的不算（May 5 點），前面是一段時間的不算（10-12 April 家教）；2015、2030 這種也可能是幾點幾分，不當年份
+const EN_MO = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+const EN_MON = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const EN_YR = "(?:,?\\s+(20(?:2[6-9]|[3-9][1-46-9]))\\b)?";
+const enDate = v => { const f = (m, d, y) => (y ? y + "/" : "") + (EN_MO.indexOf(m.slice(0, 3).toLowerCase()) + 1) + "/" + +d;
+  return v.replace(new RegExp("\\b" + EN_MON + "\\b\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?![\\da-z:]|\\s*(?:點(?![名心餐燈滴子歌]|數(?!學))|時(?![間候段裝代事程差尚])|[ap]\\.?m\\b))" + EN_YR, "gi"), (_, m, d, y) => f(m, d, y))
+    .replace(new RegExp("(?<![\\d:/.]|(?<!\\d)\\d{1,2}(?::\\d{2})?\\s*(?:[-~–—到至]|\\bto\\b)\\s*)\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+" + EN_MON + "\\b\\.?" + EN_YR, "gi"), (_, d, m, y) => f(m, d, y)); };
+// 2027/1/5、1月5日、1/5。「1/2 個」「1/2 杯」是分數，「1/5 個人報告」是日期
+const YMD = /(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/, MD_ZH = /(?<![\d/])(\d{1,2})\s*月\s*(\d{1,2})\s*(日|號)?/, MD = /(?<![\d/\w])(\d{1,2})\/(\d{1,2})(?!\d|\s*(?:[\/份%]|個(?![人別案資展])|杯(?![子賽])))(日|號)?/;
 function parseWords(str, flip) {
   let s = String(str || "").trim().replace(/[０-９／]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/：/g, ":").replace(/[～〜]/g, "~");
   if (!s) return null;
+  if (!YMD.test(s) && !MD_ZH.test(s) && !MD.test(s)) s = enDate(s);   // 已經寫了 1/5 的，後面的 April 是名稱
+  s = s.replace(/\b(at|today|tomorrow|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?)\s+noon\b/i, "$1 12pm");
   // 中文數字只在後面接時間、日期單位時才換（「一起吃飯」的一不換）；週一～週六的一～六不換
   s = " " + s.replace(/(?<![週周期拜])[零〇一二兩三四五六七八九十]+(?=\s*(點|時(?!間|候|段)|天|號|日|月|分|個?(禮拜|星期|週|周|月)))/g, zhToNum).replace(new RegExp("(?<=\\d\\s*點)(?:零[一二三四五六七八九]|[二三四五]?十[一二三四五六七八九]?)(?!\\s*(?:" + COUNT + "))", "g"), zhToNum) + " ";
   // 民國年、「2027年1月5日」「明年1/5」都換成 2027/1/5
@@ -5865,7 +5880,6 @@ function parseWords(str, flip) {
   const add = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d; };
   const cut = x => { s = s.replace(x, " "); };
   let date = null, time = "", part = "", m;
-  const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   const md = (mo, d) => {   // 今年的這一天；已經過了兩個月以上就當明年。日期不存在回 Invalid
     let x = new Date(t0.getFullYear(), mo - 1, d);
     if (x.getMonth() !== mo - 1 || x.getDate() !== d) return new Date(NaN);
@@ -5879,16 +5893,15 @@ function parseWords(str, flip) {
     const k = m[1].startsWith("下下") ? 2 : m[1].startsWith("下") ? 1 : 0;
     date = new Date(t0.getFullYear(), t0.getMonth() + k, +m[2]); if (date.getDate() !== +m[2]) date = new Date(NaN);
   }
-  else if ((m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) { date = new Date(+m[1], m[2] - 1, +m[3]); if (date.getDate() !== +m[3]) date = new Date(NaN); }
-  else if ((m = s.match(/(?<![\d/])(\d{1,2})\s*月\s*(\d{1,2})\s*(日|號)?/)) || (m = s.match(/(?<![\d/\w])(\d{1,2})\/(\d{1,2})(?!\d|\s*[\/份個杯%])(日|號)?/))) date = md(+m[1], +m[2]);
-  else if ((m = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/i))) date = md(MON.indexOf(m[1].toLowerCase()) + 1, +m[2]);
+  else if ((m = s.match(YMD))) { date = new Date(+m[1], m[2] - 1, +m[3]); if (date.getDate() !== +m[3]) date = new Date(NaN); }
+  else if ((m = s.match(MD_ZH)) || (m = s.match(MD))) date = md(+m[1], +m[2]);
   else if ((m = s.match(/(大後天|後天|昨天|昨日|明天|明日|今天|今日|明(?=[早晚])|今(?=[早晚]))\s*(早上|上午|中午|下午|傍晚|晚上|凌晨|早|晚)?/))) {
     date = add({ 昨天: -1, 昨日: -1, 今天: 0, 今日: 0, 今: 0, 明天: 1, 明日: 1, 明: 1, 後天: 2, 大後天: 3 }[m[1]]);
     part = m[2] || "";
   }
-  else if ((m = s.match(/\b(today|tonight|tomorrow)(\s+(morning|night|evening))?\b/i))) {
-    date = add(/tomorrow/i.test(m[1]) ? 1 : 0);
-    part = /tonight|night|evening/i.test(m[0]) ? "晚上" : /morning/i.test(m[0]) ? "早上" : "";
+  else if ((m = s.match(/\b(today|tonight|(?:the\s+)?day\s+after\s+tomorrow|tomorrow)(\s+(morning|night|evening|afternoon(?!\s+tea\b)))?\b/i))) {
+    date = add(/after/i.test(m[1]) ? 2 : /tomorrow/i.test(m[1]) ? 1 : 0);
+    part = /tonight|night|evening/i.test(m[0]) ? "晚上" : /afternoon/i.test(m[0]) ? "下午" : /morning/i.test(m[0]) ? "早上" : "";
   }
   else if ((m = s.match(/(\d{1,3})\s*(天|個?(?:禮拜|星期|週|周))後/))) date = add(+m[1] * (m[2] === "天" ? 1 : 7));
   else if ((m = s.match(/\bin\s+(\d{1,3})\s+(day|week)s?\b/i))) date = add(+m[1] * (/week/i.test(m[2]) ? 7 : 1));
@@ -6014,13 +6027,12 @@ let fromTodo = "";   // 從待辦按「加日期」進來的那一筆
 // 「每週二、四 10:00-12:00 電子學 2/24 到 6/20」：讀成一次一次的日期；沒寫到哪天就 18 週
 const WEEKLY = new RegExp("每個?(?:週|周|星期|禮拜)((?:[一二三四五六天]|日(?!文|語|本))" + PERWK + "(?:(?:\\s*[、和]\\s*(?:週|周)?)?[一二三四五六日天](?=\\s*(?:[、和]|\\d|早|上午|中午|下午|晚)|\\s|[一二三四五六日天]{1,5}(?:\\s|\\d)))*)");   // 「每週一日文課」的日不算
 // 英文的打法換成中文的再讀：every Mon and Wed、every Mon-Fri → 每週一、三；2/24 to 6/20、until Apr 28 → 2/24 到 6/20
-const EN_WK = /\bevery\s+((?:(?:mon|tue|tues|wed|wednes|thu|thur|thurs|fri|sat|satur|sun)(?:day)?s?\b(?:\s*,\s*and\s+|\s*[,&]\s*|\s+and\s+)?(?=\s|$|[a-z]))+)/i, EN_MO = "jan feb mar apr may jun jul aug sep oct nov dec".split(" "), EN_D7 = "mon tue wed thu fri sat sun".split(" ");
+const EN_WK = /\bevery\s+((?:(?:mon|tue|tues|wed|wednes|thu|thur|thurs|fri|sat|satur|sun)(?:day)?s?\b(?:\s*,\s*and\s+|\s*[,&]\s*|\s+and\s+)?(?=\s|$|[a-z]))+)/i, EN_D7 = "mon tue wed thu fri sat sun".split(" ");
 const enWeek = v => {
   v = v.replace(/\bevery\s+weekday\b/i, "every mon-fri").replace(/\bevery\s+weekend\b/i, "every sat, sun")
     .replace(/\bevery\s+(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*(?:-|–|—|\bto\b|\bthrough\b)\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*/i, (_, a, b) => { const i = EN_D7.indexOf(a.toLowerCase()), j = EN_D7.indexOf(b.toLowerCase()); return "every " + Array.from({ length: (j - i + 7) % 7 + 1 }, (_, k) => EN_D7[(i + k) % 7]).join(", "); });
-  return !EN_WK.test(v) ? v : v.replace(EN_WK, (_, x) => " 每週" + x.match(/mon|tue|wed|thu|fri|sat|sun/gi).map(d => "一二三四五六日"[EN_D7.indexOf(d.toLowerCase())]).join("、") + " ")
-    .replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/gi, (_, m, d) => EN_MO.indexOf(m.toLowerCase()) + 1 + "/" + d)
-    .replace(/(\d{1,2}\/\d{1,2})\s+to\s+(?=\d{1,2}\/\d)/i, "$1 到 ").replace(/\b(?:until|till|through)\s+(?=\d{1,2}\/\d)/i, "到 ").replace(/\b(?:from|since|starting(?:\s+(?:from|on))?)\s+(?=\d{1,2}\/\d)/i, "從 ").trim();
+  return !EN_WK.test(v) ? v : enDate(v).replace(EN_WK, (_, x) => " 每週" + x.match(/mon|tue|wed|thu|fri|sat|sun/gi).map(d => "一二三四五六日"[EN_D7.indexOf(d.toLowerCase())]).join("、") + " ")
+    .replace(/(\d{1,2}\/\d{1,2})\s+to\s+(?=(?:20\d{2}\/)?\d{1,2}\/\d)/i, "$1 到 ").replace(/\b(?:until|till|through)\s+(?=(?:20\d{2}\/)?\d{1,2}\/\d)/i, "到 ").replace(/\b(?:from|since|starting(?:\s+(?:from|on))?)\s+(?=(?:20\d{2}\/)?\d{1,2}\/\d)/i, "從 ").trim();
 };
 // 各種寫法先換成「每週一、三 」：每週一到五、每週一 三 五、每週一和每週三、每週1、3、每個平日、每週末
 const wkNorm = v => {
@@ -6055,7 +6067,7 @@ function parseWeekly(v) {
   const was = from && +from.slice(0, 4) - 1 + from.slice(4);
   if (from && to && to < from) { if (to >= todayStr() && new Date(to) - new Date(was) < 300 * 864e5 && !new RegExp("20\\d{2}\\s*[/年]\\s*0?" + +from.slice(5, 7) + "\\s*[/月]").test(v)) from = was; else to = +to.slice(0, 4) + 1 + to.slice(4); }
   if (/(?:週|周|星期|禮拜)[一二三四五六日天]\s*(?:早上|上午|中午|下午|傍晚|晚上)?\s*(?:\d{1,2}|[一二兩三四五六七八九十]{1,3})\s*[:：點]/.test(s.replace("下週" + m[1][0], ""))) return { bad: "時間不一樣的請分開加" };
-  if (/(?<![\d/])\d{1,2}\s*[\/月]\s*\d{1,2}(?![\d/])/.test(s)) return { bad: "起訖日請寫成「2/24 到 6/20」" };
+  if (/(?<![\d/])(?:20\d{2}\/)?\d{1,2}\s*[\/月]\s*\d{1,2}(?![\d/])/.test(s)) return { bad: "起訖日請寫成「2/24 到 6/20」" };
   const q = parseQuick(s), days = [...new Set([...m[1].replace(/天/g, "日")].filter(c => "一二三四五六日".includes(c)))].sort((a, b) => "一二三四五六日".indexOf(a) - "一二三四五六日".indexOf(b));   // 用「下週」讀，今天幾點了才不會影響早上下午
   if (!q || q.bad || !q.title) return { bad: q && q.bad || "（還要寫要做什麼）" };
   const at = (d0, n) => { const d = new Date(d0); d.setDate(d.getDate() + n); return ymd(d); }, wks = cnt && /週|周/.test(cnt[2]) ? +cnt[1] : to ? 60 : 18;
@@ -6130,7 +6142,8 @@ function delEvent(id) {
 $("calInput").addEventListener("input", previewQuick);
 // 「1月」「下個月」：那個月的第一天（已經過去的月份當明年），不是就回空的
 function monOf(v) {
-  const m = v.trim().match(/^(?:(1[0-2]|0?[1-9])\s*月|(這|本|下)個?月)$/), n = new Date();
+  v = v.trim().replace(new RegExp("^" + EN_MON + "$", "i"), x => EN_MO.indexOf(x.slice(0, 3).toLowerCase()) + 1 + "月").replace(/^(this|next)\s+month$/i, (_, x) => /next/i.test(x) ? "下個月" : "這個月");
+  const m = v.match(/^(?:(1[0-2]|0?[1-9])\s*月|(這|本|下)個?月)$/), n = new Date();
   if (!m) return "";
   const k = m[1] ? +m[1] - 1 : n.getMonth() + (m[2] === "下" ? 1 : 0);
   return ymd(new Date(n.getFullYear() + (m[1] && k < n.getMonth() ? 1 : 0), k, 1));
@@ -6140,8 +6153,8 @@ function calHits(v) {
   const k = v.toLowerCase().replace(/\s+/g, ""), mon = monOf(v).slice(0, 7), td = todayStr(), seen = new Set();
   if (k.length < 2) return [];
   const has = e => {
-    if (mon) return e.date.startsWith(mon) && !e.r;
     const x = (e.title + " " + (e.note || "")).toLowerCase().replace(/\s+/g, "");
+    if (mon) return e.date.startsWith(mon) && !e.r || /[a-z]/.test(k) && x.includes(k);   // 「May」也可能是人名
     if (x.includes(k)) return true;
     let i = 0; if (k.length > 2) for (const c of e.title.toLowerCase()) if (c === k[i]) i++;
     return k.length > 2 && i === k.length;
@@ -6151,7 +6164,7 @@ function calHits(v) {
 }
 function showHits(v, all = false) {
   const l = calHits(v), mon = monOf(v), max = all ? 24 : mon ? 8 : 4;
-  if (mon) calSay(T("{m} 月有 {n} 件，按 Enter 翻到那個月", { m: +mon.slice(5, 7), n: l.length }));
+  if (mon) calSay(T("{m} 月有 {n} 件，按 Enter 翻到那個月", { m: +mon.slice(5, 7), n: l.filter(e => e.date.startsWith(mon.slice(0, 7)) && !e.r).length }));
   if (!l.length) return;
   const box = document.createElement("span"), add = (x, f, c = "") => { const b = document.createElement("button"); b.type = "button"; b.textContent = x; b.title = c; b.addEventListener("click", f); box.append(b); };
   box.className = "hits"; if (!mon) box.append(T("已經有的"));
@@ -6553,7 +6566,7 @@ setInterval(() => {
   const now = new Date(), mk = hm(now);
   if (mk === lastMinute) return;
   lastMinute = mk;
-  if (ymd(now) !== lastDay) { lastDay = ymd(now); renderCal(); }
+  if (ymd(now) !== lastDay) { if (wkOff > 0) wkOff = Math.max(0, wkOff - Math.max(0, Math.ceil(Math.round((wkStart(0) - new Date(lastDay + "T00:00")) / 864e5) / 7))); lastDay = ymd(now); renderCal(); }   // 星期日跨到星期一：正在看的下一週就是這一週了
   else { calBadgeUpd(); if (calView === "week" && $("pnCal").classList.contains("on") && !calPress && !document.activeElement?.closest("#calWeek")) renderWeek(); renderNext(); if (idle) { renderIdle(); fit(); } }
 }, 5000);
 
@@ -7123,7 +7136,9 @@ async function appPanel() {
   if (r === "outside" && seq === appPanelSeq) closePanels();
 }
 $("satLinks").addEventListener("click", () => togglePanel("pnLinks", $("satLinks")));
-$("satCal").addEventListener("click", () => { hidePeek(); if (!$("pnCal").classList.contains("on")) { wkOff = 0; wkJump = true; wkSel = null; wkMore = false; bellAt = ""; } renderCal(); togglePanel("pnCal", $("satCal")); if (!$("pnCal").classList.contains("on")) return; placePanel($("pnCal"), $("satCal")); wkJump = true; renderWeek(); });
+// 打開時先看哪一週：星期日 18:00 以後、今天沒有還沒結束的，就先看下一週
+const wkHome = () => { const n = new Date(), nm = n.getHours() * 60 + n.getMinutes(); return +(n.getDay() === 0 && nm >= 1080 && !dayEvents(todayStr()).some(e => e.time ? evSpan(e)[1] > nm : startsHere(e) && (!e.g || isDl(e)))); };
+$("satCal").addEventListener("click", () => { hidePeek(); if (!$("pnCal").classList.contains("on")) { wkOff = wkHome(); wkJump = true; wkSel = null; wkMore = false; bellAt = ""; } renderCal(); togglePanel("pnCal", $("satCal")); if (!$("pnCal").classList.contains("on")) return; placePanel($("pnCal"), $("satCal")); wkJump = true; renderWeek(); });
 // 日曆小圓滑過去 0.3 秒跳出預覽，點小卡（或展開島裡那一塊）打開一週課表
 let peekT = 0;
 function showPeek() {
@@ -7135,7 +7150,7 @@ function showPeek() {
 function hidePeek() { clearTimeout(peekT); if (!$("calPeek").classList.contains("on")) return; $("calPeek").classList.remove("on"); if (APP) appRegion(); }
 function openWeek() {
   hidePeek(); if (island.classList.contains("open") && !pinned) setOpen(false);
-  wkOff = 0; wkJump = true; wkSel = null;
+  wkOff = wkHome(); wkJump = true; wkSel = null;
   if ($("pnCal").classList.contains("on")) {   // 本來就開著（可能是比較窄的清單）：跟按分頁一樣，變寬時重新定位
     if (calView !== "week") document.querySelector('.cal-tabs [data-view="week"]').click();
     return;
@@ -7254,7 +7269,7 @@ if (webTop) {
     }
     const pn = document.querySelector(".panel.on"); if (pn) placePanel(pn, $(pn.id === "pnCal" ? "satCal" : "satLinks"));   // 示範跟著捲，面板也要跟著
   };
-  addEventListener("scroll", go, { passive: true }); addEventListener("resize", go); new ResizeObserver(go).observe(desk);   // 換樣式、換位置時示範的高度也會變
+  addEventListener("scroll", go, { passive: true }); addEventListener("resize", go); { const o = new ResizeObserver(go); o.observe(desk); o.observe(document.querySelector(".wn")); }   // 換樣式、換位置、換語言時示範的高度也會變
 }
 document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => {
   if (APP) appCall("settings", b.dataset.goto);
@@ -8252,6 +8267,7 @@ $("seek").addEventListener("pointermove", e => {
   $("skT").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; $("skT").style.left = Math.max(20, Math.min(w - 20, f * w)) + "px";
   if (seeking) seekTo(f * DUR);
 });
+$("seek").addEventListener("pointerleave", () => setTimeout(() => { if (!$("seek").matches(":hover, .drag")) $("skT").textContent = ""; }, 200));   // 下次進度條自己移到滑鼠下面時，不要跳出舊的時間
 $("seek").addEventListener("pointerup", e => { if (!seeking) return; seeking = false; $("seek").classList.remove("drag"); seekTo(seekFrac(e) * DUR, true); });
 $("seek").addEventListener("pointercancel", () => { seeking = false; $("seek").classList.remove("drag"); });
 $("seek").addEventListener("keydown", e => {

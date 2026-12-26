@@ -1,8 +1,10 @@
 """media.py 選播放器的規則（_pick）。用假的媒體工作階段，不需要真的在播東西。"""
 import os
 import sys
+import time
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import media  # noqa: E402
@@ -55,6 +57,28 @@ class PickTest(unittest.TestCase):
 
     def test_no_sessions(self):
         self.assertIsNone(pick(Mgr()))
+
+
+class RetryTest(unittest.TestCase):
+    def test_player_just_opened(self):
+        """播放器剛打開時前幾次常讀不到，要很快再試，不能呆等 2 秒。"""
+        tries = []
+
+        class NotReady(Mgr):
+            def get_sessions(self):
+                tries.append(1)
+                if len(tries) < 3:
+                    raise OSError("not ready")
+                return []
+
+        async def request():
+            return NotReady()
+        with mock.patch.object(media, "SessionManager", SimpleNamespace(request_async=request)), self.assertLogs(media.log, "WARNING"):
+            media.MediaWatcher()
+            end = time.monotonic() + 1
+            while len(tries) < 3 and time.monotonic() < end:
+                time.sleep(.01)
+        self.assertGreaterEqual(len(tries), 3)
 
 
 if __name__ == "__main__":

@@ -85,10 +85,13 @@ def _each(fn):
                         dev.out(3, (c_void_p, c_uint32, c_void_p), byref(IID_MANAGER2), CLSCTX_ALL, None) as man, \
                         man.out(5) as ses:
                     for j in range(ses.out(3, kind=c_int)):
-                        with ses.out(4, (c_int,), j) as s, s.query(IID_CONTROL2) as c:
-                            if _exe(c.out(14, kind=c_uint32)) == EXE:
-                                with s.query(IID_VOLUME) as v:
-                                    res.append(fn(v, c.out(3, kind=c_int) == 1))
+                        try:
+                            with ses.out(4, (c_int,), j) as s, s.query(IID_CONTROL2) as c:
+                                if _exe(c.out(14, kind=c_uint32)) == EXE:
+                                    with s.query(IID_VOLUME) as v:
+                                        res.append(fn(v, c.out(3, kind=c_int) == 1))
+                        except OSError as e:   # 別的程式剛好關掉：看下一條，Spotify 可能排在後面
+                            log.info("audio session %d: %s", j, e)
             except OSError as e:       # 耳機剛拔掉之類的，看下一個裝置
                 log.info("audio device %d: %s", i, e)
     return res

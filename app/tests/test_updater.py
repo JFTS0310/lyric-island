@@ -113,10 +113,11 @@ class UpdaterTest(unittest.TestCase):
         os.replace(self.exe, self.up.old)
         with open(self.exe, "wb") as f:
             f.write(b"broken new")
-        with mock.patch.object(updater, "spawn") as sp:
+        with mock.patch.object(updater, "spawn") as sp, mock.patch.object(updater.sys, "argv", ["x", "--portable", "--after", "1"]):
             self.assertTrue(self.up.undo())
             self.assertFalse(self.up.undo())   # 沒有舊的就不要動
         self.assertEqual((self.content(), sp.call_count), (b"old", 1))
+        self.assertEqual(sp.call_args[0][0][:-1], [self.exe, "--portable", "--after"])
 
     def test_folder_locked(self):
         with mock.patch.object(updater.os, "replace", side_effect=PermissionError("no")):
