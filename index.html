@@ -1282,6 +1282,15 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   .cal-parse:empty { display: none; } .cal-add:has(+ .cal-parse:empty) { margin-bottom: 12px; }
   .cal-parse { overflow-wrap: anywhere; margin: 8px 2px 10px; min-height: var(--btn-s); line-height: var(--btn-s); font-size: var(--t-m); color: var(--pkHi); }
   .cal-parse button { font-size: var(--t-s); }
+  /* 重複的選單：左邊幾排按鈕，選到哪一天的月曆在右邊（窄的面板在下面） */
+  .cal-rep { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 2px 12px; font-size: var(--t-s); color: var(--pkFg); } .cal-rep[hidden] { display: none; }
+  .rp-l { display: grid; gap: 6px; align-content: start; } .rp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } .rp-row > span:first-child { width: 32px; } .rp-l.en .rp-row > span:first-child { width: 44px; }
+  .cal-rep button { height: var(--btn-s); min-width: var(--btn-s); padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); background: var(--pnFill); color: var(--pkHi); font: inherit; font-weight: var(--w-name); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+  .cal-rep button:hover { background: var(--pnOn); } .cal-rep button[aria-pressed="true"] { background: var(--pkHi); color: var(--onLight); } .cal-rep [data-rd] { padding: 0 6px; } .cal-rep button:disabled { opacity: .35; cursor: default; background: transparent; }
+  .rp-n { display: inline-flex; align-items: center; gap: 4px; color: var(--pkHi); } .rp-n button { padding: 0; } .rp-n input { width: 40px; height: var(--btn-s); box-sizing: border-box; padding: 0; border: 1px solid var(--pnOn); border-radius: var(--r-m); background: transparent; color: inherit; font: inherit; text-align: center; }
+  .rp-cal { width: 212px; } .rp-m { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; color: var(--pkHi); } .rp-m button { padding: 0; }
+  .rp-g { display: grid; grid-template-columns: repeat(7, 1fr); align-content: start; min-height: 158px; gap: 1px 0; text-align: center; } .rp-g i { font-style: normal; line-height: 20px; color: var(--pkFg); }
+  .cal-rep .rp-g button { min-width: 0; height: 22px; padding: 0; background: transparent; font-weight: 400; } .cal-rep .rp-g button:hover:not(:disabled) { background: var(--pnOn); } .cal-rep .rp-g button.on { background: color-mix(in srgb, #7ea6e8 34%, transparent); } .cal-rep .rp-g button.end:not(:disabled) { background: var(--pkHi); color: var(--onLight); font-weight: var(--w-main); }
   .cal-grp { margin: 10px 0 2px; font-size: 12px; color: var(--pkFg); }
   .cal-grp.late { color: var(--pkDue); } .cal-grp b { font-size: var(--t-m); font-weight: var(--w-main); color: var(--pkHi); } #calList > .cal-grp:first-child { margin-top: 0; }
   .ev { display: grid; grid-template-columns: 20px 52px minmax(0, 1fr) auto; align-items: start; gap: 6px; padding: 6px 0; border-top: 1px solid var(--pnLine); }
@@ -1842,6 +1851,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   <button class="cal-conn" id="calConn" type="button" data-goto="gcalBox" data-dyn hidden></button>
   <form class="cal-add" id="calQuick"><input id="calInput" autocomplete="off" aria-label="新增行程" placeholder="明天 14:00 考試、25分 煮麵、買牛奶"><button id="calGo">加入</button><button id="calOk" hidden>改好</button></form>
   <p class="cal-parse" id="calParse" data-dyn aria-live="polite"></p>
+  <div class="cal-rep" id="calRep" data-dyn hidden></div>
   <div id="calWeek" data-dyn></div>
   <div id="calList" data-dyn></div>
 </div>
@@ -2400,7 +2410,14 @@ const WK_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let UI_LANG = (() => { try { const v = JSON.parse(localStorage.getItem("lyricIsland.lang")); if (v === "zh" || v === "en") return v; } catch {} return /^zh/i.test(navigator.language || "zh") ? "zh" : "en"; })();
 Object.assign(EN, {
   "讀到 {n} 件": "Found {n} event(s)", "，{n} 行的日期過了或讀不懂": " ({n} line(s) skipped: past or unreadable date)", "全部加入": "Add all", "還有 {n} 件": "{n} more", "已加入 {n} 件": "Added {n} event(s)", "這些都已經在裡面了": "Already in the list", "一次加很多件": "Add many at once", "日曆小圓打開後，把整段公告貼進輸入框": "Open the calendar bubble and paste the whole notice",
-  "→ 每週{w} {t}　{x}　共 {n} 次，{a}～{b}": "→ Every {w} {t}　{x}　{n} time(s), {a} to {b}", "（加上「{a} 到 {b}」可以改起訖日）": " (add “{a} to {b}” to set the dates)", "（還要寫星期幾）": "(add which day of the week)", "起訖日請寫成「2/24 到 6/20」": "Write the dates like “2/24 to 6/20”", "改成每週": "Make it weekly", "時間不一樣的請分開加": "Add each time separately", "這段日期裡沒有這一天": "That day isn't in these dates", "這裡只能改這一件，每週的請另外加": "Only this one can be changed here. Add weekly ones separately", "已加入：每週{w} {t} {x}，共 {n} 次": "Added: every {w} {t} {x}, {n} time(s)", "後面 {n} 次也改": "Change the next {n} too", "後面 {n} 次也改了": "Changed the next {n}", "後面 {n} 次也刪": "Delete the next {n} too", "後面 {n} 次也刪了": "Deleted the next {n}", "每週的課": "Weekly classes", "一直開著": "Keep it open", "展開後點一下島，再點一下就放開": "Click the expanded island; click again to release", "做完的待辦": "Finished to-dos", "日曆小圓 → 清單，最下面；7 天內取消打勾就放回去": "Calendar bubble → List, at the bottom. Uncheck within 7 days to put one back", "按島左邊的日曆小圓，打「每週三 10:00-12:00 電子學 2/24 到 6/20」": "Calendar bubble left of the island, type “every Wed 10:00-12:00 Electronics 2/24 to 6/20”", "每天、隔週、每月重複的請在 Google 日曆加，這裡只能加每週的": "Add daily, biweekly or monthly repeats in Google Calendar. Only weekly ones work here",
+  "（還要寫星期幾）": "(add which day of the week)", "起訖日請寫成「2/24 到 6/20」": "Write the dates like “2/24 to 6/20”", "時間不一樣的請分開加": "Add each time separately", "這段日期裡沒有這一天": "That day isn't in these dates",
+  "重複": "Repeat", "星期": "On", "不重複": "Never", "每天": "Daily", "隔週": "Every 2 weeks", "每月": "Monthly", "每年": "Yearly", "持續": "Until", "永遠": "Forever", "到某一天": "On a date", "幾天": "Days", "幾週": "Weeks", "幾個月": "Months", "幾年": "Years", "天": "days", "週": "weeks", "個月": "months", "年": "years",
+  "一": "M", "二": "T", "三": "W", "四": "T", "五": "F", "六": "S", "日": "S", "週一": "Monday", "週二": "Tuesday", "週三": "Wednesday", "週四": "Thursday", "週五": "Friday", "週六": "Saturday", "週日": "Sunday", "少一點": "Less", "多一點": "More", "持續多久": "How long", "上個月": "Previous month", "下個月": "Next month",
+  "每週{w}": "Every {w}", "隔週{w}": "Every other {w}", "每年 {d}": "Yearly on {d}", "每月最後一天": "Last day of every month", "每月 {n} 號": "Monthly on day {n}", "{d} 起，永遠": "from {d}, forever", "{a}～{b}，共 {n} 次": "{a} to {b}, {n} time(s)", "沒有這個日期": "No such date",
+  "，後面的拿掉了": ", later ones removed", "後面的也改": "Change later ones too", "後面的也改了": "Changed the later ones", "後面的也刪": "Delete later ones too", "後面的也刪了": "Deleted the later ones",
+  "要重複的話用下面的選單選": "Use the menu below to set repeats", "這裡只能改這一件，重複的請另外加": "Only this one can be changed here. Add repeating ones separately", "這種重複這裡加不了，請在 Google 日曆加": "This kind of repeat can't be added here. Add it in Google Calendar",
+  "重複的行程、每週的課": "Repeating events and classes", "按島左邊的日曆小圓，打「每週三 10:00-12:00 電子學」，下面選多久一次、到哪一天": "Calendar bubble left of the island, type “every Wed 10:00-12:00 Electronics”, then choose how often and until when below",
+  "後面 {n} 次也改": "Change the next {n} too", "後面 {n} 次也改了": "Changed the next {n}", "後面 {n} 次也刪": "Delete the next {n} too", "後面 {n} 次也刪了": "Deleted the next {n}", "一直開著": "Keep it open", "展開後點一下島，再點一下就放開": "Click the expanded island; click again to release", "做完的待辦": "Finished to-dos", "日曆小圓 → 清單，最下面；7 天內取消打勾就放回去": "Calendar bubble → List, at the bottom. Uncheck within 7 days to put one back",
   "點色塊看詳細，拖色塊改時間；點空格加行程": "Click an item for details, drag it to change the time, click an empty slot to add", "Google 日曆的行程要在 Google 改": "Google Calendar events are changed in Google",
   "按 Enter 看那一週，或接著寫要做什麼": "Press Enter to see that week, or keep typing what to do", "{d}　沒有行程": "{d}　Nothing", "{d}　有 {n} 件": "{d}　{n} event(s)", "已經有的": "Already there", "{m} 月有 {n} 件，按 Enter 翻到那個月": "Month {m}: {n} event(s). Press Enter to go there", "找行程": "Find an event", "日曆小圓打開後，直接打名稱、「1/26」或「1月」": "Open the calendar bubble and type a name, 1/26 or Jan",
   "拖著排順序": "drag to reorder", "做完的待辦": "Done to-dos", "放回待辦「{t}」": "Put “{t}” back", "排捷徑、排待辦": "Reorder shortcuts and to-dos", "小圓打開後，按住拖到想要的位置": "Open the bubble, then drag to where you want",
@@ -5219,8 +5236,42 @@ function loadEvents() {
     .map(e => ({ id: String(e.id || uid()), date: day(e.date), time: validTime(e.time), ...endOf(e.time, e.end), title: String(e.title), note: String(e.note || ""), done: !!e.done, ...wkMark(e) }));
 }
 // 自己打的每週重複：w 是哪一門，其他的跟 Google 的重複活動同一套（鈴鐺一起設、清單兩週後不列、截止照單次提醒）
-function wkMark(e) { return e.w ? { w: String(e.w), k: String(e.w), r: !/截止|繳/.test(e.title), rp: true } : {}; }
-loadEvents();
+function wkMark(e) { const rep = e.w && repOk(e.rep); return e.w ? { w: String(e.w), k: String(e.w), r: !/截止|繳/.test(e.title), rp: true, ...(rep ? { rep } : {}) } : {}; }
+// 重複的規則 rep 記在每一次上面。f：d 每天、w 每週、w2 隔週、m 每月、y 每年；a：從哪天算；d：星期幾（1～7）；m：幾號（31＝最後一天）；u：到哪天（空的＝永遠）
+// 先放一年份，t 是放到哪天；之後 repFill 每天往後補。以前加的課沒有 rep，照已經有的日期推（repOf）
+const dayNo = ds => (new Date(ds + "T00:00").getDay() + 6) % 7 + 1;
+const addDays = (ds, n) => { const d = new Date(ds + "T00:00"); d.setDate(d.getDate() + n); return ymd(d); };
+const monDay = (y, m, d) => ymd(new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate())));   // 沒有 31 號的月份算最後一天
+function repOk(r) {
+  const a = r && typeof r === "object" && ["d", "w", "w2", "m", "y"].includes(r.f) && validDate(r.a);
+  return a ? { f: r.f, a, d: /^[1-7]{1,7}$/.test(r.d) ? r.d : "", m: r.m >= 1 && r.m <= 31 ? +r.m : 0, u: validDate(r.u) || "", t: validDate(r.t) || a } : null;
+}
+// 規則裡 from（含）到 to（含）有哪些日子
+function repDays(r, from, to) {
+  const out = [], end = r.u && r.u < to ? r.u : to, a = new Date(r.a + "T00:00"), y = a.getFullYear(), mo = a.getMonth(), put = x => { if (x >= r.a && x >= from && x <= end) out.push(x); };
+  if (r.f === "d") for (let x = from > r.a ? from : r.a; x <= end; x = addDays(x, 1)) out.push(x);
+  else if (r.f === "m") for (let i = 0, x; (x = monDay(y, mo + i, r.m || a.getDate())) <= end; i++) put(x);
+  else if (r.f === "y") for (let i = 0, x; (x = monDay(y + i, mo, a.getDate())) <= end; i++) put(x);
+  else for (let w = addDays(r.a, 1 - dayNo(r.a)); w <= end; w = addDays(w, r.f === "w2" ? 14 : 7)) for (const c of r.d || String(dayNo(r.a))) put(addDays(w, c - 1));
+  return out;
+}
+const repFar = r => addDays(r.a > todayStr() ? r.a : todayStr(), r.f === "y" ? 1096 : 366);
+const repEv = (e, date, rep) => { const x = { id: e.w + "-" + date, date, time: e.time, ...endOf(e.time, e.end), title: e.title, note: e.note || "", done: false, w: e.w, rep }; return Object.assign(x, wkMark(x)); };
+const repSet = (w, p) => events.forEach(x => { if (x.w === w && x.rep) x.rep = { ...x.rep, ...p }; });
+function repFill() {
+  if (APPSET) return;
+  const last = new Map(), ids = new Set(events.map(e => e.id));
+  events.forEach(e => { if (e.rep && !(last.has(e.w) && last.get(e.w).date >= e.date)) last.set(e.w, e); });
+  let n = 0;
+  last.forEach(e => {
+    const t = repFar(e.rep), l = repDays(e.rep, addDays(e.rep.t, 1), t).filter(d => !ids.has(e.w + "-" + d));
+    if (!l.length) return;
+    n += l.length; repSet(e.w, { t }); events.push(...l.map(d => repEv(e, d, e.rep)));
+  });
+  if (n) { store.set("events", events); syncRaw.events = localStorage.getItem("lyricIsland.events") || ""; }
+}
+const repOf = e => { if (!e || !e.w) return null; if (e.rep) return e.rep; const l = events.filter(x => x.w === e.w).map(x => x.date).sort(), u = l.at(-1); return { f: "w", a: l[0], d: [...new Set(l.map(dayNo))].sort().join(""), m: 0, u, t: u }; };
+loadEvents(); repFill();
 const sortEv = (a, b) => (a.date + (a.time || "99:99")).localeCompare(b.date + (b.time || "99:99"));
 // Google 日曆的行程（電腦版才有，唯讀）：只放在記憶體，不寫進 localStorage，同網域的其他網頁讀不到
 let gEvents = [];
@@ -5426,7 +5477,7 @@ async function checkAhead() {
 const isDl = e => !e.done && aheadDays(e) > 0;
 // 預覽和課表的顏色照種類分：考試紫、截止和其他重要的橘、每週的課藍、跟人約的綠、其他灰藍
 const MEET = /開會|會議|meeting|討論|讀書會|對報告|彩排|面談|聚餐|聚會|吃飯|約(?!用)|教授|老師|醫生|牙醫|看診|回診/i;
-const KINDS = { exam: "考試口試", due: "重要", cls: "每週", meet: "開會" };
+const KINDS = { exam: "考試口試", due: "重要", cls: "重複", meet: "開會" };
 const kind = e => !e.r && isExam(e) ? "exam" : isCut(e) || isSpan(e) || isDl(e) ? "due" : e.r ? "cls" : MEET.test(e.title) ? "meet" : "";
 const kindRank = e => { const k = kind(e); return k === "exam" ? 0 : k === "due" ? 1 : 2; };   // 整天的放不下時，重要的排前面
 const kindCls = e => { const k = kind(e); return k ? " k-" + k : ""; };
@@ -5537,7 +5588,7 @@ function evInfo(e) {
   const cutOnly = hasDue(e) && !isSpan(e) && e.time && !vague(e) && evSpan(e)[1] - evSpan(e)[0] <= 60;
   const t = cutOnly ? `<span class="wk-due">${dueText(e)}</span>` : e.time ? clockText(e) : to ? T("整天，到 {d}", { d: md(to) }) : T("整天");
   const due = !cutOnly && hasDue(e) && dueAt(e) !== e.time ? `　<span class="wk-due">${T("期限 {t}", { t: dueAt(e) })}</span>` : "";
-  return `<b class="nm${kindCls(e)}">${esc(e.title)}</b>　${isSpan(e) && e.d0 && e.d0 < e.date ? md(e.d0) + "～" : ""}${dayLabel(e.date)} ${t}${due}${place ? "　" + place : ""}${e.u && !String(e.note || "").includes(e.u) ? "　" + meet(e.u) : ""}${e.g ? "　" + link(gcalDay(e), T("在 Google 日曆改")) : `<span class="wk-act"><button type="button" class="wk-link" data-edit="${esc(e.id)}">${T("改")}</button><button type="button" class="wk-link" data-del="${esc(e.id)}">${T("刪除")}</button>${gSnap && gSnap.cals && !e.done && e.date >= todayStr() ? link(gcalNew(e), T("加到 Google 日曆")) : ""}</span>`}`;
+  return `<b class="nm${kindCls(e)}">${esc(e.title)}</b>　${isSpan(e) && e.d0 && e.d0 < e.date ? md(e.d0) + "～" : ""}${dayLabel(e.date)} ${t}${due}${e.w ? `　<small>${esc(repText(repOf(e)))}</small>` : ""}${place ? "　" + place : ""}${e.u && !String(e.note || "").includes(e.u) ? "　" + meet(e.u) : ""}${e.g ? "　" + link(gcalDay(e), T("在 Google 日曆改")) : `<span class="wk-act"><button type="button" class="wk-link" data-edit="${esc(e.id)}">${T("改")}</button><button type="button" class="wk-link" data-del="${esc(e.id)}">${T("刪除")}</button>${gSnap && gSnap.cals && !e.done && e.date >= todayStr() ? link(gcalNew(e), T("加到 Google 日曆")) : ""}</span>`}`;
 }
 // 一週課表：星期一到日；沒時間的放在那天日期正下方（跨好幾天的拉成一條），有時間的照時間畫色塊
 function renderWeek() {
@@ -5799,6 +5850,7 @@ $("calWeek").addEventListener("click", e => { const u = e.target.closest("[data-
 let sayAt = 0, pasted = null;   // pasted：貼上的公告讀到的那幾件，還沒按加入
 function calSay(text, ...acts) {
   sayAt = Date.now(); pasted = null;
+  if (!inPrev) { rm = null; repNow = null; drawRep(null); }
   const p = $("calParse"); p.textContent = ""; p.classList.remove("warn");
   if (text) { const s = document.createElement("span"); s.className = "say"; s.textContent = text; p.append(s); }
   for (let i = 0; i < acts.length; i += 2) { const btn = acts[i], fn = acts[i + 1]; if (!btn) continue; const b = document.createElement("button"); b.type = "button"; b.textContent = btn; b.addEventListener("click", () => { fn(); if ($("pnCal").classList.contains("on")) $("calInput").focus({ preventScroll: true }); }); p.append(b); }
@@ -5832,10 +5884,10 @@ const WDAY = new RegExp("(下下|下個|下|這個|這|本)?\\s*(?:週|周|星�
 const REPEAT = new RegExp("每個?(?:週|周|星期|禮拜)(?:[一二三四五六日天]" + PERWK + "|末|[1-7](?!\\s*次))|每天|每日|每個?月\\s*\\d|\\bevery\\s+(?:days?|week(?:day|end)?s?|months?|(?:mon|tue|tues|wed|wednes|thu|thur|thurs|fri|sat|satur|sun)(?:day)?s?)\\b", "i");
 const REPEAT2 = /每[早晚]|每個?平日|每\s*[兩二三四2-4]\s*個?(?:天|日|週|周|星期|禮拜|月)|每隔|(?:隔|[雙單])(?:週|周)(?!\s*(?:會|例會|報|專題|聚|meeting|sync|report))|每個?月\s*(?:底|初|中旬|第|最後)|\bevery\s+(?:other|\d+)\s|\bbi-?weekly\b(?!\s*(?:會|例會|報|專題|聚|meeting|sync|report))/i;   // 「雙週會議」「隔週例會」是名稱
 const ONCE = /(?<!(?:從|自|到|至|~|～|-|–|—)\s*)(?:(?<![\d/])(?:20\d{2}[/.-])?\d{1,2}\s*[/月]\s*\d{1,2}\s*[日號]?(?:\s*[（(][^（()）]{1,3}[)）])?(?!\d|\s*[日號（(]|\s*(?:起|開始|到|至|~|～|-|–|—|to\b|until\b))|(?:今天|明天|後天)(?!\s*(?:起|開始))).*?(?:每個?(?:週|周|星期|禮拜|月|平日)|每天|每日|每[早晚]|每隔|隔(?:週|周)|[雙單](?:週|周)|\bevery\b|\bbi-?weekly\b)/i;
-const noRepeat = s => WEEKLY.test(wkNorm(s)) ? "這裡只能改這一件，每週的請另外加" : "每天、隔週、每月重複的請在 Google 日曆加，這裡只能加每週的";
+const noRepeat = () => editing ? "要重複的話用下面的選單選" : fromTodo ? "這裡只能改這一件，重複的請另外加" : /* 每三天、每季、每月第二個週三 */ "這種重複這裡加不了，請在 Google 日曆加";
 function parseQuick(str, flip = false) {
   const q = parseUrl(str, flip);
-  return q && !q.bad && (q.dated || q.time) && REPEAT2.test(str) && !ONCE.test(str) ? { bad: noRepeat(str) } : q;
+  return q && !q.bad && (q.dated || q.time) && REPEAT2.test(str) && !ONCE.test(str) ? { bad: noRepeat() } : q;
 }
 function parseUrl(str, flip) {
   const v = String(str || ""), u = (v.match(/https:\/\/[^\s\u3000-\u303f\u4e00-\u9fff\uff00-\uffef<>"]+/) || [])[0], q = u && parseWords(v.replace(u, " "), flip);
@@ -5888,7 +5940,7 @@ function parseWords(str, flip) {
   };
   const weekday = (want, plus) => { const now = (t0.getDay() + 6) % 7; let diff = want - now; if (plus) diff += 7 * plus; else if (diff < 0) diff += 7; return add(diff); };
   // ---- 日期 ----
-  if (REPEAT.test(s) && !ONCE.test(s)) return { bad: noRepeat(s) };
+  if (REPEAT.test(s) && !ONCE.test(s)) return { bad: noRepeat() };
   if ((m = s.match(/(下下個?|下個?|這個?)月\s*(\d{1,2})\s*(?:號|日)/))) {
     const k = m[1].startsWith("下下") ? 2 : m[1].startsWith("下") ? 1 : 0;
     date = new Date(t0.getFullYear(), t0.getMonth() + k, +m[2]); if (date.getDate() !== +m[2]) date = new Date(NaN);
@@ -6010,9 +6062,9 @@ function startEdit(id) {
   apFlip = ""; $("calInput").value = pre + ev.title; inputBtns();
   $("calInput").focus({ preventScroll: true });
   if (ev.time) { const a = pre.indexOf(" ") + 1; $("calInput").setSelectionRange(a, pre.length - 1); }   // 最常改的是時間，先選起來，直接打就換掉
-  calSay(T("正在改「{t}」", { t: ev.title }), T("取消"), stopEdit);
+  rm = null; previewQuick();
 }
-function stopEdit() { if (!editing) return; $("calInput").value = editing.draft; apFlip = editing.flip || ""; editing = null; inputBtns(); previewQuick(); $("calInput").focus({ preventScroll: true }); }
+function stopEdit() { if (!editing) return; $("calInput").value = editing.draft; apFlip = editing.flip || ""; editing = null; rm = null; inputBtns(); previewQuick(); $("calInput").focus({ preventScroll: true }); }
 function readQuick() {
   const read = x => { const q = parseQuick(x); return q && q.pm && q.tw === apFlip ? parseQuick(x, true) : q; };
   const v = $("calInput").value, ev = editing && editing.frag && events.find(x => x.id === editing.id);
@@ -6024,7 +6076,7 @@ function readQuick() {
 let apFlip = "";   // 換過的是哪個時間字樣（「3:」），那幾個字改了就不算
 let tmForce = false, tmPlain = false;   // 按了「改成行程」「改成今天」：這句照行程讀
 let fromTodo = "";   // 從待辦按「加日期」進來的那一筆
-// 「每週二、四 10:00-12:00 電子學 2/24 到 6/20」：讀成一次一次的日期；沒寫到哪天就 18 週
+// 「每週二、四 10:00-12:00 電子學 2/24 到 6/20」：讀出星期幾、從哪天、到哪天；沒寫到哪天就是永遠，下面的選單可以改
 const WEEKLY = new RegExp("每個?(?:週|周|星期|禮拜)((?:[一二三四五六天]|日(?!文|語|本))" + PERWK + "(?:(?:\\s*[、和]\\s*(?:週|周)?)?[一二三四五六日天](?=\\s*(?:[、和]|\\d|早|上午|中午|下午|晚)|\\s|[一二三四五六日天]{1,5}(?:\\s|\\d)))*)");   // 「每週一日文課」的日不算
 // 英文的打法換成中文的再讀：every Mon and Wed、every Mon-Fri → 每週一、三；2/24 to 6/20、until Apr 28 → 2/24 到 6/20
 const EN_WK = /\bevery\s+((?:(?:mon|tue|tues|wed|wednes|thu|thur|thurs|fri|sat|satur|sun)(?:day)?s?\b(?:\s*,\s*and\s+|\s*[,&]\s*|\s+and\s+)?(?=\s|$|[a-z]))+)/i, EN_D7 = "mon tue wed thu fri sat sun".split(" ");
@@ -6046,18 +6098,13 @@ const wkNorm = v => {
   for (let p = ""; p !== s;) { p = s; s = s.replace(more, "$1、$2"); }
   return s;
 };
-// 不是每週的那種回 null；是每週的但還不能加，bad 說為什麼
-function parseWeekly(v) {
-  v = wkNorm(v);
-  const m = v.match(WEEKLY);
-  if (ONCE.test(v)) return null;
-  if (!m) return /每個?(?:週|周|星期|禮拜)(?:日[文語本]|\s*(?:早上|上午|中午|下午|傍晚|晚上)?\s*(?:\d{1,2}|[一二兩三四五六七八九十]{1,3})\s*[:：點])/.test(v) ? { bad: "（還要寫星期幾）" } : null;
-  const D = "((?:20\\d{2}\\/)?\\d{1,2}\\/\\d{1,2}|(?:20\\d{2}\\s*年\\s*)?\\d{1,2}\\s*月\\s*(?:\\d{1,2}\\s*[日號]?|底)|今天|明天|後天|下下?個?(?:週|周|星期|禮拜|月)(?![一二三四五六日天]))(?:\\s*[（(][一二三四五六日][)）])?", TO = "\\s*(?:到|至|~|～|-|–|—)\\s*", A = "[\\s，,（(]*(?:從|自)?\\s*", Z = "\\s*(?:為止|止)?\\s*[)）]?";
-  let s = v.replace(new RegExp(m[0] + "\\s*的?"), " 下週" + m[1][0] + " ").replace(/^[\s，,]+/, ""), u;
+// 起訖日、共幾次從句子裡拿出來：「2/24 到 6/20」「從 3/1」「到 6/20」「共 12 次」「18 週」。v 是原本整句
+function repCut(s, v) {
+const D = "((?:20\\d{2}\\/)?\\d{1,2}\\/\\d{1,2}|(?:20\\d{2}\\s*年\\s*)?\\d{1,2}\\s*月\\s*(?:\\d{1,2}\\s*[日號]?|底)|今天|明天|後天|下下?個?(?:週|周|星期|禮拜|月)(?![一二三四五六日天]))(?:\\s*[（(][一二三四五六日][)）])?", TO = "\\s*(?:到|至|~|～|-|–|—)\\s*", A = "[\\s，,（(]*(?:從|自)?\\s*", Z = "\\s*(?:為止|止)?\\s*[)）]?";
+  let u, from = "", to = "";
   const cut = re => { const r = s.match(new RegExp(re)); if (r) s = s.replace(r[0], " "); return r; };
   const day = x => { const w = x.match(/^下(下?)個?(週|周|星期|禮拜|月)$/), n = new Date(); return !w ? (parseQuick(x + " x") || {}).date || "" : ymd(w[2] === "月" ? new Date(n.getFullYear(), n.getMonth() + 1 + w[1].length, 1) : wkStart(1 + w[1].length)); };
-  const cnt = cut("[\\s，,（(]*(?:總共|一共|共)\\s*(\\d{1,2})\\s*(次|堂|週|周)\\s*[)）]?") || cut("\\s(\\d{1,2})\\s*(次|堂|週|周)\\s*$");
-  let from = "", to = "";
+  const cnt = cut("[\\s，,（(]*(?:總共|一共|共|持續)\\s*(\\d{1,3})\\s*(次|堂|週|周|天|個月|年)\\s*[)）]?") || cut("\\s(\\d{1,2})\\s*(次|堂|週|周)\\s*$");
   if ((u = cut(A + D + "\\s*(?:起|開始)?" + TO + D + Z))) { from = day(u[1]); to = day(u[2]); }
   else {
     if ((u = cut("[\\s，,（(]*(?:從|自)\\s*" + D + "(?:\\s*(?:起|開始))?\\s*[)）]?") || cut("[\\s，,（(]*" + D + "\\s*(?:起|開始)\\s*[)）]?"))) from = day(u[1]);
@@ -6066,56 +6113,215 @@ function parseWeekly(v) {
   // 開始那天過了兩個月以上會被當成明年：結束那天還沒到，就是現在這個學期（12 月打「9/1 到 1/15」）
   const was = from && +from.slice(0, 4) - 1 + from.slice(4);
   if (from && to && to < from) { if (to >= todayStr() && new Date(to) - new Date(was) < 300 * 864e5 && !new RegExp("20\\d{2}\\s*[/年]\\s*0?" + +from.slice(5, 7) + "\\s*[/月]").test(v)) from = was; else to = +to.slice(0, 4) + 1 + to.slice(4); }
+  return { s, from, to, cnt };
+}
+// 不是每週的那種回 null；是每週的但還不能加，bad 說為什麼
+function parseWeekly(v) {
+  v = wkNorm(v);
+  const m = v.match(WEEKLY);
+  if (ONCE.test(v)) return null;
+  if (!m) return /每個?(?:週|周|星期|禮拜)(?:日[文語本]|\s*(?:早上|上午|中午|下午|傍晚|晚上)?\s*(?:\d{1,2}|[一二兩三四五六七八九十]{1,3})\s*[:：點])/.test(v) ? { bad: "（還要寫星期幾）" } : null;
+  let s = v.replace(new RegExp(m[0] + "\\s*的?"), " 下週" + m[1][0] + " ").replace(/^[\s，,]+/, "");
+  const { from, to, cnt, s: s1 } = repCut(s, v); s = s1;
   if (/(?:週|周|星期|禮拜)[一二三四五六日天]\s*(?:早上|上午|中午|下午|傍晚|晚上)?\s*(?:\d{1,2}|[一二兩三四五六七八九十]{1,3})\s*[:：點]/.test(s.replace("下週" + m[1][0], ""))) return { bad: "時間不一樣的請分開加" };
   if (/(?<![\d/])(?:20\d{2}\/)?\d{1,2}\s*[\/月]\s*\d{1,2}(?![\d/])/.test(s)) return { bad: "起訖日請寫成「2/24 到 6/20」" };
   const q = parseQuick(s), days = [...new Set([...m[1].replace(/天/g, "日")].filter(c => "一二三四五六日".includes(c)))].sort((a, b) => "一二三四五六日".indexOf(a) - "一二三四五六日".indexOf(b));   // 用「下週」讀，今天幾點了才不會影響早上下午
   if (!q || q.bad || !q.title) return { bad: q && q.bad || "（還要寫要做什麼）" };
-  const at = (d0, n) => { const d = new Date(d0); d.setDate(d.getDate() + n); return ymd(d); }, wks = cnt && /週|周/.test(cnt[2]) ? +cnt[1] : to ? 60 : 18;
-  let dates = [];
-  days.forEach(c => { for (let i = 0, n = 0; i < 110 && n < wks; i++) { const d = at(wkStart(i), "一二三四五六日".indexOf(c)); if (to && d > to) break; if (d < from || d < todayStr() || (d === todayStr() && q.time && q.time <= hm(new Date()))) continue; dates.push(d); n++; } });
-  dates.sort(); if (cnt && !/週|周/.test(cnt[2])) dates = dates.slice(0, +cnt[1]);
-  return dates.length ? { q, days, to: to || cnt, dates } : { bad: "這段日期裡沒有這一天" };
+  return repBase("w", q, from, to, cnt, { d: days.map(c => "一二三四五六日".indexOf(c) + 1).join("") });
 }
-const wkText = w => ({ w: (l => l.length > 2 && w.days.every((c, i) => "一二三四五六日".indexOf(c) === "一二三四五六日".indexOf(w.days[0]) + i) ? l[0] + (UI_LANG === "en" ? "–" : "到") + l.at(-1) : l.join(UI_LANG === "en" ? ", " : "、"))(UI_LANG === "en" ? w.days.map(c => WK_EN["日一二三四五六".indexOf(c)]) : w.days), t: clockText(w.q), x: w.q.title, n: w.dates.length });
-function addWeekly(w) {
+// 讀好的一句：s 是最早哪天（今天那個時間過了就明天起），p 是選單上「持續」那一格
+function repBase(f, q, from, to, cnt, o = {}) {
+  const td = todayStr(), s = from > td ? from : q.time && q.time <= hm(new Date()) ? addDays(td, 1) : td, k = !cnt ? "" : /次|堂/.test(cnt[2]) ? "c" : "n";
+  const n = k && +cnt[1] * (k === "n" ? ({ 週: { d: 7 }, 周: { d: 7 }, 個月: { d: 30, w: 4, w2: 4 }, 年: { d: 365, w: 52, w2: 52, m: 12 } }[cnt[2]] || {})[f] || 1 : 1);
+  return { f, q, s, a0: from && from < s ? from : s, d: "", m: 0, p: to ? "u" : k, u: to, n, ...o };
+}
+// 每天、隔週、每月 5 號、每年 3/5。不是這幾種回 null
+function parseRep(v) {
+  const K = "(?:週|周|星期|禮拜)", two = v.replace(new RegExp("(?:每隔\\s*[一1]\\s*個?|每\\s*[兩二2]\\s*個?|隔|雙)" + K + "\\s*的?\\s*" + K + "?\\s*(?=[一二三四五六日天](?![起次直些下定同樣個點文語本]))"), " 每週").replace(/\bevery\s+(?:other|2|two|second)\s+(?:weeks?\s+(?:on\s+)?)?(?=(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\b)/i, "every ");
+  const w = parseWeekly(two.trim());
+  if (w) return w.bad || two === v ? w : { ...w, f: "w2" };
+  if (ONCE.test(v)) return null;
+  let x = wkNorm(v), m, f = "", o = {}, to = " ", need = false;
+  const td = todayStr(), Y = +td.slice(0, 4), M = +td.slice(5, 7) - 1;
+  if ((m = x.match(/每個?月\s*的?\s*(?:(\d{1,2})\s*[日號](?!碼|誌|召)|(月?底|最後[一1]天))\s*的?/) || x.match(/\bevery\s+month\s+on\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\b/i))) { f = "m"; o.m = m[1] ? +m[1] : 31; if (o.m < 1 || o.m > 31) return { bad: "沒有這個日期" }; }
+  else if ((m = x.match(/每年\s*的?\s*(\d{1,2})\s*[\/月]\s*(\d{1,2})\s*[日號]?\s*的?/) || x.match(/\bevery\s+year\s+on\s+(\d{1,2})\/(\d{1,2})\b/i))) { f = "y"; if (!realDay(`2028-${pad2(+m[1])}-${pad2(+m[2])}`)) return { bad: "沒有這個日期" }; o.md = [+m[1] - 1, +m[2]]; }
+  else if ((m = x.match(/每個?天(?!\s*\d+\s*[次遍])\s*的?|每日(?![一文語本])|\bevery\s*day\b/i))) f = "d";
+  else if ((m = x.match(/每個?([早晚])(?:上)?/))) { f = "d"; need = true; to = m[1] === "早" ? " 早上" : " 晚上"; }
+  if (!f || (f === "d" && parseTimer(v))) return null;
+  const c = repCut(x.replace(m[0], to), x);
+  if (/(?<![\d/])(?:20\d{2}\/)?\d{1,2}\s*[\/月]\s*\d{1,2}(?![\d/])/.test(c.s)) return { bad: "起訖日請寫成「2/24 到 6/20」" };
+  const q = parseQuick("下週一 " + c.s);
+  if (need && !(q && q.time)) return null;
+  if (!q || q.bad || !q.title) return { bad: q && q.bad || "（還要寫要做什麼）" };
+  const b = repBase(f, q, c.from, c.to, c.cnt, o), next = g => { for (let i = 0; ; i++) if (g(i) >= b.s) return g(i); };
+  if (f === "m") b.a0 = b.s = next(i => monDay(Y, M + i, o.m));
+  if (f === "y") b.a0 = b.s = next(i => monDay(Y + i, ...o.md));
+  return b;
+}
+// 選單按過的（rm）蓋過打的字，算出最後的規則；list 是接下來一年會有的日子
+let rm = null;   // f 多久一次、d 星期幾、p 持續（""＝永遠、u＝到哪天、n＝幾週）、u、n；cal：月曆開在哪個月
+const REP_N = { d: ["天", 7, 366], w: ["週", 18, 104], w2: ["週", 18, 104], m: ["個月", 6, 60], y: ["年", 5, 20] };
+const rmHit = () => !!rm && ["f", "d", "p"].some(k => k in rm);
+function repRule(b) {
+  const o = rm || {}, f = o.f ?? b.f;
+  if (!f) return null;
+  const wk = /^w/.test(f), first = b.f && b.f !== f ? repFirst(b) : b.s;   // 「每週三」改成每月：從第一個星期三算
+  const d = !wk ? "" : o.d || (/^w/.test(b.f) && b.d) || String(dayNo(first)), m = f !== "m" ? 0 : b.f === "m" && b.m ? b.m : +first.slice(8), a0 = b.f === f ? b.a0 : first;
+  let a = a0; if (wk) while (!d.includes(dayNo(a))) a = addDays(a, 1);
+  const r = { f, a, d, m, u: "" }, p = o.p ?? b.p, n = o.p === "n" ? o.n : b.n, [y, mo, dd] = a.split("-").map(Number);
+  if (p === "u") r.u = o.p === "u" ? o.u : b.u;
+  if (p === "n") r.u = addDays(f === "m" ? monDay(y, mo - 1 + n, dd) : f === "y" ? monDay(y + n, mo - 1, dd) : addDays(a, n * (wk ? 7 : 1)), -1);
+  if (p === "c") r.u = repDays(r, b.s, addDays(b.s, f === "y" ? 366 * n : f === "m" ? 31 * n : 14 * n))[n - 1] || "";
+  const far = repFar({ f, a: b.s }), list = r.u && r.u < b.s ? [] : repDays(r, b.s, far);
+  if (p === "n" && r.u <= far && list.length) r.u = list.at(-1);   // 寫最後一次是哪天，不是那一週的最後一天
+  return { r, p, n, list };
+}
+const repEvery = r => {
+  const en = UI_LANG === "en", l = [...r.d || String(dayNo(r.a))].map(c => en ? WK_EN[c % 7] : "一二三四五六日"[c - 1]), run = l.length > 2 && +r.d.at(-1) - +r.d[0] === l.length - 1, w = run ? l[0] + (en ? "–" : "到") + l.at(-1) : l.join(en ? ", " : "、");
+  return r.f === "d" ? T("每天") : r.f === "w" ? T("每週{w}", { w }) : r.f === "w2" ? T("隔週{w}", { w }) : r.f === "y" ? T("每年 {d}", { d: md(r.a) }) : (r.m || +r.a.slice(8)) === 31 ? T("每月最後一天") : T("每月 {n} 號", { n: r.m || +r.a.slice(8) });
+};
+const mdY = ds => (ds.slice(0, 4) === todayStr().slice(0, 4) || daysTo(ds) < 300 ? "" : ds.slice(0, 4) + "/") + md(ds);
+const repText = r => repEvery(r) + (UI_LANG === "en" ? ", " : "，") + (r.u ? T("到 {d}", { d: mdY(r.u) }) : T("永遠"));
+// 「12/30～4/28，共 18 次」「12/30 起，永遠」
+const repSpan = x => !x.r.u ? T("{d} 起，永遠", { d: mdY(x.list[0]) }) : x.r.u > repFar({ f: x.r.f, a: x.list[0] }) ? `${mdY(x.list[0])}～${mdY(x.r.u)}` : T("{a}～{b}，共 {n} 次", { a: mdY(x.list[0]), b: mdY(x.list.at(-1)), n: x.list.length });
+const repLine = (q, x) => `${repEvery(x.r)}${q.time ? " " + clockText(q) : ""}　${q.title}　${repSpan(x)}`;
+// 選單按了「不重複」：打的是每週三，就只加第一個星期三
+const repFirst = b => repDays({ f: b.f, a: b.a0, d: b.d, m: b.m, u: "" }, b.s, addDays(b.s, 400))[0] || b.s;
+function addRep(q, x) {
   tipDone("weekly");
-  const id = uid(), l = w.dates.map(date => { const e = { id: uid(), date, time: w.q.time, ...endOf(w.q.time, w.q.end), title: w.q.title, note: w.q.note || "", done: false, w: id }; return Object.assign(e, wkMark(e)); });
-  events.push(...l); $("calInput").value = ""; saveEvents();
-  calSay(T("已加入：每週{w} {t} {x}，共 {n} 次", wkText(w)), T("復原"), () => { events = events.filter(x => x.w !== id); wkSel = null; saveEvents(); calSay(""); });
+  const w = uid(), rep = { ...x.r, t: repFar(x.r) }, l = x.list.map(d => repEv({ ...q, w }, d, rep));
+  events.push(...l); $("calInput").value = ""; rm = null; saveEvents();
+  calSay(T("已加入：{x}", { x: repLine(q, x) }), T("復原"), () => { events = events.filter(e => e.w !== w); wkSel = null; saveEvents(); calSay(""); });
   revealEv(l[0]);
 }
+// 改的時候動了選單：這一次和後面的照新的規則，前面的不動。x 是 null＝不重複了，後面的拿掉
+function saveRep(ev, q, x) {
+  const w0 = ev.w, r0 = repOf(ev), old = events.filter(e => e === ev || (w0 && e.w === w0)).map(e => ({ ...e })), later = laterOf(ev), ids = later.map(e => e.id), drop = l => { events = events.filter(e => !l.includes(e.id)); };
+  const w = w0 || uid(), was = { ...ev };
+  editing.draft = ""; stopEdit();
+  if (!x) {
+    drop(ids); for (const k of ["w", "k", "r", "rp", "rep"]) delete ev[k];
+    putEvent(ev, q); repSet(w0, { u: addDays(was.date, -1) });
+  } else {
+    const same = r0 && r0.f === x.r.f && (r0.d || String(dayNo(r0.a))) === (x.r.d || String(dayNo(x.r.a))) && q.date === was.date, t = repFar(x.r), rep = { ...x.r, ...(same ? { a: r0.a, m: r0.m } : {}), t };
+    putEvent(ev, same ? q : { ...q, date: x.list[0] });
+    ev.w = w; ev.rep = rep; Object.assign(ev, wkMark(ev));
+    if (!w0 && aheadMap[ev.id] != null) { aheadMap[w] = aheadMap[ev.id]; store.set("ahead", aheadMap); }
+    let from = addDays(ev.date, 1);
+    if (same) {   // 只改到哪天：後面單獨改過、刪掉的那幾次照樣
+      drop(later.filter(e => rep.u && e.date > rep.u).map(e => e.id));
+      if (["time", "title"].some(k => q[k] !== was[k]) || (q.end || "") !== (was.end || "")) events.forEach(e => { if (ids.includes(e.id)) putEvent(e, { ...q, date: e.date, note: null }); });
+      const done = addDays(r0.u && r0.u < r0.t ? r0.u : r0.t, 1); if (done > from) from = done;
+    } else drop(ids);
+    const has = new Set(events.map(e => e.id));
+    events.push(...repDays(rep, from, t).filter(d => !has.has(w + "-" + d)).map(d => repEv(ev, d, rep)));
+    repSet(w, rep); events.forEach(e => { if (e.w === w && !e.rep) e.rep = rep; });
+  }
+  if (was.date !== ev.date || was.time !== ev.time) { ev.done = false; notified.delete(ev.id + "@0"); notified.delete(ev.id + "@10"); }
+  if (noticeOn && noticeCur && noticeCur[3] === ev.id) { noticeMarks = []; endNotice(); }
+  justSet(ev); saveEvents();
+  calSay(T("已改成：{x}", { x: x ? repLine(q, x) : `${dayLabel(ev.date)} ${clockText(q)} ${q.title}` + (ids.length ? T("，後面的拿掉了") : "") }), T("復原"), () => { events = events.filter(e => e.id !== ev.id && e.w !== w).concat(old); wkSel = null; saveEvents(); calSay(""); });
+  revealEv(ev);
+}
+// 正在改的那一筆現在的規則（沒有重複的 f 是空的）
+function editBase(q) {
+  const ev = events.find(x => x.id === editing.id), r = repOf(ev), base = { q, s: q.date, a0: q.date, f: "", d: "", m: 0, p: "", u: "", n: 0 };
+  if (!r) return base;
+  const mv = q.date !== ev.date, one = !r.d || r.d.length < 2;
+  return { ...base, f: r.f, d: mv && one ? "" : r.d, m: mv ? 0 : r.m, p: r.u ? "u" : "", u: r.u, a0: !mv && r.f === "w2" ? r.a : q.date };
+}
+// 選單：多久一次、星期幾、持續到什麼時候。b 是現在這一句（或正在改的那筆），沒有就收起來
+let repHtml = "";
+function drawRep(b) {
+  const box = $("calRep"), x = b && (b.f || rm) ? repRule(b) : null;
+  if (!b || (!b.f && !rm)) { box.hidden = true; box.innerHTML = repHtml = ""; return; }
+  const f = x ? x.r.f : "", btn = (k, v, t, on, c = "") => `<button type="button" data-${k}="${v}" aria-pressed="${!!on}"${c}>${t}</button>`, row = (l, h) => `<div class="rp-row" role="group" aria-label="${T(l)}"><span>${T(l)}</span>${h}</div>`;
+  let h = row("重複", [["", "不重複"], ["d", "每天"], ["w", "每週"], ["w2", "隔週"], ["m", "每月"], ["y", "每年"]].map(([v, t]) => btn("rf", v, T(t), f === v)).join("")), g = "";
+  if (x) {
+    const u = x.r.u, ends = [...new Set(events.filter(e => e.w).map(e => repOf(e).u).filter(d => d > x.r.a))].sort().slice(0, 2), known = x.p === "u" && ends.includes(u), [unit, , max] = REP_N[f];
+    if (/^w/.test(f)) h += row("星期", [..."1234567"].map(c => btn("rd", c, T("一二三四五六日"[c - 1]), x.r.d.includes(c), ` aria-label="${T("週" + "一二三四五六日"[c - 1])}"`)).join(""));
+    h += row("持續", btn("rp", "", T("永遠"), !x.p) + ends.map(d => btn("ru", d, T("到 {d}", { d: mdY(d) }), known && u === d)).join("")
+      + btn("rp", "u", u && (x.p === "u" || x.p === "c") && !known ? T("到 {d}", { d: mdY(u) }) : T("到某一天"), (x.p === "u" || x.p === "c") && !known, ` aria-expanded="${!!(rm && rm.cal)}"`)
+      + (x.p === "n" ? `<span class="rp-n"><button type="button" data-rn="-1" aria-label="${T("少一點")}">−</button><input id="repN" inputmode="numeric" maxlength="3" aria-label="${T("持續多久")}"><button type="button" data-rn="1" aria-label="${T("多一點")}">+</button>${T(unit)}</span>` : btn("rp", "n", T("幾" + unit), false)));
+    if (rm && rm.cal) {
+      const [y, m] = rm.cal.split("-").map(Number), days = new Set(repDays(x.r, b.s, monDay(y, m - 1, 31))), pre = dayNo(rm.cal + "-01") - 1, first = x.list[0] || x.r.a;
+      g = `<div class="rp-cal"><div class="rp-m"><button type="button" data-rm="-1" aria-label="${T("上個月")}"${rm.cal <= first.slice(0, 7) ? " disabled" : ""}>‹</button><b>${y}/${m}</b><button type="button" data-rm="1" aria-label="${T("下個月")}">›</button></div><div class="rp-g">${[..."一二三四五六日"].map(c => `<i>${T(c)}</i>`).join("")}${"<i></i>".repeat(pre)}`
+        + Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => { const d = rm.cal + "-" + pad2(i + 1); return `<button type="button" data-ru="${d}" class="${days.has(d) ? "on" : ""}${d === u ? " end" : ""}" aria-label="${T("到 {d}", { d: mdY(d) })}"${d < first ? " disabled" : ""}>${i + 1}</button>`; }).join("") + `</div></div>`;
+    }
+  }
+  h = `<div class="rp-l${UI_LANG === "en" ? " en" : ""}">${h}</div>${g}`;
+  if (h !== repHtml) box.innerHTML = repHtml = h;
+  const n = $("repN"); if (n && document.activeElement !== n) n.value = x.n;
+  box.hidden = false;
+}
+$("calRep").addEventListener("click", e => {
+  const t = e.target.closest("button"), D = t && t.dataset;
+  if (!t) return;
+  const b = repNow, x = b && repRule(b); rm = rm || {};
+  if (D.rf != null) { rm.f = D.rf; if (!D.rf) rm = editing ? { f: "" } : b && b.f ? { f: "" } : null; else if (rm.p === "n") rm.n = REP_N[D.rf][1]; }
+  else if (D.rd) { const s = new Set(x.r.d); s.has(D.rd) && s.size > 1 ? s.delete(D.rd) : s.add(D.rd); rm.d = [...s].sort().join(""); }
+  else if (D.ru) { rm.p = "u"; rm.u = D.ru; }
+  else if (D.rm) { const [y, m] = rm.cal.split("-").map(Number); rm.cal = monDay(y, m - 1 + +D.rm, 1).slice(0, 7); }
+  else if (D.rn) rm.n = Math.max(1, Math.min(REP_N[x.r.f][2], (x.n || 1) + +D.rn)), rm.p = "n";
+  else if (D.rp === "u") rm.cal = rm.cal ? "" : (x.r.u || x.list[0] || x.r.a).slice(0, 7);
+  else if (D.rp === "n") { rm.p = "n"; rm.n = REP_N[x.r.f][1]; rm.cal = ""; }
+  else { rm.p = ""; rm.cal = ""; }
+  previewQuick();
+  if (e.detail && matchMedia("(hover: hover)").matches) $("calInput").focus({ preventScroll: true });
+  else if (!t.isConnected) { const k = Object.keys(D)[0], sel = k && `[data-${k}="${D[k]}"]`; (sel && $("calRep").querySelector(sel) || $("calInput")).focus({ preventScroll: true }); }   // 鍵盤按的留在同一顆
+});
+$("calRep").addEventListener("input", e => { const n = parseInt(e.target.value, 10); if (n >= 1 && repNow) { rm = { ...rm, p: "n", n: Math.min(n, REP_N[repRule(repNow).r.f][2]) }; previewQuick(); } });
+$("calRep").addEventListener("focusout", e => { if (e.target.id === "repN") previewQuick(); });
+$("calRep").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "repN") { e.preventDefault(); $("calInput").focus({ preventScroll: true }); $("calQuick").requestSubmit(); } });
 // 同一門、這一次以後還沒做完的
 const laterOf = e => e && e.w ? events.filter(x => x.w === e.w && x.id !== e.id && x.date > e.date && !x.done) : [];
 function laterEdit(old, ev) {
-  const l = laterOf(old).map(x => ({ ...x })), dd = daysTo(ev.date) - daysTo(old.date), on = f => { l.forEach(o => { const x = events.find(y => y.id === o.id); if (x) f(x, o); }); saveEvents(); };
-  return !l.length ? [] : [T("後面 {n} 次也改", { n: l.length }), () => {
-    on((x, o) => { const d = new Date(o.date + "T00:00"); d.setDate(d.getDate() + dd); putEvent(x, { date: ymd(d), time: ev.time, end: ev.end, title: ev.title }); });
-    calSay(T("後面 {n} 次也改了", { n: l.length }), T("復原"), () => { on(putEvent); calSay(""); });
+  const l = laterOf(old).map(x => ({ ...x })), dd = daysTo(ev.date) - daysTo(old.date), r0 = ev.rep, on = f => { l.forEach(o => { const x = events.find(y => y.id === o.id); if (x) f(x, o); }); };
+  const dom = +ev.date.slice(8), mon = r0 && r0.f === "m" && old.date.slice(0, 7) === ev.date.slice(0, 7), to = ds => mon ? monDay(+ds.slice(0, 4), +ds.slice(5, 7) - 1, dom) : addDays(ds, dd);
+  const all = r0 && !r0.u, say = [T(all ? "後面的也改" : "後面 {n} 次也改", { n: l.length }), T(all ? "後面的也改了" : "後面 {n} 次也改了", { n: l.length })];
+  return !l.length ? [] : [say[0], () => {
+    on((x, o) => putEvent(x, { date: dd ? to(o.date) : o.date, time: ev.time, end: ev.end, title: ev.title }));
+    if (r0 && dd) repSet(ev.w, { a: to(r0.a), m: mon ? dom : r0.m, d: [...r0.d].map(c => (+c - 1 + dd % 7 + 7) % 7 + 1).sort().join("") });
+    saveEvents(); calSay(say[1], T("復原"), () => { on(putEvent); if (r0) repSet(ev.w, r0); saveEvents(); calSay(""); });
   }];
 }
 function laterDel(gone) {
-  const l = laterOf(gone), ids = l.map(x => x.id);
-  return !l.length ? [] : [T("後面 {n} 次也刪", { n: l.length }), () => { events = events.filter(x => !ids.includes(x.id)); saveEvents(); calSay(T("後面 {n} 次也刪了", { n: l.length }), T("復原"), () => { events.push(gone, ...l); saveEvents(); calSay(""); }); }];
+  const l = laterOf(gone), ids = l.map(x => x.id), r0 = gone.rep, all = r0 && !r0.u, say = [T(all ? "後面的也刪" : "後面 {n} 次也刪", { n: l.length }), T(all ? "後面的也刪了" : "後面 {n} 次也刪了", { n: l.length })];
+  return !l.length ? [] : [say[0], () => { events = events.filter(x => !ids.includes(x.id)); if (r0) repSet(gone.w, { u: addDays(gone.date, -1) }); saveEvents(); calSay(say[1], T("復原"), () => { events.push(gone, ...l); if (r0) repSet(gone.w, r0); saveEvents(); calSay(""); }); }];
 }
+let repNow = null, inPrev = false;   // repNow：選單現在對的是哪一句
 function previewQuick() {
+  if (!$("calInput").value) rm = null;
+  repNow = null; inPrev = true; previewBody(); inPrev = false; drawRep(repNow);
+}
+function previewBody() {
   const v = $("calInput").value, tm = !editing && !tmPlain && !fromTodo && parseTimer(v, tmForce);
   if (!v) { tmPlain = tmForce = false; if (fromTodo) endFromTodo(); }
-  if (!editing && !tmPlain && !tm && isTodo(v)) {
+  const wk = !editing && !fromTodo && parseRep(v);
+  if (!wk && !editing && !tmPlain && !tm && isTodo(v)) {
     const td = fromTodo && todos.find(x => x.id === fromTodo), tail = tailTimer(v);
     if (td) calSay(T("改名字，或加日期、幾點"), T("取消"), cancelTodo);
     else calSay(T("→ 待辦，做完前一直列著　{x}", { x: v.trim().slice(0, 80) }), ...(tail ? [T("改成計時"), () => { $("calInput").value = tail; previewQuick(); }] : []), T("改成今天"), () => { tmPlain = true; previewQuick(); });
     if (!td) showHits(v);
     return;
   }
-  const wk = !editing && !fromTodo && parseWeekly(v);
-  if (wk) { const a = !wk.bad && md(wk.dates[0]), b = !wk.bad && md(wk.dates.at(-1)); calSay(wk.bad ? T(wk.bad) : T("→ 每週{w} {t}　{x}　共 {n} 次，{a}～{b}", { ...wkText(wk), a, b }) + (wk.to ? "" : T("（加上「{a} 到 {b}」可以改起訖日）", { a, b }))); return; }
+  if (wk) {
+    if (wk.bad) { calSay(T(wk.bad)); return; }
+    repNow = wk; const x = repRule(wk), d = !x && repFirst(wk);
+    calSay(x ? x.list.length ? "→ " + repLine(wk.q, x) : T("這段日期裡沒有這一天") : `→ ${dayLabel(d)}　${clockText(wk.q)}　${wk.q.title}`);
+    return;
+  }
   if (tm) { calSay(T("→ 計時 {d}，{t} 提醒　{x}", { d: tmDur(tm.min), t: hm(new Date(Date.now() + tm.min * 6e4)), x: tm.title }), T("改成行程"), () => { tmPlain = true; tmForce = false; previewQuick(); }); return; }
   const q = readQuick();
   if (!q || q.tw !== apFlip) apFlip = "";
   const h = q && q.pm ? (+q.time.slice(0, 2) + 12) % 24 : 0;
   const acts = q && q.pm ? [T(h < 12 ? "改成早上" : h < 18 ? "改成下午" : "改成晚上"), () => { apFlip = apFlip === q.tw ? "" : q.tw; previewQuick(); }] : [];
-  const every = q && !q.bad && q.time && q.title && !editing && !fromTodo && v.replace(/(?<![每下上這本個\d]\s*)(?=(?:週|周|星期|禮拜)[一二三四五六日天1-7](?!次))/, "每").replace(/(?<!\bevery\s+|\bnext\s+|\bthis\s+|\bon\s+)\b(?=(?:mon|tue|wed|thu|fri|sat|sun)(?:s|nes|rs|ur)?(?:day)?\b)/i, "every "), wq = every && every !== v && parseWeekly(every);
-  if (wq && !wq.bad) acts.push(T("改成每週"), () => { $("calInput").value = every; $("calInput").focus(); previewQuick(); });
+  if (q && (!q.bad || editing) && !fromTodo && (editing || (q.title && (q.dated || q.time)))) {
+    repNow = editing ? editBase(q.bad ? { ...events.find(x => x.id === editing.id) } : q) : { q, s: q.date, a0: q.date, f: "", d: "", m: 0, p: "", u: "", n: 0 };
+    if (!repNow.f && !rm) acts.push(T("重複"), () => { rm = { f: "w" }; previewQuick(); });
+    const x = !q.bad && rmHit() && repRule(repNow);
+    if (x) { calSay(x.list.length ? "→ " + repLine(q, x) : T("這段日期裡沒有這一天"), ...(editing ? [T("取消"), stopEdit] : [])); return; }
+  }
   if (!editing && !fromTodo && parseTimer(v, true)) acts.push(T("改成計時"), () => { tmForce = true; tmPlain = false; previewQuick(); });
   calSay(quickLine(q), ...acts, ...(editing ? [T("取消"), stopEdit] : fromTodo ? [T("取消"), cancelTodo] : []));
   $("calParse").classList.toggle("warn", !!(q && (q.odd || q.bad)));
@@ -6215,14 +6421,14 @@ function addPasted() {
 }
 // 輸入框下面那行出現或不見時，下面的課表、清單滑過去，不要同一格跳
 {
-  let h0 = 0; const p = $("calParse"), pn = $("pnCal");
-  new ResizeObserver(() => {
-    const h = p.offsetHeight, was = h0; h0 = h;
+  let h0 = 0; const p = $("calParse"), rb = $("calRep"), pn = $("pnCal");
+  const ro = new ResizeObserver(() => {
+    const h = p.offsetHeight + (rb.offsetHeight && rb.offsetHeight + 12), was = h0; h0 = h;
     if (was === h || !pn.classList.contains("on") || pn.classList.contains("morph") || pn.style.top === "auto" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const o = { duration: 200, easing: "cubic-bezier(.2, .9, .3, 1)" };
     $(calView === "week" ? "calWeek" : "calList").animate([{ translate: `0 ${was - h}px` }, { translate: "0 0" }], o);
     if (h && !was) p.animate([{ opacity: 0 }, { opacity: 1 }], o);
-  }).observe(p);
+  }); ro.observe(p); ro.observe(rb);
 }
 $("calQuick").addEventListener("submit", e => {
   e.preventDefault();
@@ -6230,11 +6436,11 @@ $("calQuick").addEventListener("submit", e => {
   const v = $("calInput").value, pl = tmPlain, tm = !pl && !editing && !fromTodo && parseTimer(v, tmForce);
   tmPlain = tmForce = false;
   if (tm) { addTimer(tm); return; }
-  const wk = !editing && !fromTodo && parseWeekly(v);
-  if (wk) { if (wk.bad) calSay(T(wk.bad)); else addWeekly(wk); return; }
+  const wk = !editing && !fromTodo && parseRep(v), wx = wk && !wk.bad && repRule(wk);
+  if (wk && (wk.bad || wx)) { if (wx && wx.list.length) addRep(wk.q, wx); else calSay(T(wk.bad || "這段日期裡沒有這一天")); return; }
   if (!pl && !editing && !fromTodo && monOf(v)) { goDay(monOf(v)); return; }
-  if (!pl && !editing && isTodo(v)) { if (fromTodo) renameTodo(v); else addTodo(v); return; }
-  const q = readQuick();
+  if (!wk && !pl && !editing && isTodo(v)) { if (fromTodo) renameTodo(v); else addTodo(v); return; }
+  const q = wk ? { ...wk.q, date: repFirst(wk) } : readQuick();
   if (q && !q.bad && !q.title && q.dated && !q.time && !editing && !fromTodo) { goDay(q.date); return; }
   if (!q || q.bad || !q.title) { $("calParse").textContent = q ? quickLine(q) : ""; return; }
   // 從待辦加了日期：變成行程，待辦拿掉。名稱整個不一樣＝打的是別件事，待辦留著
@@ -6243,6 +6449,12 @@ $("calQuick").addEventListener("submit", e => {
     const i = todos.findIndex(x => x.id === fromTodo), flat = s => s.replace(/\s/g, "").toLowerCase(), n = flat(q.title), o = i < 0 ? "" : flat(todos[i].title);
     endFromTodo();
     if (o && (n.includes(o) || o.includes(n))) { back = [i, todos[i]]; todos.splice(i, 1); saveTodos(); }
+  }
+  if (rmHit()) {   // 選單動過
+    const b = editing ? editBase(q) : { q, s: q.date, a0: q.date, f: "", d: "", m: 0, p: "", u: "", n: 0 }, x = repRule(b), ev = editing && events.find(e => e.id === editing.id);
+    if (x && !x.list.length) { calSay(T("這段日期裡沒有這一天")); return; }
+    if (ev && (x || ev.w)) { saveRep(ev, q, x); return; }
+    if (x && !editing) { addRep(q, x); return; }
   }
   if (editing && saveEdit(q)) return;
   apFlip = "";
@@ -6566,7 +6778,7 @@ setInterval(() => {
   const now = new Date(), mk = hm(now);
   if (mk === lastMinute) return;
   lastMinute = mk;
-  if (ymd(now) !== lastDay) { if (wkOff > 0) wkOff = Math.max(0, wkOff - Math.max(0, Math.ceil(Math.round((wkStart(0) - new Date(lastDay + "T00:00")) / 864e5) / 7))); lastDay = ymd(now); renderCal(); }   // 星期日跨到星期一：正在看的下一週就是這一週了
+  if (ymd(now) !== lastDay) { if (wkOff > 0) wkOff = Math.max(0, wkOff - Math.max(0, Math.ceil(Math.round((wkStart(0) - new Date(lastDay + "T00:00")) / 864e5) / 7))); lastDay = ymd(now); repFill(); renderCal(); }   // 星期日跨到星期一：正在看的下一週就是這一週了
   else { calBadgeUpd(); if (calView === "week" && $("pnCal").classList.contains("on") && !calPress && !document.activeElement?.closest("#calWeek")) renderWeek(); renderNext(); if (idle) { renderIdle(); fit(); } }
 }, 5000);
 
@@ -6916,7 +7128,7 @@ document.addEventListener("click", e => {
   if (!t) return;
   e.stopPropagation(); e.preventDefault();
   if (editing) stopEdit();
-  const i = $("calInput"); fromTodo = t.id; inputBtns();
+  const i = $("calInput"); fromTodo = t.id; rm = null; inputBtns();
   if (!i.dataset.ph0) i.dataset.ph0 = i.placeholder;
   i.placeholder = T("打上日期或幾點就會變成行程"); i.value = t.title + " "; i.focus(); i.setSelectionRange(i.value.length, i.value.length);
   previewQuick();
@@ -7341,7 +7553,7 @@ $("localFonts").addEventListener("change", () => { store.set("localFonts", $("lo
 
 // 行程、捷徑、開關、語言在別的視窗改了（程式的島和設定視窗、或網站開了兩個分頁）就重新讀，才不會用舊的蓋掉新的
 const SYNC = {
-  events: () => { loadEvents(); renderCal(); },
+  events: () => { loadEvents(); repFill(); renderCal(); },
   ahead: () => { aheadMap = loadAhead(); renderCal(); },
   gdone: () => { gDone = loadGDone(); gEvents.forEach(e => { e.done = e.tick || !!gDone[gDoneKey(e)]; }); renderCal(); },
   // 別的視窗換了順序：編輯的那幾列要一起重畫，游標跟著同一個捷徑走，不然接著打的字、按的 × 會動到別的捷徑
@@ -9005,7 +9217,7 @@ const FIND_EXTRA = [["換樣式", "style", () => $("presetsSide").previousElemen
 // 島上的功能不在設定裡：搜到就寫在哪裡，不能按
 const FIND_HOW = [["加行程", "按島左邊的日曆小圓，打「明天 14:00 考試」", "加行程 新增行程 加考試 加截止 event"],
   ["一次加很多件", "日曆小圓打開後，把整段公告貼進輸入框", "貼上 公告 簡章 很多件 一次加 批次 匯入行程 paste announcement notice"],
-  ["每週的課", "按島左邊的日曆小圓，打「每週三 10:00-12:00 電子學 2/24 到 6/20」", "每週 課表 重複 固定 上課 每個禮拜 weekly repeat class timetable"],
+  ["重複的行程、每週的課", "按島左邊的日曆小圓，打「每週三 10:00-12:00 電子學」，下面選多久一次、到哪一天", "每週 每月 每天 每年 隔週 永遠 課表 重複 固定 上課 每個禮拜 weekly repeat class timetable"],
   ["改行程、刪行程", "日曆小圓打開後點那一件；一週課表上可以直接拖", "改行程 刪行程 刪除行程 移除行程 改時間 編輯 修改 改期 edit delete event"],
   ["找行程", "日曆小圓打開後，直接打名稱、「1/26」或「1月」", "找行程 搜尋 搜尋行程 查行程 月曆 下個月 哪一天 翻到 search find month"],
   ["複製空檔", "日曆小圓 → 一週，在日期旁邊", "空檔 有空 約時間 沒空 free"],
