@@ -166,16 +166,17 @@ class _VARIANT(ctypes.Structure):
 
 
 def pick_tab(h, name):
-    """Windows Terminal 一個視窗好幾個分頁：照名稱切過去。用 Windows 的 UI 自動化（螢幕朗讀程式也是用這個）。"""
+    """Windows Terminal 一個視窗好幾個分頁：照名稱切過去。用 Windows 的 UI 自動化（螢幕朗讀程式也是用這個）。
+    好幾個分頁、名稱都對不上（分頁自己改過名）才回 False。"""
     com, p = _ole.CoInitializeEx(None, 0), c_void_p()
     try:
         if _ole.CoCreateInstance(byref(_guid("ff48dba4-60ef-4201-aa87-54103eef594e")), None, 1,
                                  byref(_guid("30cbe57d-d9d0-452a-ab13-7ac5ac4825ee")), byref(p)) < 0:
-            return
+            return True
         with _Com(p) as ui, ui.out(23, (c_int, _VARIANT), 30003, _VARIANT(3, v=50019)) as is_tab, ui.out(6, (wt.HWND,), h) as win, \
                 win.out(6, (c_int, c_void_p), 4, is_tab.p) as tabs:   # 底下所有的「分頁」
-            found = []
-            for i in range(tabs.out(3, kind=c_int)):
+            found, n = [], tabs.out(3, kind=c_int)
+            for i in range(n):
                 with tabs.out(4, (c_int,), i) as tab:
                     s = tab.out(23).p
                     title = clean(ctypes.wstring_at(s), 512) if s else ""
@@ -186,25 +187,41 @@ def pick_tab(h, name):
                 with tabs.out(4, (c_int,), min(found)[1]) as tab, \
                         tab.out(14, (c_int, c_void_p), 10010, byref(_guid("a8efa66a-0fda-421a-9194-38021f3578ea"))) as item:
                     item.call(3, ())
+            return bool(found) or n < 2
     except (OSError, ValueError) as e:
         log.info("tab: %s", e)
     finally:
         if com >= 0:
             _ole.CoUninitialize()
+    return True
+
+
+def came(h):
+    """h 到最前面了沒。剛換過去時 Windows 會說「現在沒有最前面的視窗」，要等它一下，不然會當成沒成功。"""
+    end, no = time.monotonic() + 1, 0
+    while time.monotonic() < end and no < 10:   # 連續約 0.1 秒都是別的視窗：真的沒換過去
+        now = _u32.GetForegroundWindow()
+        if now == h:
+            return True
+        no += bool(now)
+        time.sleep(.01)
+    return False
 
 
 def front(h):
-    """把視窗叫到前面，縮小了先還原。"""
+    """把視窗叫到前面，縮小了先還原。回傳有沒有成功。"""
     if _u32.IsIconic(h):
         _u32.ShowWindow(h, 9)
     _u32.SetForegroundWindow(h)
-    if _u32.GetForegroundWindow() != h:   # Windows 不讓背景的程式搶：接上現在前景那個的輸入，再試一次
-        me, other = _k32.GetCurrentThreadId(), _u32.GetWindowThreadProcessId(_u32.GetForegroundWindow(), None)
-        if other and _u32.AttachThreadInput(me, other, True):
-            _u32.BringWindowToTop(h)
-            _u32.SetForegroundWindow(h)
-            _u32.AttachThreadInput(me, other, False)
-    return _u32.GetForegroundWindow() == h
+    if came(h):
+        return True
+    me, other = _k32.GetCurrentThreadId(), _u32.GetWindowThreadProcessId(_u32.GetForegroundWindow(), None)
+    if not other or not _u32.AttachThreadInput(me, other, True):
+        return False
+    _u32.BringWindowToTop(h)   # Windows 不讓背景的程式搶：接上現在前景那個的輸入，再試一次
+    _u32.SetForegroundWindow(h)
+    _u32.AttachThreadInput(me, other, False)
+    return came(h)
 
 
 # ---------- 來源 ----------
@@ -224,10 +241,9 @@ class Claude(Source):
         if not s or not self._win(s):
             return False
         h = top(s["win"])
-        ok = front(h)
-        if h != s["win"]:
-            pick_tab(h, s["title"])
-        return ok
+        if h != s["win"] and not pick_tab(h, s["title"]):   # 先切好分頁再叫出來，不會先看到別的分頁
+            self.hub.say("tab", id="claude", src="Claude", title=s["title"])
+        return front(h)
 
     def _clear(self):
         self._all = {}

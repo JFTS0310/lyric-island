@@ -382,9 +382,9 @@ class Windows(Case):
         self.assertEqual(claudewatch.line(0xFFFFFFF0), [])
 
     def test_open(self):
-        did = []
+        did, tab = [], [True]
         self.patch(claudewatch, "front", lambda h: did.append(("front", h)) or True)
-        self.patch(claudewatch, "pick_tab", lambda h, name: did.append(("tab", h, name)))
+        self.patch(claudewatch, "pick_tab", lambda h, name: did.append(("tab", h, name)) or tab[0])
         self.patch(claudewatch, "window", lambda pid, folder: {1: 11, 2: 5, 3: 0}[pid])
         self.patch(claudewatch, "top", lambda h: {11: 1, 5: 5}[h])
         self.patch(claudewatch, "looking", lambda win, name: False)
@@ -392,7 +392,25 @@ class Windows(Case):
         s = claudewatch.Claude(Hub())
         s._see(claudewatch.tidy([row("a", pid=1), row("b", pid=2), row("c", pid=3)]))
         self.assertEqual([s.open("claude:" + i) for i in "abcd"], [True, True, False, False])
-        self.assertEqual(did, [("front", 1), ("tab", 1, "寫報告"), ("front", 5)])   # 只有終端機要選分頁
+        self.assertEqual(did, [("tab", 1, "寫報告"), ("front", 1), ("front", 5)])   # 只有終端機要選分頁，選好才叫出來
+        self.assertEqual(s.hub.said, [])
+        tab[0] = False   # 分頁改過名，不知道是哪個：視窗照樣叫出來，但要說
+        self.assertTrue(s.open("claude:a"))
+        self.assertEqual([(x["what"], x["id"], x["title"]) for x in s.hub.said], [("tab", "claude", "寫報告")])
+
+    def test_front(self):
+        """剛換過去時 Windows 會說「現在沒有最前面的視窗」：等它一下，不能當成沒成功（會打開面板，把焦點搶回島上）。"""
+        def go(said):
+            left, did = list(said), []
+            for k, v in (("IsIconic", lambda h: False), ("GetForegroundWindow", lambda: left.pop(0) if len(left) > 1 else left[0]), ("GetWindowThreadProcessId", lambda h, p: 99),
+                         ("SetForegroundWindow", lambda h: did.append("set")), ("BringWindowToTop", lambda h: None), ("AttachThreadInput", lambda a, b, on: did.append(on) or True)):
+                self.patch(claudewatch._u32, k, v)
+            return claudewatch.front(5), did
+        self.assertEqual(go([5]), (True, ["set"]))
+        self.assertEqual(go([None, None, None, 5]), (True, ["set"]))
+        self.assertEqual(go([7, None, 5]), (True, ["set"]))
+        self.assertEqual(go([7]), (False, ["set", True, "set", False]))      # Windows 不讓換
+        self.assertEqual(go([7] * 12 + [None, 5]), (True, ["set", True, "set", False]))   # 第二次才讓
 
 
 class Live(Case):

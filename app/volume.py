@@ -1,6 +1,6 @@
 """Spotify 自己的音量：Windows「音量混合器」裡 Spotify 那一條，不動整台電腦的音量，也不用登入。
 
-Spotify 很久沒出聲時混合器裡沒有它，get() 回 None，網頁就不顯示音量條。
+Spotify 很久沒出聲時混合器裡沒有它，get() 回 None，網頁就不顯示音量條。recording() 是同一套介面的錄音那一邊，pcwatch.py 用來看是不是在開會。
 """
 import ctypes
 import logging
@@ -71,14 +71,23 @@ def _exe(pid):
         _k32.CloseHandle(h)
 
 
-def _each(fn):
-    """對每個輸出裝置上 Spotify 的那一條做 fn(音量介面, 正在出聲嗎)，回傳結果的清單。"""
-    res = []
+_said = set()
+
+
+def _note(what, e):
+    """同樣的話只記一次：開會那邊幾秒就問一次。"""
+    if f"{what} {e}" not in _said:
+        _said.add(f"{what} {e}")
+        log.info("%s: %s", what, e)
+
+
+def _each(fn, flow):
+    """對每個聲音裝置（flow 0：播放，1：錄音）上的每一條做 fn(那一條, 程序編號, 正在用嗎)。"""
     p = c_void_p()
     hr = _ole.CoCreateInstance(byref(CLSID_ENUM), None, CLSCTX_ALL, byref(IID_ENUM), byref(p))
     if hr < 0:
         raise OSError(f"CoCreateInstance 0x{hr & 0xFFFFFFFF:08X}")
-    with _Com(p) as enum, enum.out(3, (c_int, c_uint32), 0, 1) as devs:      # 播放裝置、使用中的
+    with _Com(p) as enum, enum.out(3, (c_int, c_uint32), flow, 1) as devs:   # 1：接著、沒停用的
         for i in range(devs.out(3, kind=c_uint32)):
             try:
                 with devs.out(4, (c_uint32,), i) as dev, \
@@ -87,35 +96,52 @@ def _each(fn):
                     for j in range(ses.out(3, kind=c_int)):
                         try:
                             with ses.out(4, (c_int,), j) as s, s.query(IID_CONTROL2) as c:
-                                if _exe(c.out(14, kind=c_uint32)) == EXE:
-                                    with s.query(IID_VOLUME) as v:
-                                        res.append(fn(v, c.out(3, kind=c_int) == 1))
+                                fn(s, c.out(14, kind=c_uint32), c.out(3, kind=c_int) == 1)
                         except OSError as e:   # 別的程式剛好關掉：看下一條，Spotify 可能排在後面
-                            log.info("audio session %d: %s", j, e)
+                            _note("audio session", e)
             except OSError as e:       # 耳機剛拔掉之類的，看下一個裝置
-                log.info("audio device %d: %s", i, e)
-    return res
+                _note("audio device", e)
 
 
 _lock = threading.Lock()
 
 
-def _run(fn):
+def _run(fn, flow=0):
+    """回傳問不問得到。"""
     with _lock:
         hr = _ole.CoInitializeEx(None, 0)
         try:
-            return _each(fn)
+            _each(fn, flow)
+            return True
         except OSError as e:
-            log.info("volume: %s", e)
-            return []
+            _note("volume", e)
+            return False
         finally:
             if hr >= 0:
                 _ole.CoUninitialize()
 
 
+def _spotify(fn):
+    """對 Spotify 的那幾條做 fn(音量介面, 正在出聲嗎)，回傳結果的清單。"""
+    res = []
+
+    def one(s, pid, on):
+        if _exe(pid) == EXE:
+            with s.query(IID_VOLUME) as v:
+                res.append(fn(v, on))
+    _run(one)
+    return res
+
+
+def recording():
+    """正在用麥克風的程序編號，問不到時 None。一次約 1 ms；靜音也算在用。"""
+    pids = set()
+    return pids if _run(lambda s, pid, on: on and pid and pids.add(pid), 1) else None
+
+
 def get():
     """{"vol": 0～1, "mute": 靜音嗎}；混合器裡沒有 Spotify 時 None。好幾條時看正在出聲的那條。"""
-    r = _run(lambda v, on: (on, v.out(4, kind=c_float), bool(v.out(6, kind=c_int))))
+    r = _spotify(lambda v, on: (on, v.out(4, kind=c_float), bool(v.out(6, kind=c_int))))
     if not r:
         return None
     _, vol, mute = max(r, key=lambda x: x[0])
@@ -132,5 +158,5 @@ def put(vol=None, mute=None):
             v.call(3, (c_float, c_void_p), vol, None)
         if mute is not None:
             v.call(5, (c_int, c_void_p), int(bool(mute)), None)
-    _run(one)
+    _spotify(one)
     return get()

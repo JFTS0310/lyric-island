@@ -20,7 +20,7 @@ class Fake:
 
 
 def use(*bars):
-    return mock.patch.object(volume, "_each", lambda fn: [fn(b, b.on) for b in bars])
+    return mock.patch.object(volume, "_spotify", lambda fn: [fn(b, b.on) for b in bars])
 
 
 class Volume(unittest.TestCase):
@@ -58,6 +58,20 @@ class Volume(unittest.TestCase):
     def test_audio_service_down(self):
         with mock.patch.object(volume, "_each", side_effect=OSError("COM")):
             self.assertIsNone(volume.get())
+            self.assertIsNone(volume.recording())
+
+    def test_recording(self):
+        """正在用的才算；0 是系統自己的。"""
+        def each(fn, flow):
+            self.assertEqual(flow, 1)
+            for pid, on in ((5, True), (6, False), (0, True), (5, True)):
+                fn(None, pid, on)
+        with mock.patch.object(volume, "_each", each):
+            self.assertEqual(volume.recording(), {5})
+
+    def test_real(self):
+        """真的問一次這台電腦：沒有聲音服務（打包的機器）是 None。"""
+        self.assertIsInstance(volume.recording() or set(), set)
 
 
 if __name__ == "__main__":

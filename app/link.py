@@ -262,7 +262,7 @@ class Hub:
             now = self._quiet | {key} if on and key in self.on() else self._quiet - {key}
             if now != self._quiet:
                 t = time.time()
-                self._calm = (self._calm[0] if self._quiet else t, t)
+                self._calm = (self._calm[0] if self._quiet or 0 <= t - self._calm[1] < KEEP else t, t)   # 剛結束又開始：上一段收著的還要留著
                 self._quiet = now
                 self._bump()
 

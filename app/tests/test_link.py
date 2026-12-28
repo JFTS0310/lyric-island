@@ -354,6 +354,28 @@ class Job(Base):
         c.now += 600
         self.assertEqual(names(), [])
 
+    def test_two_meetings_in_a_row(self):
+        """第一場剛結束又開始：第一場收著的還沒看，不能不見。隔 10 分鐘以上的就是另一回事。"""
+        h = self.hub("api", "meet")
+        c = self.clock(h)
+        names = lambda: [x["title"] for x in h.wait(-1, 0)["items"]]
+        h.quiet("meet", True)
+        c.now += 60
+        h.note("第一場")
+        c.now += 3600
+        h.quiet("meet", False)
+        c.now += 30
+        h.quiet("meet", True)
+        c.now += 3600
+        self.assertEqual(names(), ["第一場"])
+        h.quiet("meet", False)
+        c.now += 599
+        self.assertEqual(names(), ["第一場"])
+        c.now += 2
+        self.assertEqual(names(), [])
+        h.quiet("meet", True)
+        self.assertEqual(h._calm[0], c.now)
+
 
 class Ask(Base):
     def test_answer(self):

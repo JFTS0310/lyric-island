@@ -157,11 +157,33 @@ class Meeting(unittest.TestCase):
         m.see(ZOOM, 13)
         m.see(None, 20)
         self.assertEqual(m.see({**ZOOM, "at": 121.0}, 22), (ZOOM, None))
+        self.assertEqual(m.see({**ZOOM, "at": 121.0}, 25), (ZOOM, None))
         teams = {**ZOOM, "app": "Teams", "exe": "ms-teams.exe", "at": 130.0}
         self.assertEqual(m.see(teams, 30), (teams, None))
 
+    def test_long_meeting(self):
+        """開了 2 分鐘以上：換耳機停 20 秒不算結束，30 秒才算。程式整個關掉的 5 秒就算。"""
+        m, zoom = pcwatch.Meeting(), {**ZOOM, "proc": program("Zoom.exe")}
+        m.see(zoom, 10)
+        m.see(zoom, 13)
+        self.assertEqual(m.see(None, 200), (zoom, 30))
+        zoom = {**zoom, "at": 220.0}   # 中間沒有結束，但可能是接著開的下一場：開始的時間重算
+        self.assertEqual(m.see(zoom, 220), (zoom, None))
+        self.assertEqual(m.see({**zoom, "at": 230.0}, 230), (zoom, None))
+        self.assertEqual(m.see(None, 300), (zoom, 30))
+        self.assertEqual(m.see(None, 330), (None, None))
+        m.see(zoom, 400)
+        m.see(zoom, 403)
+        zoom["proc"].set()
+        self.assertEqual(m.see(None, 900), (zoom, 5))
+        self.assertEqual(m.see(None, 905), (None, None))
+
 
 class Users(Case):
+    def setUp(self):
+        self.ears = set()
+        self.patch(pcwatch.volume, "recording", lambda: self.ears)
+
     def look(self, *rows, dead=(), skip=()):
         """rows：(mic 或 cam, exe, 開始的時間)；dead：登錄檔說在用、其實沒在跑的。"""
         self.asked = getattr(self, "asked", 0)
@@ -193,6 +215,69 @@ class Users(Case):
         self.assertEqual(self.asked, 1)
         self.assertEqual(self.look(("mic", "Zoom.exe", 90)), [("Zoom", "mic", 90)])   # 重新打開的
 
+    def test_registry_not_written(self):
+        """有些電腦的 Windows 不再寫登錄檔：聲音服務說誰在錄音就是誰。Teams 用的 WebView2 算 Teams。"""
+        a, b, c = 0xFFFFFF00, 0xFFFFFF04, 0xFFFFFF08   # 沒有這種編號，問不到套件名稱
+        every, asked = {a: (b, "msedgewebview2.exe"), b: (c, "msedgewebview2.exe"), c: (8, "ms-teams.exe"), 8: (0, "explorer.exe")}, []
+        self.patch(pcwatch, "procs", lambda: asked.append(1) or every)
+        self.patch(pcwatch.time, "time", lambda: 1000.0)
+        self.ears = {a}
+        self.assertEqual(self.look(), [("Teams", "mic", 1000)])
+        self.patch(pcwatch.time, "time", lambda: 1060.0)
+        self.assertEqual(self.look(), [("Teams", "mic", 1000)])   # 一直是同一次
+        self.assertEqual(self.look(("cam", "ms-teams.exe", 990)), [("Teams", "cam", 990)])   # 兩邊都有：同一個程式
+        self.ears = None
+        self.assertEqual(self.look(), [("Teams", "mic", 1000)])   # 剛好問不到：當作沒變
+        self.assertEqual(len(asked), 1)
+        self.ears = set()
+        self.assertEqual(self.look(), [])
+        self.ears = {a}   # 一般安裝的程式用 WebView2 收音：登錄檔寫的是 WebView2，不能變成兩個
+        every[c] = (8, "VoiceApp.exe")
+        web = ("mic", "msedgewebview2.exe", 990)
+        self.assertEqual(self.look(web), [("VoiceApp", "mic", 990)])
+        self.assertEqual(self.look(web, ("cam", "msedgewebview2.exe", 995)), [("VoiceApp", "cam", 990)])
+        self.assertEqual(self.look(web, skip={"voiceapp.exe"}), [])   # 按一次「這個不算」就好
+        self.ears = set()
+        self.assertEqual(self.look(web), [("msedgewebview2", "mic", 990)])
+        every[a] = (8, "obs64.exe")
+        self.ears = {a}
+        self.assertEqual(self.look(), [])
+
+    def test_store_claude(self):
+        """商店版的 Claude 語音輸入也不算開會。"""
+        self.patch(pcwatch, "using", lambda: [("mic", "Claude_pzs8sxrjxfjjc", True, filetime(50))])
+        self.patch(pcwatch, "owner", lambda name, store, start: program("claude.exe"))
+        self.assertEqual(pcwatch.Users().now(), [])
+
+    def test_part_of_windows(self):
+        """Windows 自己的（語音輸入、即時輔助字幕）在用麥克風不算開會。遠端桌面算：裡面可能在開會。"""
+        for exe, want in (("SpeechRuntime.exe", []), ("LiveCaptions.exe", []), ("mstsc.exe", ["mstsc.exe"])):
+            p = program(exe)
+            p.path = os.path.expandvars("%SystemRoot%\\System32\\") + exe
+            self.patch(pcwatch, "using", lambda: [("mic", "C:#x#" + exe, False, filetime(50))])
+            self.patch(pcwatch, "owner", lambda name, store, start: p)
+            self.assertEqual([u["exe"] for u in pcwatch.Users().now()], want)
+
+    def test_host_on_this_computer(self):
+        self.assertEqual(pcwatch.host(os.getpid(), pcwatch.procs()), (os.path.basename(sys.executable), False))
+        self.assertEqual(pcwatch.host(0xFFFFFF00, {}), ("", False))
+
+    def test_owner_not_runtime_broker(self):
+        """商店的程式：Windows 幫它開的 RuntimeBroker 也掛著同一個套件名稱，早開也不是它。"""
+        paths = {4: r"C:\Windows\System32\RuntimeBroker.exe", 8: r"C:\Program Files\WindowsApps\MSTeams\ms-teams.exe", 12: r"C:\Program Files\WindowsApps\MSTeams\helper.exe"}
+        self.patch(pcwatch, "WINDOWS", "c:\\windows\\")
+        self.patch(pcwatch, "procs", lambda: {pid: (0, os.path.basename(p)) for pid, p in paths.items()})
+        self.patch(pcwatch, "Handle", lambda h: mock.Mock(h=h))
+        self.patch(pcwatch, "family", lambda p: "MSTeams_8wekyb3d8bbwe")
+        self.patch(pcwatch, "born", lambda p: p.h)
+
+        def path(h, flag, buf, n):
+            buf.value = paths[h]
+            return 1
+        self.patch(pcwatch._k32, "OpenProcess", lambda right, keep, pid: pid)
+        self.patch(pcwatch._k32, "QueryFullProcessImageNameW", path)
+        self.assertEqual(pcwatch.owner("MSTeams_8wekyb3d8bbwe", True, 99).exe, "ms-teams.exe")
+
     def test_owner_on_this_computer(self):
         """真的程序：比它早的「開始」不是它。"""
         me = os.path.basename(sys.executable)
@@ -213,7 +298,8 @@ class Meet(Case):
         for k, v in (("STORE", key), ("START", .05), ("END", .05)):
             self.patch(pcwatch, k, v)
         self.patch(pcwatch, "owner", lambda name, store, start: self.proc)
-        self.proc, self.hub = program("Zoom.exe"), Hub()
+        self.patch(pcwatch.volume, "recording", lambda: self.ears)
+        self.proc, self.hub, self.ears = program("Zoom.exe"), Hub(), set()
         self.keys = []
         self.addCleanup(lambda: [winreg.DeleteKey(winreg.HKEY_CURRENT_USER, k) for k in sorted(self.keys, key=len, reverse=True)])
         for sub in ("", r"\microphone", r"\webcam", r"\microphone\NonPackaged", r"\webcam\NonPackaged"):
@@ -258,13 +344,16 @@ class Meet(Case):
         until(lambda: self.hub.hushed[-1] == ("meet", False))
 
     def test_skip(self):
-        """使用者說這個不算開會：馬上結束。"""
+        """使用者說這個不算開會：馬上結束，不用像真的停了那樣等。"""
+        self.patch(pcwatch, "END", 60)
+        self.patch(pcwatch, "LATE", 60)
         self.use("microphone", time.time())
         s = self.run_source(pcwatch.Meet(self.hub))
         until(lambda: self.hub.items)
         self.hub.cfg["linkSkip"] = ["ZOOM.exe"]
         self.assertEqual((s.status()["now"], s.status()["skip"]), (None, ["ZOOM.exe"]))
         until(lambda: not self.hub.items)
+        until(lambda: self.hub.hushed == [("meet", True), ("meet", False)])
 
     def test_too_long(self):
         """麥克風占了 6 小時：不再安靜，但設定裡看得到是誰。"""
@@ -299,9 +388,30 @@ class Meet(Case):
         self.use("microphone", time.time(), name="MSTeams_8wekyb3d8bbwe")
         self.assertEqual(until(lambda: self.hub.items.get("meet"))["title"], "Teams")
 
+    def test_registry_not_written(self):
+        """登錄檔一直沒變，只有聲音服務知道：一樣從開始到結束。"""
+        self.patch(pcwatch, "EAR", .02)
+        self.patch(pcwatch, "EAR_ON", .02)
+        s = self.run_source(pcwatch.Meet(self.hub))
+        time.sleep(.1)
+        self.assertEqual(self.hub.items, {})
+        self.ears = {0xFFFFFF00}
+        self.assertEqual(until(lambda: self.hub.items.get("meet"))["title"], "Zoom")
+        until(lambda: self.hub.hushed == [("meet", True)])
+        self.assertAlmostEqual(s.status()["now"]["at"], time.time(), delta=2)
+        self.ears = set()
+        until(lambda: not self.hub.items)
+        until(lambda: self.hub.hushed == [("meet", True), ("meet", False)])
+
     def test_no_such_registry(self):
+        """登錄檔沒有那一塊、聲音服務也問不到，才是沒辦法用。"""
         self.patch(pcwatch, "STORE", r"Software\LyricIsland-unittest-沒有")
         s = self.run_source(pcwatch.Meet(self.hub))
+        time.sleep(.1)
+        self.assertEqual(s.status()["why"], "")
+        s.stop()
+        self.ears = None
+        s = self.run_source(pcwatch.Meet(Hub()))
         self.assertEqual(until(lambda: s.status()["why"]), "none")
 
 
@@ -348,7 +458,7 @@ class Focus(Case):
         until(lambda: self.hub.hushed == [("focus", True)])
         self.dnd.turn(notification_mode=1)   # 專注時 Windows 會自己開勿擾
         time.sleep(.05)
-        self.assertEqual((self.src.status(), self.hub.items["focus"]["why"]), ({"on": True, "ok": True, "why": "", "now": True}, "focus"))
+        self.assertEqual((self.src.status(), self.hub.items["focus"]["why"]), ({"on": True, "ok": True, "why": "", "now": True, "usual": False}, "focus"))
         self.foc.turn(is_focus_active=False)
         until(lambda: self.hub.items["focus"]["why"] == "dnd")
         self.dnd.turn(notification_mode=0)
@@ -361,7 +471,7 @@ class Focus(Case):
         """一開始就開著的勿擾不算；關掉再開的才算。專注模式不受影響。"""
         self.dnd.notification_mode = 1
         self.start()
-        self.assertEqual((self.hub.items, self.src.status()["now"]), ({}, False))
+        self.assertEqual((self.hub.items, self.src.status()["now"], self.src.status()["usual"]), ({}, False, True))   # 設定裡要說「不算」，不能說沒開
         self.foc.turn(is_focus_active=True)
         until(lambda: self.hub.items)
         self.foc.turn(is_focus_active=False)
@@ -370,6 +480,7 @@ class Focus(Case):
         time.sleep(.05)
         self.dnd.turn(notification_mode=2)
         self.assertEqual(until(lambda: self.hub.items.get("focus"))["why"], "dnd")
+        self.assertFalse(self.src.status()["usual"])
 
     def test_do_not_disturb_too_long(self):
         self.start()
@@ -460,6 +571,23 @@ class Devices(unittest.TestCase):
         self.see(110, a=dev(pct=50))
         self.assertEqual(self.see(115, a=dev(pct=50))[0], [("head", "假耳機", 50)])
 
+    def test_bluetooth_off_and_on(self):
+        """關掉再打開：連著的是剛接上的，電量要等它更新；說過快沒電的不要再說。"""
+        self.see(0, a=dev(pct=80), b=dev("假鍵盤", pct=25, head=False))
+        self.assertEqual(self.see(9, a=dev(pct=80), b=dev("假鍵盤", pct=20, head=False))[0], [("low", "假鍵盤", 20)])
+        self.d.back()
+        keys = dev("假鍵盤", pct=20, head=False)
+        self.assertEqual(self.see(100, a=dev(pct=80), b=keys), ([], True))
+        self.assertEqual(self.see(102, a=dev(pct=40), b=keys), ([("head", "假耳機", 40)], True))
+        self.assertEqual(self.see(106, a=dev(pct=40), b=keys), ([], False))
+        self.d.back()   # 一分鐘內又關又開：不再說接上了，但這時才更新成快沒電要說，之後不重複
+        self.assertEqual(self.see(140, a=dev(pct=40), b=keys), ([], True))
+        self.assertEqual(self.see(142, a=dev(pct=15), b=keys), ([("low", "假耳機", 15)], True))
+        self.assertEqual(self.see(150, a=dev(pct=10), b=keys), ([], False))
+        d = pcwatch.Devices()   # 打開時還沒有藍牙
+        d.back()
+        self.assertEqual(d.see({"a": dev(pct=80)}, 0), ([("head", "假耳機", 80)], False))
+
     def test_unpaired(self):
         self.see(0, a=dev(pct=50))
         self.see(10)
@@ -477,6 +605,14 @@ NODES = [(r"BTHENUM\Dev_AABBCCDDEEFF\7&1", "假耳機", True, None, b"A"),
 class Bluetooth(Case):
     def test_one_headset_many_nodes(self):
         self.assertEqual(pcwatch.paired(NODES), {b"A": dev(pct=80), b"B": dev("假滑鼠", False, 40, False)})
+        le = (r"BTHLE\Dev_AABBCCDDEEFF\8&2", "", True, None, b"A")   # 同一副還有 LE 的那一組，沒有名稱
+        self.assertEqual(pcwatch.paired([*NODES, le])[b"A"], dev(pct=80))
+
+    def test_phone_is_not_a_headset(self):
+        """用電腦接電話的手機：聲音的節點跟耳機一樣，走近不要說「已連線」。"""
+        phone = [(r"BTHENUM\Dev_AABBCCDDEE00\7&9", "假手機", True, 40, b"C"), (r"BTHHFENUM\BthHFPAudio\8&9", "", True, None, b"C"),
+                 (r"BTHENUM\{0000111f-0000-1000-8000-00805f9b34fb}_VID&1\7&8", "", True, None, b"C")]
+        self.assertEqual(pcwatch.paired(phone), {b"C": dev("假手機", pct=40, head=False)})
 
     def test_real_nodes(self):
         """真的問 Windows：沒有藍牙的電腦是空的，不能出錯。"""
@@ -492,7 +628,7 @@ class Bluetooth(Case):
         until(lambda: s.status()["list"])
         nodes[:] = NODES
         until(lambda: hub.said)
-        self.assertEqual(hub.said, [{"what": "head", "id": "bt", "src": "Bluetooth", "title": "假耳機", "pct": 80}])
+        self.assertEqual(hub.said, [{"what": "head", "id": "bt:假耳機", "src": "Bluetooth", "title": "假耳機", "pct": 80}])
         self.assertEqual(s.status()["list"], [{"name": "假耳機", "pct": 80, "on": True}, {"name": "假滑鼠", "pct": 40, "on": False}])
 
     def test_turned_off_and_on(self):

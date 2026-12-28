@@ -14,6 +14,7 @@ import uuid
 import winreg
 from ctypes import POINTER, byref, c_void_p, wintypes as wt
 
+import volume
 from link import clean
 
 log = logging.getLogger("pc")
@@ -168,7 +169,8 @@ def born(p):
 
 # ---------- 開會 ----------
 STORE = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore"   # Windows 記誰在用麥克風、鏡頭，沒有正式文件
-START, END = 3, 5   # 連續用幾秒才算開會、停幾秒才算結束
+START, END, LATE = 3, 5, 30   # 連續用幾秒才算開會、停幾秒才算結束；開了 2 分鐘以上的停久一點才算（LATE）
+EAR, EAR_ON = 5, 2   # 幾秒問一次聲音服務誰在錄音（一次約 1 ms）；有人在錄的時候勤一點，才知道什麼時候停
 NAMES = {"zoom.exe": "Zoom", "ms-teams.exe": "Teams", "teams.exe": "Teams", "chrome.exe": "Chrome", "msedge.exe": "Edge", "firefox.exe": "Firefox",
          "discord.exe": "Discord", "line.exe": "LINE", "linecall.exe": "LINE", "ciscocollabhost.exe": "Webex", "webexhost.exe": "Webex", "atmgr.exe": "Webex"}
 # 不算開會：錄音錄影、語音輸入（Claude Code 也有）、虛擬聲卡和降噪、我們自己
@@ -179,7 +181,8 @@ IGNORE = {"obs64.exe", "obs32.exe", "streamlabs obs.exe", "bdcam.exe", "camtasia
           "krisp.exe", "steelseriessonar.exe", os.path.basename(sys.executable).lower()}
 # 商店的程式看套件名稱。第一個是 Windows 設定（音效那頁會試麥克風），最後一個是 Win+H 語音輸入
 IGNORE_STORE = ("windows.immersivecontrolpanel", "microsoft.windowssoundrecorder", "microsoft.windowscamera", "microsoft.screensketch",
-                "microsoft.xboxgam", "microsoftwindows.client.")
+                "microsoft.xboxgam", "microsoft.copilot", "microsoftwindows.client.")
+WINDOWS = os.path.expandvars("%SystemRoot%\\").lower()   # Windows 自己的（語音輸入、即時輔助字幕、音效設定的音量計）都不算，遠端桌面除外
 
 
 def using():
@@ -202,6 +205,29 @@ def using():
     return out
 
 
+WEBVIEW = "msedgewebview2.exe"
+
+
+def family(p):
+    """商店的程式的套件名稱，一般程式是空的。"""
+    buf = ctypes.create_unicode_buffer(256)
+    return "" if _k32.GetPackageFamilyName(p.h, byref(wt.UINT(256)), buf) else buf.value
+
+
+def host(pid, every):
+    """錄音的程序算在哪個程式：(套件名稱或檔名, 是不是商店的)。WebView2 是別的程式的一部分（新版 Teams），往上找。"""
+    exe, me = "", pid
+    for _ in range(8):
+        if pid not in every:
+            break
+        me, (pid, exe) = pid, every[pid]
+        if exe.lower() != WEBVIEW:
+            break
+    h = _k32.OpenProcess(0x1000, False, me)
+    fam = family(Handle(h)) if h else ""
+    return fam or exe, bool(fam)
+
+
 def owner(name, store, start):
     """正在用的那個程序（Handle，多 exe、path），結束時會亮。當機、斷電會留下假的「使用中」，
     所以要真的在跑、而且比 start 早開的才算（重開機後又打開同一個程式的不算）；沒有回 None。"""
@@ -213,11 +239,12 @@ def owner(name, store, start):
         if not h:
             continue
         p, buf, n = Handle(h), ctypes.create_unicode_buffer(1024), wt.DWORD(1024)
-        if store and (_k32.GetPackageFamilyName(h, byref(wt.UINT(1024)), buf) or buf.value != name):
+        if store and family(p) != name:
             continue
-        t = born(p)
-        if 0 < t <= start and (best is None or t < best.t):   # 同一個程式好幾個程序：最早開的是主程式
-            p.t, p.exe, p.path = t, exe, buf.value if _k32.QueryFullProcessImageNameW(h, 0, buf, byref(n)) else exe
+        p.t, p.exe, p.path = born(p), exe, buf.value if _k32.QueryFullProcessImageNameW(h, 0, buf, byref(n)) else exe
+        if store and p.path.lower().startswith(WINDOWS):   # Windows 幫它開的（RuntimeBroker）也掛著它的套件名稱，有時還比較早開
+            continue
+        if 0 < p.t <= start and (best is None or p.t < best.t):   # 同一個程式好幾個程序：最早開的是主程式
             best = p
     return best
 
@@ -239,43 +266,60 @@ class Users:
 
     def __init__(self):
         self.known = {}   # (程式, 開始的時間) → 程序；None 是假的「使用中」，不用每次重找
+        self.heard = {}   # 聲音服務說在錄音的 {程序編號: (程式, 是不是商店的, 第一次看到的時間)}
+        self.web = {}     # 其中是 WebView2 在錄的，登錄檔寫的是 msedgewebview2.exe，不是那個程式
+
+    def _hear(self):
+        """跟 using() 一樣的清單，問的是聲音服務。微軟從 2026 年 9 月起分批讓 Windows 不再寫登錄檔，只看那裡會變成誰都沒在用。"""
+        pids = volume.recording()
+        if pids is not None:   # 問不到就當作沒變
+            new, at = pids - self.heard.keys(), int((time.time() + 11644473600) * 1e7)
+            every = procs() if new else {}
+            self.heard = {p: self.heard.get(p) or (*host(p, every), at) for p in pids}
+            self.web = {p: x for p, x in self.heard.items() if p in self.web or every.get(p, (0, ""))[1].lower() == WEBVIEW}
+        return [("mic", *x) for x in self.heard.values()]
 
     def now(self, skip=()):
         """[{app, exe, use, at, proc}]，先開始用的在前面。"""
-        known, apps = {}, {}
-        for use, name, store, start in using():
+        known, apps, heard = {}, {}, self._hear()
+        for use, name, store, start in using() + heard:
+            if self.web and name.lower().endswith("#" + WEBVIEW):
+                name, store, _ = next(iter(self.web.values()))
             if name.lower().startswith(IGNORE_STORE) if store else name.split("#")[-1].lower() in IGNORE:
                 continue
             p = self.known.get((name, start), 0)
             if p == 0 or p and p.on():
                 p = known.get((name, start)) or owner(name, store, start)
             known[name, start] = p
-            if not p or p.exe.lower() in skip:
+            exe = p.exe.lower() if p else ""
+            if not p or exe in skip or exe in IGNORE or p.path.lower().startswith(WINDOWS) and exe != "mstsc.exe":   # 商店版的 Claude 看套件名稱認不出來
                 continue
-            a, at = apps.setdefault(p.exe.lower(), {"use": "mic", "at": 1e12}), start / 1e7 - 11644473600
-            a.update(app=NAMES.get(p.exe.lower()) or describe(p.path), exe=p.exe, proc=p, at=min(at, a["at"]), use="cam" if "cam" in (use, a["use"]) else "mic")
+            a, at = apps.setdefault(exe, {"use": "mic", "at": 1e12}), start / 1e7 - 11644473600
+            a.update(app=NAMES.get(exe) or describe(p.path), exe=p.exe, proc=p, at=min(at, a["at"]), use="cam" if "cam" in (use, a["use"]) else "mic")
         self.known = known
         return sorted(apps.values(), key=lambda a: a["at"])
 
 
 class Meeting:
-    """連續用 3 秒才算在開會，停 5 秒才算結束：靜音、重連時不要一直跳。"""
+    """連續用 3 秒才算在開會，停 5 秒才算結束：靜音、重連時不要一直跳。
+    開了一陣子的會停 30 秒：換耳機、斷線重連常常不只 5 秒，不能開到一半就把收著的說出來。那個程式整個關掉的不用等。"""
 
     def __init__(self):
-        self.cur, self.edge = None, None
+        self.cur, self.edge, self.since = None, None, 0
 
     def see(self, user, t):
         """user：現在在用的程式，沒有是 None。回傳 (在開會的程式或 None, 幾秒後要再看一次)。"""
         if bool(user) == bool(self.cur):
-            self.edge = None
-            if user:   # 同一個程式重開麥克風：開始的時間不變
-                self.cur = {**user, "at": self.cur["at"]} if user["exe"] == self.cur["exe"] else user
+            gap, self.edge = 0 if self.edge is None else t - self.edge, None
+            if user:   # 同一個程式重開麥克風：開始的時間不變。停了 5 秒以上可能是下一場，要重算，網頁才知道現在開的是哪一件
+                self.cur = {**user, "at": self.cur["at"]} if user["exe"] == self.cur["exe"] and gap <= END else user
             return self.cur, None
         self.edge = t if self.edge is None else self.edge
-        left = (START if user else END) - (t - self.edge)
+        gone = self.cur and "proc" in self.cur and self.cur["proc"].on()
+        left = (START if user else END if gone or self.edge - self.since < 120 else LATE) - (t - self.edge)
         if left > 0:
             return self.cur, left
-        self.cur, self.edge = user, None
+        self.cur, self.edge, self.since = user, None, t
         return self.cur, None
 
 
@@ -307,7 +351,7 @@ class Meet(Source):
                 keys.append(winreg.OpenKey(winreg.HKEY_CURRENT_USER, f"{STORE}\\{cap}"))
             except OSError:
                 pass
-        if not keys:
+        if not keys and volume.recording() is None:
             raise Off("none")
         rings = [Event() for _ in keys]
         for k, ring in zip(keys, rings):
@@ -318,6 +362,8 @@ class Meet(Source):
             apps = users.now(self._skip)
             user = next((a for a in apps if a["at"] > old), None)   # 常駐的語音軟體會一直占著麥克風：太久的不算
             self._now = next(({k: a[k] for k in ("app", "exe", "use", "at")} for a in [user, *apps] if a), None)
+            if not user and meeting.cur and meeting.cur["exe"].lower() in self._skip:   # 剛按了「這個不算」：不用等它停
+                meeting = Meeting()
             cur, soon = meeting.see(user, time.monotonic())
             item = cur and {"id": "meet", "src": cur["app"], "kind": "meet", "icon": cur["use"], "title": cur["app"], "text": "", "at": cur["at"], "go": False}
             if item != shown and not stop.on():
@@ -325,7 +371,7 @@ class Meet(Source):
                 if not (item and shown):
                     self.hub.quiet("meet", bool(item))
                 shown = item
-            i = wait([stop, *rings, self._poke, *(a["proc"] for a in apps)], soon or user and user["at"] - old)
+            i = wait([stop, *rings, self._poke, *(a["proc"] for a in apps)], min(x for x in (soon, user and user["at"] - old, EAR_ON if users.heard else EAR) if x))
             if i == 0:
                 return
             if i and i <= len(keys):
@@ -362,13 +408,13 @@ class Focus(Source):
 
     def __init__(self, hub):
         super().__init__(hub)
-        self._mode = ""   # focus 專注模式、dnd 勿擾
+        self._mode, self._usual = "", False   # _mode：focus 專注模式、dnd 勿擾。_usual：勿擾一直開著，不算
 
     def status(self):
-        return {**super().status(), "now": bool(self._mode)}
+        return {**super().status(), "now": bool(self._mode), "usual": self._usual}
 
     def _clear(self):
-        self._mode = ""
+        self._mode, self._usual = "", False
         super()._clear()
         self.hub.quiet("focus", False)
 
@@ -383,11 +429,11 @@ class Focus(Source):
             if dnd:
                 offs.append((dnd.remove_notification_mode_changed, dnd.add_notification_mode_changed(lambda *_: ring.set())))
             # 有人勿擾一直開著，照算的話行程提醒永遠出不來：一開始就開著的、開了太久的都不算（usual）
-            self._mode, self._why, usual, at = "", "", True, 0
+            self._mode, self._why, self._usual, at = "", "", True, 0
             while True:
                 on = bool(dnd) and int(dnd.notification_mode) != 0
-                usual = on and (usual or self._mode == "dnd" and time.time() - at > TOO_LONG)
-                mode = "focus" if foc and foc.is_focus_active else "dnd" if on and not usual else ""
+                self._usual = on and (self._usual or self._mode == "dnd" and time.time() - at > TOO_LONG)
+                mode = "focus" if foc and foc.is_focus_active else "dnd" if on and not self._usual else ""
                 if stop.on():
                     return
                 if mode != self._mode:
@@ -439,6 +485,7 @@ BT_PROPS = (_KEY * 4)(_KEY(_guid("a45c254e-df1c-4efd-8020-67d146a850e0"), 14),  
                       _KEY(_guid("104ea319-6ee2-4701-bd47-8ddbf425bbe5"), 2),    # 電量 %，沒連著時是上次的
                       _KEY(_guid("8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c"), 2))    # 容器編號：同一個東西的好幾個節點一樣
 SOUND = re.compile(r"\{(0000110b|0000111e|00001108|0000184e)-|^BTHHFENUM", re.I)   # 音樂、通話、LE Audio 的節點
+PHONE = re.compile(r"\{0000111f-", re.I)   # 用電腦接手機的電話：聲音的節點跟耳機一樣，但它是手機
 LOW, OK_AGAIN = 20, 30
 
 
@@ -462,12 +509,12 @@ def bt_nodes():
 
 def paired(nodes):
     """配對過的裝置 {容器編號: {name, on, pct, head}}：同一副耳機的節點合成一個，只有服務、沒有裝置本身的不算。"""
-    out = {}
+    out, phones = {}, {box for path, *_, box in nodes if PHONE.search(path)}
     for path, name, on, pct, box in nodes:
         d = out.setdefault(box, {"name": "", "on": False, "pct": None, "head": False})
-        if re.match(r"BTH(ENUM|LE)\\DEV_", path, re.I):
-            d["name"] = clean(name, 60)
-        d["on"], d["head"] = d["on"] or on, d["head"] or bool(SOUND.search(path))
+        if re.match(r"BTH(ENUM|LE)\\DEV_", path, re.I):   # 傳統藍牙和 LE 各一個，不一定都有名稱
+            d["name"] = clean(name, 60) or d["name"]
+        d["on"], d["head"] = d["on"] or on, d["head"] or bool(SOUND.search(path)) and box not in phones
         d["pct"] = pct if d["pct"] is None else d["pct"]
     return {box: d for box, d in out.items() if d["name"]}
 
@@ -477,6 +524,10 @@ class Devices:
 
     def __init__(self):
         self.all, self.told = None, {}
+
+    def back(self):
+        """藍牙關掉又打開：現在連著的都是剛接上的，但上次的電量、說過快沒電了要記得。"""
+        self.all = {box: {**s, "on": False, "until": None} for box, s in (self.all or {}).items()}
 
     def see(self, found, t):
         """回傳 ([(head 或 low, 名稱, 電量)], 1 秒後要不要再看)。"""
@@ -498,8 +549,8 @@ class Devices:
                 if d["head"]:
                     if t - self.told.get(name, -99) > 60:   # 訊號不好一直斷、兩個節點各連一次：說一次就好
                         out.append(("head", name, pct))
+                        s.update(pct=pct, low=s["low"] or pct is not None and pct <= LOW)   # 說了才算說過快沒電
                     self.told[name] = t
-                    s.update(pct=pct, low=s["low"] or pct is not None and pct <= LOW)
             if pct is not None:
                 if pct >= OK_AGAIN:
                     s["low"] = False
@@ -526,7 +577,7 @@ class Bluetooth(Source):
 
     def __init__(self, hub):
         super().__init__(hub)
-        self._list = []
+        self._list, self._devs = [], Devices()
 
     def status(self):
         return {**super().status(), "list": self._list}
@@ -552,17 +603,18 @@ class Bluetooth(Source):
         told = _TOLD(told)
         bad = _cm.CM_Register_Notification(byref(_NOTIFY(ctypes.sizeof(_NOTIFY), 0, 1, 0, held[0].h)), None, told, byref(n))
         try:
-            devs, look = Devices(), 0
-            if self._why == "none":   # 剛剛還沒有藍牙：現在連著的都是剛接上的
-                devs.all = {}
-            self._why = ""
+            if self._why == "none":   # 剛剛還沒有藍牙
+                self._devs.back()
+            else:
+                self._devs = Devices()
+            self._why, look = "", 0
             while not state["gone"] and bt_radio():   # 在設定裡關掉藍牙不一定有通知
                 found, t = paired(bt_nodes()), time.monotonic()
-                says, soon = devs.see(found, t)
+                says, soon = self._devs.see(found, t)
                 self._list = sorted(({"name": d["name"], "pct": d["pct"], "on": d["on"]} for d in found.values()), key=lambda d: (not d["on"], d["name"]))
                 for what, name, pct in says:
                     if not stop.on():
-                        self.hub.say(what, id="bt", src="Bluetooth", title=name, **({} if pct is None else {"pct": pct}))
+                        self.hub.say(what, id=f"bt:{name}", src="Bluetooth", title=name, **({} if pct is None else {"pct": pct}))
                 # 收到過連線通知的就靠它，一分鐘讀一次電量；沒收到過的 10 秒看一次（一次 3 ms）
                 i = wait([stop, ring], 1 if soon or t < look else 60 if state["heard"] else 10)
                 if i == 0:

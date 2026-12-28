@@ -68,7 +68,7 @@ pip install -r requirements.txt
 | `lyric_island.py` | 主程式：系統匣、給網頁呼叫的函式 |
 | `wvhost.py` | 視窗外殼：透明視窗＋WebView2、網頁和 Python 互相呼叫 |
 | `media.py` | 讀 Windows 媒體控制、播放控制 |
-| `volume.py` | Spotify 在音量混合器裡的音量 |
+| `volume.py` | Spotify 在音量混合器裡的音量，還有誰在用麥克風 |
 | `backdrop.py` | 毛玻璃：截島後面的畫面、模糊 |
 | `gcal.py` | 行事曆：抓 Google 和別家的 iCal、展開重複的活動 |
 | `link.py` | 連動：收集下面幾個來源的事、交給網頁畫，開關各自獨立 |
