@@ -1947,7 +1947,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
     <h1>歌詞靈動島 測試版</h1>
     <div class="langsw" role="group" aria-label="介面語言 / Language"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div>
   </div>
-  <p class="what">放在電腦螢幕上方的一顆小島。用 Spotify 播歌時，歌詞出現在島上或螢幕兩側；沒播歌時顯示時間和接下來的行程。</p>
+  <p class="what">放在電腦螢幕上方的一顆小島。用 Spotify 播歌時，歌詞出現在島上或螢幕兩側；沒播歌時顯示時間和接下來的行程。打開「連動」，Claude 在等你、檔案下載好、自己的程式跑到幾 %，島也會說。</p>
   <p class="dl"><a href="https://github.com/jfts0310/lyric-island/releases/download/latest/LyricIsland.exe">下載 Windows 版</a><span>免費，不用登入，也不用 Premium。要有 Windows 10 或 11 和 Spotify 電腦版（網頁版不行）</span><span data-en="Open it to install. If the browser says it isn&#39;t commonly downloaded: ⋯ → Keep → Keep anyway. If Windows says it protected your PC: More info → Run anyway. Code on &lt;a class=&quot;src&quot; href=&quot;https://github.com/jfts0310/lyric-island&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;GitHub&lt;/a&gt;.">打開就會裝好，可能擋兩次。瀏覽器說「不常下載」：按「⋯」→「保留」，直到「仍要保留」。Windows 說「已保護您的電腦」：按「其他資訊」→「仍要執行」。程式碼在 <a class="src" href="https://github.com/jfts0310/lyric-island" target="_blank" rel="noopener">GitHub</a>。</span><button class="sound-btn" style="margin:0" type="button" data-goto="spSettings">不下載，在網頁上試（要 Client ID）</button></p>
   <p class="upd" id="appUpd" hidden><b>程式有新版</b><span>下載後，先從螢幕右下角的圖示結束現在這個，再開新的。設定都會留著。</span><a href="https://github.com/jfts0310/lyric-island/releases/tag/latest" target="_blank" rel="noopener">下載</a></p>
   <p class="lead" data-en="The island above is a working demo: hover to expand it, drag to move it. Songs and lyrics are made up, and the two bubbles next to it are your schedule and shortcuts. The row below switches backgrounds and demo songs; under that you pick a style. Questions or ideas? Post them on &lt;a href=&quot;https://github.com/JFTS0310/lyric-island/issues&quot;&gt;GitHub Issues&lt;/a&gt;.">上面的島是可以操作的示範，滑鼠移上去會展開，按住可以拖。歌和歌詞都是自己寫的；旁邊兩顆小圓是行程和捷徑。下面這排換背景和示範歌，再往下選樣式。有問題或建議請到 <a href="https://github.com/JFTS0310/lyric-island/issues">GitHub Issues</a> 回報。</p>
@@ -1989,6 +1989,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
             <option value="Microsoft JhengHei">微軟正黑體</option>
           </select><span></span></div>
         <p class="readout" id="fontInfo" data-dyn></p>
+        <details class="fpk" id="fontPk"><summary>看每個中文字體的樣子</summary><div data-dyn></div></details>
         <div class="row"><label for="fontEn">英文字體</label><select id="fontEn" data-dyn></select><span></span></div>
         <div class="row" id="fontEnOwnRow" hidden><label for="fontEnOwn">字體名稱</label><input type="text" id="fontEnOwn" maxlength="60" spellcheck="false" autocomplete="off" placeholder="例如：Georgia"><span></span></div>
         <p class="readout" id="fontEnMiss" data-dyn role="status" hidden></p>
@@ -2345,13 +2346,13 @@ const EN = {
   "連結裡的行程讀不出來": "Couldn't read the events in that link", "換成新的 {n} 筆": "Replaced with {n} event(s)", "加入了 {n} 筆": "Added {n} event(s)", "這些行程已經在裡面了": "These events are already in your list", "，{n} 筆日期看不懂，放在今天": "; {n} had an unreadable date and went to today", "，{n} 筆時間看不懂，當成整天": "; {n} had an unclear time and became all-day",
   "螢幕兩側": "Screen sides", "歌詞在螢幕左右兩邊輪流出現，中文日文直排、英文橫排（可以改）；島上只放歌名和控制。": "Lyrics take turns on the left and right of the screen: vertical for Chinese and Japanese, horizontal for English (you can change it). The island only shows the title and controls.",
   "直排或橫排": "Direction", "中文歌": "Chinese songs", "日文歌": "Japanese songs", "英文歌": "English songs", "直排": "Vertical", "橫排": "Horizontal",
-  "英文字體": "English font", "日文字體": "Japanese font", "字體名稱": "Font name", "看每個英文字體的樣子": "See the English fonts", "看每個日文字體的樣子": "See the Japanese fonts", "例如：Georgia": "e.g. Georgia", "例如：Yu Mincho": "e.g. Yu Mincho",
+  "英文字體": "English font", "日文字體": "Japanese font", "字體名稱": "Font name", "看每個英文字體的樣子": "See the English fonts", "看每個中文字體的樣子": "See the Chinese fonts", "看每個日文字體的樣子": "See the Japanese fonts", "例如：Georgia": "e.g. Georgia", "例如：Yu Mincho": "e.g. Yu Mincho",
   "自動（搭配上面的字體）": "Auto (matches the font above)", "自己輸入…": "Type a name…", "自動": "Auto",
   "雜誌標題": "Magazine", "細緻古典": "Fine classic", "電影片名": "Film title", "濃黑海報": "Bold poster", "窄長海報": "Tall poster", "寬體未來感": "Wide, futuristic", "藝廊": "Gallery", "科技": "Tech", "復古幾何": "Retro geometric", "七〇年代": "Seventies", "隨手寫": "Handwritten", "花體": "Script", "麥克筆": "Marker", "打字機": "Typewriter", "像素": "Pixel", "歌德體": "Blackletter",
   "典雅明朝": "Elegant Mincho", "古書": "Old book", "裝飾明朝": "Decorative Mincho", "毛筆": "Brush", "細筆手寫": "Fine pen", "圓圓手寫": "Round handwriting", "圓胖": "Chubby", "粗筆": "Fat brush", "厚重海報": "Heavy poster", "熱血漫畫": "Manga", "活潑": "Lively", "火柴棒": "Matchstick", "點陣": "Dot matrix", "立體空心": "3D outline", "雙線": "Double line",
   "直排離左右邊": "Vertical: side gap", "直排離上面": "Vertical: top gap", "橫排離左右邊": "Horizontal: side gap", "橫排離上下邊": "Horizontal: top/bottom gap", "出現方式": "Entrance", "淡入": "Fade in",
   "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "黑字或白字": "Black or white text", "每個字看自己後面": "Per character", "整句同一個顏色": "One color per line", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "不動": "Stay", "歌詞在螢幕兩側": "Lyrics on both sides",
-  "放在電腦螢幕上方的一顆小島。用 Spotify 播歌時，歌詞出現在島上或螢幕兩側；沒播歌時顯示時間和接下來的行程。": "A small island at the top of your computer screen. When Spotify plays, lyrics show on the island or at the sides of the screen; when nothing is playing, it shows the time and what's next on your schedule.",
+  "放在電腦螢幕上方的一顆小島。用 Spotify 播歌時，歌詞出現在島上或螢幕兩側；沒播歌時顯示時間和接下來的行程。打開「連動」，Claude 在等你、檔案下載好、自己的程式跑到幾 %，島也會說。": "A small island at the top of your computer screen. When Spotify plays, lyrics show on the island or at the sides of the screen; when nothing is playing, it shows the time and what's next on your schedule. Turn on Integrations and it also tells you when Claude is waiting or a download is done, and how far along your program is.",
   "下載 Windows 版": "Download for Windows", "免費，不用登入，也不用 Premium。要有 Windows 10 或 11 和 Spotify 電腦版（網頁版不行）": "Free, no login or Premium. Needs Windows 10 or 11 and the Spotify desktop app.",
   "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Colors", "歌詞的樣子": "Look", "島": "Island", "小圓": "Bubbles", "連動": "Integrations", "島上會說": "Shown on the island", "先不提醒": "Hold reminders", "給別的程式": "For other programs", "藍牙耳機和電量": "Bluetooth headphones", "下載完成": "Finished downloads", "別的程式的通知": "App notifications", "開會時先不提醒": "During meetings", "Windows 專注模式": "Windows focus", "開放接口": "Local API", "讓電腦上的 Claude 看我打的行程": "Let Claude on this PC read my plans", "重要的照樣會跳，其他的結束後一次說": "Important ones still show. The rest come together afterwards", "只有這台電腦連得到，要有金鑰。不能執行指令、不能開檔案": "Reachable only from this PC, with a key. It can't run commands or open files.", "怎麼用": "How to use it", "範例、island.py、試一則、換金鑰": "Examples, island.py, a test, new key", "複製範例": "Copy an example", "貼上去跑，島的右邊會說「跑完了」": "Paste and run it: the island says it's done", "Python 小檔": "Python helper", "放在自己的程式旁邊，一行就能用": "Put it next to your script and use one line", "存 island.py": "Save island.py", "送一則試試看": "Send a test", "送出": "Send", "金鑰": "Key", "等於密碼，外流了才要換": "Like a password. Change it only if it leaked.", "換一把金鑰": "New key", "舊的會不能用，再按一次": "Old key stops working. Press again", "完整說明": "Full guide", "打開網頁": "Open page", "去打開": "Turn on", "這個不算": "Not a meeting", "不算開會": "not a meeting", "改回來": "Undo", "存好了": "Saved", "送出了": "Sent", "結束後會說": "Held for later", "多了「連動」，按這裡看看": "Integrations are here. Click to see", "沒有成功": "Didn't work", "在等你、做完了，右邊小圓會說": "The right circle says when it needs you or finishes", "接上、快沒電時說一次": "Says when they connect or run low", "下載好說一次，點了打開資料夾": "Says when a file is ready. Click to show it", "選幾個程式，Windows 的通知也放到島上": "Pick apps whose Windows notifications show here too", "有程式用麥克風、鏡頭時先收著，結束再說": "Quiet while an app uses the mic or camera", "專注、勿擾打開時先收著。一直開著的勿擾不算": "Quiet once focus or Do not disturb turns on (not if it's always on)", "讓這台電腦上的程式送通知、進度、問題到島上": "Programs on this PC can send notices, progress and questions", "在島上打的行程、待辦，這台電腦上的 Claude 也讀得到": "Claude on this PC can read plans and to-dos typed on the island", "這台沒有裝 Claude Code": "Claude Code isn't on this PC", "Claude Code 太舊，更新後就能用": "Update Claude Code to use this", "這台沒有藍牙，或藍牙關著": "No Bluetooth, or it's off", "找不到「下載」資料夾": "Can't find the Downloads folder", "這版 Windows 不支援": "Not supported on this Windows version", "Windows 還沒開放讀通知": "Windows hasn't allowed reading notifications", "找不到可以用的埠": "No free port", "讀不到，關掉再打開試試": "Can't read it. Try off and on", "{n} 個": "{n} open", "{n} 個在跑": "{n} running", "現在沒有開著的": "None open now", "現在沒接耳機": "None connected now", "看「{x}」資料夾": "Watching the {x} folder", "還沒選程式": "No apps picked yet", "{x} 在用鏡頭": "{x} is using the camera", "{x} 在用麥克風": "{x} is using the mic", "現在沒在開會": "Not in a meeting", "現在開著": "On now", "現在沒開": "Off now", "埠 {n}": "Port {n}", "最近：{x}，{t}": "last: {x}, {t}", "別的程式": "another program", "{t}前": "{t} ago", "{n} 件行程、{m} 件待辦": "{n} plan(s), {m} to-do(s)", "還沒看到通知。有程式跳過一次通知，就會列在這裡": "No notifications yet. An app shows up here after its first one", "更多": "More", "兩側歌詞離邊": "Side lyrics", "開機和顯示": "Startup and display", "備份和版本": "Backup and version",
   "存到電腦": "Save fonts", "跳出距離、歪斜、彈性": "Jump, tilt, bounce", "展開的彈性和時間": "Bounce and speed", "濃度、模糊、圓角": "Tint, blur, corners", "島上的功能在哪裡": "Where things are on the island", "加行程、計時、整首歌詞、音量、右鍵": "Events, timers, full lyrics, volume, right-click",
@@ -2732,16 +2733,21 @@ const PRESETS = [
          fxSpectrum: true, fxRim: true, beatAmt: 60, glowColor: "cover" } },
 ];
 
-// 英文、日文字體的選單和字樣。字樣只抓要顯示的那幾個字，檔案很小；打開才抓
+// 英文、日文字體的選單和字樣，中文字體的字樣。字樣只抓要顯示的那幾個字，檔案很小；打開才抓
+const FPK = { zh: ["fontPk", "夜裡的歌聲"], en: ["fontEnPk", "Midnight"], ja: ["fontJaPk", "夜の改札"] };
+const ZHF = [["Noto Sans TC", "思源黑體"], ["Noto Serif TC", "思源宋體"], ["Chiron Sung HK", "昭源宋體"], ["Cactus Classical Serif", "仙人掌明體"], ["LXGW WenKai TC", "霞鶩文楷"],
+  ["LXGW WenKai Mono TC", "霞鶩文楷 等寬"], ["Chiron GoRound TC", "昭源圓體"], ["Huninn", "粉圓"], ["Iansui", "芫荽"], ["Microsoft JhengHei", "微軟正黑體"]];
 let fpkLang = "";
 function syncFontPick() {
   if (fpkLang !== UI_LANG) {
     fpkLang = UI_LANG;
+    $("fontPk").lastElementChild.innerHTML = ZHF.map(([n, w]) => `<button type="button" data-f="${n}" title="${T(w)}"><b lang="zh-Hant-TW" style="font-family:'${n === "Microsoft JhengHei" ? "" : "pv "}${n}'">${FPK.zh[1]}</b><span>${T(w).split(" (")[0]}</span></button>`).join("");
     [["en", "fontEn"], ["ja", "fontJa"]].forEach(([g, id]) => {
       $(id).innerHTML = `<option value="">${T("自動（搭配上面的字體）")}</option>` + XF[g].map(([n, , w]) => `<option value="${n}">${T(w)}｜${n}</option>`).join("") + `<option value="*">${T("自己輸入…")}</option>`;
-      $(id + "Pk").lastElementChild.innerHTML = [["", "", "自動"], ...XF[g]].map(([n, , w]) => `<button type="button" data-f="${n}" title="${n}"><b lang="${g}"${n ? ` style="font-family:'pv ${n}'"` : ""}>${g === "en" ? "Midnight" : "夜の改札"}</b><span>${T(w)}</span></button>`).join("");
+      $(id + "Pk").lastElementChild.innerHTML = [["", "", "自動"], ...XF[g]].map(([n, , w]) => `<button type="button" data-f="${n}" title="${n}"><b lang="${g}"${n ? ` style="font-family:'pv ${n}'"` : ""}>${FPK[g][1]}</b><span>${T(w)}</span></button>`).join("");
     });
   }
+  $("fontPk").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === S.font)));
   ["fontEn", "fontJa"].forEach(id => {
     const v = S[id] || "", own = !!v && ![...$(id).options].some(o => o.value === v), row = $(id + "OwnRow"), inp = $(id + "Own");
     if (own || !row._open) { $(id).value = own ? "*" : v; row.hidden = !own; } else $(id).value = "*";
@@ -2750,11 +2756,11 @@ function syncFontPick() {
   });
 }
 async function fontSamples(g) {
-  const box = $(g === "en" ? "fontEnPk" : "fontJaPk");
+  const box = $(FPK[g][0]), F = XF[g] || ZHF.filter(([n]) => n !== "Microsoft JhengHei");
   if (box._got) return;
   box._got = true;
   try {
-    const u = "https://fonts.googleapis.com/css2?" + XF[g].map(([n, w]) => "family=" + n.replace(/ /g, "+") + (w === "700" ? ":wght@700" : "")).join("&") + "&text=" + encodeURIComponent(g === "en" ? "Midnight" : "夜の改札");
+    const u = "https://fonts.googleapis.com/css2?" + F.map(([n, w]) => "family=" + n.replace(/ /g, "+") + (w === "700" ? ":wght@700" : "")).join("&") + "&text=" + encodeURIComponent(FPK[g][1]);
     const st = document.createElement("style");
     st.textContent = (await (await fetch(u)).text()).replace(/font-family: '/g, "font-family: 'pv ");   // 換個名字，不要跟完整的字體搞混
     document.head.append(st);
@@ -5206,6 +5212,8 @@ function previewLang(g) {
   if (songLang() !== g) setTrack(i);
   if (t < TIMES[1]) t = TIMES[1];
 }
+$("fontPk").addEventListener("toggle", () => { if ($("fontPk").open) fontSamples("zh"); });
+$("fontPk").addEventListener("click", e => { const b = e.target.closest("[data-f]"), f = $("font"); if (b) { f.value = b.dataset.f; ["input", "change"].forEach(k => f.dispatchEvent(new Event(k, { bubbles: true }))); } });
 [["fontEn", "en"], ["fontJa", "ja"]].forEach(([id, g]) => {
   const row = $(id + "OwnRow"), own = $(id + "Own");
   const set = v => { S[id] = v; apply(); saveMine(); renderMine(); markPreset(); previewLang(g); if (cur >= 0) showLine(cur); };
