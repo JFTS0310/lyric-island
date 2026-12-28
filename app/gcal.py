@@ -1,4 +1,5 @@
-"""Google 行事曆（唯讀）：讀使用者存在 gcal.txt 的 iCal 網址（在設定裡按「貼上」加入，或自己打開檔案貼），整理成網頁要的行程。
+"""行事曆（唯讀）：讀使用者存在 gcal.txt 的 iCal 網址（在設定裡按「貼上」加入，或自己打開檔案貼），整理成網頁要的行程。
+Google 日曆，和給得出 .ics 網址的別家（Moodle、Canvas、Outlook、Todoist、iCloud…）都可以。
 
 私人 iCal 網址等同密碼：只留在使用者電腦的 gcal.txt，不傳給網頁、不寫進 log。
 """
@@ -7,6 +8,7 @@ import hashlib
 import html
 import json
 import logging
+import math
 import os
 import re
 import threading
@@ -23,13 +25,18 @@ log = logging.getLogger("gcal")
 DAYS = 42          # 往後看幾天，全部列出來（一週課表可以看到第 6 週）
 FAR = 125          # 再往後到第幾天只列單次活動（口試、放榜這種），每週重複的課不列
 EVERY = 300        # 幾秒重抓一次
+SLOW = 900         # 別家的（學校網站）隔久一點
 RETRY = 60         # 抓失敗時幾秒後再試
 MAX_BYTES = 30 * 2 ** 20
 NO_CLASS = re.compile(r"停課|取消|放假|不上課|no class|cancel", re.I)
-AHEAD = re.compile(r"提前提醒\s*[:：]?\s*(\d{1,2})\s*天")   # 活動說明裡寫了就照這個天數提早提醒（說明只另外拿會議連結，其他內容不給網頁）
+AHEAD = re.compile(r"提前提醒\s*(?:[:：]\s*)?(\d{1,2})\s*天")   # 活動說明裡寫了就照這個天數提早提醒（說明只另外拿會議連結，其他內容不給網頁）
 URL_OK = re.compile(r"https://calendar\.google\.com/calendar/ical/([^/\s?#]+)/(?:private-[\w-]+|public)/basic\.ics")
+ICS = re.compile(r"https://(?!calendar\.google\.com/)(?:[\w-]+\.)+[a-z]{2,24}(?::\d{1,5})?/[^\s<>\"'\\]{4,2000}", re.I)   # 別家的：加之前先抓抓看是不是日曆
+LOOKS = re.compile(r"\.ics(?:[?#]|$)|/calendar/export_execute\.php\?|/export/ical", re.I)   # 等使用者複製時，像這樣的才去抓
+TOO_OFTEN = ("SECONDLY", "MINUTELY", "HOURLY")   # 展開會有幾百萬筆
 TEMPLATE = """# 把 Google 行事曆的「iCal 格式的私人網址」貼在最下面，一行一個，存檔後幾秒內島就會讀到。
 # 在哪裡找：電腦開 Google 日曆 → 右上角齒輪「設定」→ 左邊點你的日曆 → 最下面「整合日曆」→「iCal 格式的私人網址」→ 複製。
+# 別家的也可以，只要給得出 .ics 網址：Moodle（行事曆 → 匯出 → 取得行事曆網址）、Canvas（行事曆 → 行事曆訂閱源）、Outlook、Todoist、iCloud。
 # 這個網址等同密碼，拿到的人看得到你所有行程，不要傳給別人。不小心外流時，在同一個地方按「重設」，再貼新的。
 # 開頭是 # 的行不會讀。不想連動了就把網址刪掉。
 
@@ -50,7 +57,7 @@ GOOGLE = re.compile(r"https://www\.google\.com/url\?(?:[^\s<>\"']*?&)?q=([^&\s<>
 def meet_url(ev):
     """Google 自己的會議欄位 → 地點 → 說明。說明是 HTML，連結可能被 Outlook 或 Google 包過一層。"""
     for k in ("X-GOOGLE-CONFERENCE", "LOCATION", "DESCRIPTION"):
-        s = html.unescape(str(ev.get(k) or ""))
+        s = html.unescape(str(ev.get(k) or "")[:20000])   # 太長的，比對時整個程式會停好幾秒
         for wrap in (SAFE, GOOGLE):
             s = wrap.sub(lambda m: urllib.parse.unquote(m[1]), s)
         m = MEET.search(s)
@@ -66,11 +73,17 @@ def read_urls(text):
         line = re.sub(r"^webcal://", "https://", line.strip().strip("\"'<>"))
         if not line or line.startswith("#"):
             continue
-        if not URL_OK.fullmatch(line):
+        if not (URL_OK.fullmatch(line) or ICS.fullmatch(line)):
             bad += 1
         elif line not in urls:
             urls.append(line)
     return urls, bad
+
+
+def who(url):
+    """日曆的代號，給設定頁看、移除時認。Google 是帳號；別家是網站名稱加幾個字（同一個網站可能有兩個），看不出網址。"""
+    m = URL_OK.fullmatch(url)
+    return urllib.parse.unquote(m[1]) if m else urllib.parse.urlsplit(url).hostname + "/" + hashlib.sha1(url.encode()).hexdigest()[:4]
 
 
 def _local(v, tz):
@@ -123,6 +136,46 @@ def _fix_yearly(cal):
             rule["BYMONTH"] = [ev["DTSTART"].dt.month]
 
 
+def _tame(cal):
+    """別家的日曆：一天超過 24 次的、間隔寫 0 的算不完，不展開，只留第一次。活動裡面的提醒用不到，拿掉（一層包一層的會吃光記憶體）。"""
+    often = lambda x: (str((x.get("FREQ") or [""])[0]).upper() in TOO_OFTEN or 0 in (x.get("INTERVAL") or [])
+                       or math.prod(len(x.get(k) or "1") for k in ("BYHOUR", "BYMINUTE", "BYSECOND")) > 24)
+    for ev in cal.walk("VEVENT"):
+        ev.subcomponents = []
+        rule = ev.get("RRULE")
+        if any(often(x) for x in (rule if isinstance(rule, list) else [rule]) if isinstance(x, dict)):
+            del ev["RRULE"]
+
+
+# Moodle 的事件名稱是「作業一已經過期」「小考一 關閉」「小考一 啟用」（中文語言包就這樣寫），還沒到就寫過期會看錯
+MOODLE = [(re.compile(p, re.I), t) for p, t in (
+    (r"(.+?)\s*已經過期無法計分|(.+?) is due to be graded", ("評分截止", "grading due")),
+    (r"這 ?SCORM ?活動在'(.+)'關閉|(.+?)\s*(?:已經過期|已?到期|已?關閉|應該要完成)|(.+?) (?:is due|closes|should be completed)", ("截止", "due")),
+    (r"這 ?SCORM ?活動在'(.+)'啟用|(.+?)\s*(?:已?開啟|啟用)|(.+?) opens", ("開放", "opens")))]
+CUT = re.compile(r"截止|繳|期限|deadline|due\b", re.I)
+
+
+def _school(ev, name, moodle):
+    """Moodle、Canvas 的活動：（名稱, 課名）。期限類寫清楚是「截止」，島才會提早提醒。不是學校的回 None。"""
+    uid = str(ev.get("UID") or "")
+    if moodle:
+        course = " ".join(str(c) for c in getattr(ev.get("CATEGORIES"), "cats", []))
+        for rule, (zh, en) in MOODLE:
+            m = rule.fullmatch(name)
+            if m and ev.start == ev.end:
+                name = next(filter(None, m.groups()))
+                name += "" if zh == "截止" and CUT.search(name) else f" {zh if re.search('[\u4e00-\u9fff]', name + course) else en}"
+                break
+        return name, course
+    if uid.startswith("event-"):   # Canvas：「作業一 [EE101]」
+        m = re.fullmatch(r"(.*\S)\s*\[([^\[\]]{1,60})\]", name)
+        name, course = (m[1], m[2]) if m else (name, "")
+        if "assignment" in uid and not CUT.search(name):
+            name += " 截止" if re.search("[\u4e00-\u9fff]", name + course) else " due"
+        return name, course
+    return None
+
+
 def _few(ev):
     """只重複幾次的（7 次以內，或兩週內就結束）。"""
     rule = ev.get("RRULE")
@@ -143,6 +196,8 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
     之後到第 far 天只留單次活動。跨日的每一筆都有 to（真正的最後一天，可能超過讀的範圍）。"""
     cal = icalendar.Calendar.from_ical(text)
     _fix_yearly(cal)
+    _tame(cal)
+    moodle = "Moodle" in str(cal.get("PRODID") or "")
     since = today - dt.timedelta(days=back)
     last, end_far = today + dt.timedelta(days=days - 1), today + dt.timedelta(days=max(far, days) - 1)
     repeats = {str(ev.get("UID")) for ev in cal.walk("VEVENT") if ev.get("RRULE") or ev.get("RDATE") or ev.get("RECURRENCE-ID")}
@@ -168,8 +223,9 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
         key = hashlib.sha1(f'{owner}|{ev.get("UID")}|{start.isoformat()}'.encode()).hexdigest()[:12]
         # k：同一個活動（改時間也一樣）用同一個，提早提醒的設定記在這上面
         k = "g" + hashlib.sha1(f'{owner}|{uid}{tag}'.encode()).hexdigest()[:12]
-        base = {"id": "g" + key, "k": k, "d0": d0.isoformat(), "r": uid in repeats and not own, "title": " ".join(str(ev.get("SUMMARY") or "").split())[:80],
-                "note": " ".join(str(ev.get("LOCATION") or "").split())[:80]}
+        title, course = _school(ev, " ".join(name.split()), moodle) or (name, "")
+        note = "・".join(x for x in (course, " ".join(str(ev.get("LOCATION") or "").split())) if x)
+        base = {"id": "g" + key, "k": k, "d0": d0.isoformat(), "r": uid in repeats and not own, "title": " ".join(title.split())[:80], "note": note[:80]}
         u = meet_url(ev)
         if u:
             base["u"] = u   # 只給網頁的「加入會議」；不放進 agenda（連結可能帶密碼）
@@ -207,11 +263,23 @@ def parse(text, today, owner="", tz=None, days=DAYS, far=FAR, back=0):
     return sorted(out, key=lambda e: (e["date"], e["time"] or "99:99", e["title"]))
 
 
-def _fetch(url):
+class _Https(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.lower().startswith("https://"):
+            raise NotCalendar   # 網址等同密碼，不能轉到沒加密的
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _fetch(url, seconds=20):
     req = urllib.request.Request(url, headers={"User-Agent": "LyricIsland", "Cache-Control": "no-cache"})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        data = r.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES or not data.lstrip().startswith(b"BEGIN:VCALENDAR"):
+    data, end = bytearray(), time.monotonic() + 3 * seconds   # timeout 只管每一次等多久；一直給一點點的，總共也不能等太久
+    with urllib.request.build_opener(_Https).open(req, timeout=seconds) as r:
+        while len(data) <= MAX_BYTES and (part := r.read1(65536)):
+            data += part
+            if time.monotonic() > end:
+                raise OSError("too slow")
+    data = data.lstrip(b"\xef\xbb\xbf \t\r\n")
+    if len(data) > MAX_BYTES or not data.startswith(b"BEGIN:VCALENDAR"):
         raise NotCalendar
     if b"END:VCALENDAR" not in data[-200:]:
         raise OSError("cut short")   # 下載到一半斷掉：當成沒連上，留著上次的行程
@@ -219,9 +287,9 @@ def _fetch(url):
 
 
 def _calname(text, owner):
-    """設定裡列出來的日曆名稱：Google 匯出的名稱，沒有就用帳號。"""
-    m = re.search(r"(?m)^X-WR-CALNAME:(.*?)\r?$", text[:4000])
-    return (m[1].strip() if m else "")[:60] or owner
+    """設定裡列出來的日曆名稱：檔案裡寫的名稱，沒有就用帳號或網站名稱。"""
+    m = re.search(r"(?m)^X-WR-CALNAME(?:;[^:\r\n]*)?:(.*?)\r?$", text[:4000])
+    return (re.sub(r"\\(.)", r"\1", m[1]).strip() if m else "")[:60] or ("Moodle " if "Moodle" in text[:600] else "") + owner.split("/")[0]
 
 
 def _merge(lists):
@@ -252,6 +320,8 @@ class Calendar:
         self._wake = threading.Event()
         self._watch, self._watch_id, self._gone = "off", 0, set()
         self._parsed = {}      # 網址 → (內容指紋＋日期, 行程)，內容沒變就不重算
+        self._when = {}        # 別家的網址 → 上次抓到的時間
+        self._mine, self._last = None, ([], [], None)   # _mine：島上自己打的行程（使用者有打開才給）
         self._snap = {"v": 0, "state": "", "events": [], "cals": 0, "at": "", "list": []}
         self._texts, self._bad, self._good, self._saved, self._fails = {}, {}, 0.0, 0.0, 0   # _bad：連續幾次說網址不能用；_good：上次抓到的時間
         try:
@@ -272,9 +342,12 @@ class Calendar:
     def reload(self):
         self._wake.set()
 
-    def add(self, text):
-        """加一個網址（使用者從 Google 日曆複製的）。ok＝加好了，same＝本來就有，bad＝不是 iCal 私人網址。"""
+    def add(self, text, auto=False, fetch=_fetch):
+        """加一個網址（使用者複製的）。ok＝加好了，same＝本來就有，bad＝不是日曆的網址，net＝連不上那個網站。
+        別家的先抓抓看：隨便一個網頁的網址也是 https 開頭。auto：在看剪貼簿，不像日曆的連抓都不要抓。"""
         new, _ = read_urls(str(text or "")[:5000])
+        if auto:
+            new = [u for u in new if URL_OK.fullmatch(u) or LOOKS.search(u)]
         if not new:
             return "bad"
         try:
@@ -285,11 +358,20 @@ class Calendar:
         new = [u for u in new if u not in have]
         if not new:
             return "same"
+        for u in new:
+            if not URL_OK.fullmatch(u):
+                try:
+                    fetch(u, 10)
+                except (NotCalendar, urllib.error.HTTPError):
+                    return "bad"
+                except Exception as e:  # noqa: BLE001
+                    log.warning("add: %s", type(e).__name__)
+                    return "net"
         # 同一個日曆重設過網址：舊的換掉，不然會一直說讀不到
-        ids, keep = {URL_OK.fullmatch(u)[1] for u in new}, []
-        for line in old.splitlines():
+        ids, keep = {who(u) for u in new}, []
+        for line in (self._read_file() or TEMPLATE).splitlines():   # 重讀：剛才在抓的時候，使用者可能移除、加了別的
             urls, _ = read_urls(line)
-            if urls and URL_OK.fullmatch(urls[0])[1] in ids:
+            if urls and who(urls[0]) in ids:
                 self._gone.add(urls[0])
             else:
                 keep.append(line)
@@ -303,7 +385,7 @@ class Calendar:
         keep = []
         for line in old.splitlines():
             urls, _ = read_urls(line)
-            if not (urls and urllib.parse.unquote(URL_OK.fullmatch(urls[0])[1]) == cal_id):
+            if not (urls and who(urls[0]) == cal_id):
                 keep.append(line)
             else:
                 self._gone.add(urls[0])
@@ -314,23 +396,25 @@ class Calendar:
         return True
 
     def watch(self, read, seconds=240, every=1.0):
-        """使用者按了「打開 Google 日曆」之後的幾分鐘，複製到 iCal 私人網址就自動加進來。
-        read：讀剪貼簿的函式。只認得 Google 的 iCal 網址，其他內容看過就丟，不存也不記。"""
+        """使用者按了「連上」之後的幾分鐘，複製到日曆的網址就自動加進來。
+        read：讀剪貼簿的函式。只認得日曆的網址，其他內容看過就丟，不存也不記。"""
         with self._lock:
             self._watch_id += 1
             me, self._watch = self._watch_id, "wait"
 
         def run():
-            end, first = time.time() + seconds, None
+            end, first, tried = time.time() + seconds, None, None
             while time.time() < end and self._watch_id == me:
                 got = "bad"
                 try:
                     text = read()
                     first = hash(text) if first is None else first
                     old = hash(text) == first and self._gone.intersection(read_urls(str(text or "")[:5000])[0])
-                    got = "bad" if old else self.add(text)   # 剛移除的還留在剪貼簿，不要又加回來
+                    got = "bad" if old or hash(text) == tried else self.add(text, auto=True)   # 剛移除的還留在剪貼簿，不要又加回來
                     if got == "same" and hash(text) == first:
                         got = "bad"   # 剪貼簿裡本來就放著上一個日曆的網址，繼續等新的
+                    if got == "bad":
+                        tried = hash(text)   # 同一個網址不要每秒去抓一次
                 except Exception as e:  # noqa: BLE001
                     log.warning("watch: %s", type(e).__name__)
                 if got != "bad":
@@ -391,9 +475,10 @@ class Calendar:
             try:
                 now, pk = self._read_file(), self._poked()
                 if now != text or pk != poke or time.monotonic() >= due or self._wake.is_set():
+                    asked = now != text or pk != poke or self._wake.is_set()
                     self._wake.clear()
                     text, poke = now, pk
-                    ok = self.refresh(text)
+                    ok = self.refresh(text, asked=asked)
                     # 剛開機 Wi-Fi 常常還沒連上：前幾次快點再試
                     due = time.monotonic() + (EVERY if ok else 10 if self._fails < 4 and not any(self._bad.values()) else RETRY)
             except Exception as e:  # noqa: BLE001
@@ -402,8 +487,8 @@ class Calendar:
                 due = time.monotonic() + RETRY
             self._wake.wait(3)
 
-    def refresh(self, text, fetch=_fetch):
-        """抓一次、更新給網頁的內容。全部成功回 True。"""
+    def refresh(self, text, fetch=_fetch, asked=True):
+        """抓一次、更新給網頁的內容。全部成功回 True。asked：有人在等，別家的也馬上抓。"""
         urls, bad = read_urls(text)
         today, per, info, error, dirty, got = dt.date.today(), [], [], "", False, 0
         keep = {self._key(u) for u in urls}
@@ -411,10 +496,13 @@ class Calendar:
             del self._texts[k]
             dirty = True
         for url in urls:
-            k, owner, st = self._key(url), urllib.parse.unquote(URL_OK.fullmatch(url)[1]), "ok"
+            k, owner, st, google = self._key(url), who(url), "ok", URL_OK.fullmatch(url)
             try:
-                new = fetch(url)
+                rest = not google and not asked and k in self._texts and time.monotonic() - self._when.get(k, -SLOW) < SLOW
+                new = self._texts[k] if rest else fetch(url)
                 got += 1
+                if not rest:
+                    self._when[k] = time.monotonic()
                 self._bad.pop(k, None)
                 # DTSTAMP 每次抓都不一樣，不算有改
                 new = re.sub(r"(?m)^DTSTAMP.*\r?\n", "", new)
@@ -438,12 +526,12 @@ class Calendar:
             mine = []
             if k in self._texts:
                 try:
-                    mine = self._events(k, self._texts[k], today, owner.lower())
+                    mine = self._events(k, self._texts[k], today, (owner if google else owner.split("/")[0]).lower())
                 except Exception as e:  # noqa: BLE001
                     log.warning("calendar %s: parse %s", k, type(e).__name__)
                     st = "parse" if st == "ok" else st
             per.append(mine)
-            info.append({"id": owner, "name": _calname(self._texts.get(k, ""), owner), "state": st, "n": len({e["k"] for e in mine})})
+            info.append({"id": owner, "name": _calname(self._texts.get(k, ""), owner), "state": st, "n": len({e["k"] for e in mine}), "site": "" if google else owner.split("/")[0]})
             if st != "ok" and error != "gone":
                 error = st if st == "gone" else error or st
         self._fails = self._fails + 1 if error else 0
@@ -461,14 +549,29 @@ class Calendar:
             new = {"state": state, "events": events, "cals": len(urls), "at": at, "list": info, "stale": bool(urls and self._fails >= 4 and self._good and time.time() - self._good > 86400)}
             if any(s.get(k) != v for k, v in new.items()):
                 self._snap = {"v": s["v"] + 1, **new}
-        self._save_agenda(info, events, today)
+        self._last = (info, events, today)
+        with self._lock:   # mine() 是別條執行緒，兩邊寫同一個暫存檔會混在一起
+            self._save_agenda()
         return not error
 
-    def _save_agenda(self, info, events, today):
-        keep = ("date", "time", "end", "et", "to", "d0", "title", "note", "ah", "sure", "r", "c")
-        day = today.isoformat()
+    def mine(self, data):
+        """島上自己打的行程、待辦（{"events":…, "todos":…}），一起寫進 agenda.json；None＝不要寫。"""
+        if data != self._mine:
+            self._mine = data
+            if self._last[2]:
+                with self._lock:
+                    self._save_agenda()
+
+    def _save_agenda(self):
+        info, events, today = self._last
+        keep = ("date", "time", "end", "et", "to", "d0", "title", "note", "ah", "sure", "r", "c", "from")
+        day, own = today.isoformat(), self._mine or {}
+        typed = [{**e, "from": "island", "title": ("✓ " if e.get("done") else "") + str(e.get("title") or "")} for e in own.get("events") or []]
+        events = sorted(events + typed, key=lambda e: (e["date"], e.get("time") or "99:99"))
         data = {"at": dt.datetime.now().isoformat(timespec="seconds"), "cals": info,
                 "events": [{k: e[k] for k in keep if e.get(k) not in (None, "")} for e in events if e["date"] >= day]}
+        if self._mine is not None:
+            data["todos"] = [{"title": str(t.get("title") or "")} for t in own.get("todos") or []]
         self._write(self._agenda_path, data)
 
     @staticmethod

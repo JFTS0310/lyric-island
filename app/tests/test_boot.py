@@ -5,6 +5,8 @@ import os
 import ssl
 import sys
 import tempfile
+import threading
+import time
 import types
 import unittest
 from unittest import mock
@@ -56,6 +58,22 @@ class Boot(unittest.TestCase):
         with open(self.app.CFG_PATH, encoding="utf-8") as f:
             self.assertFalse(json.load(f)["glass"])   # 舊的還在，沒有被清空
 
+    def test_save_cfg_one_at_a_time(self):
+        """兩條執行緒同時存設定：寫進同一個暫存檔會混在一起，要一個一個來。"""
+        busy, most = [], []
+
+        def dump(*a, **k):
+            busy.append(1)
+            most.append(len(busy))
+            time.sleep(.05)
+            busy.pop()
+        with mock.patch.object(self.app.json, "dump", dump):
+            ts = [threading.Thread(target=self.app.save_cfg) for _ in range(3)]
+            [t.start() for t in ts]
+            [t.join() for t in ts]
+        self.app.save_cfg()
+        self.assertEqual(most, [1, 1, 1])
+
     def test_https_has_own_roots(self):
         """Windows 裡沒有網站用的根憑證（乾淨的電腦）：每個連線都帶自己的一份。"""
         with mock.patch.object(ssl.SSLContext, "load_default_certs", lambda *a: None):
@@ -93,6 +111,14 @@ class OtherScreen(unittest.TestCase):
         with mock.patch.object(wvhost, "user32", types.SimpleNamespace(SetWindowPos=lambda h, a, *v: put.append(v[:4]))):
             self.assertEqual(wvhost.Window.on_message(win, wvhost.WM_DPICHANGED, 0, ctypes.addressof(r)), 0)
         self.assertEqual(put, [(1900, 40, 840, 640), "rescale"])
+
+    def test_title_bar_follows_windows(self):
+        """使用者在 Windows 換深淺色：設定視窗的標題列跟著換，島不用。"""
+        import wvhost
+        with mock.patch.object(wvhost.winutil, "paint_title") as paint:
+            for overlay in (False, True):
+                wvhost.Window.on_message(types.SimpleNamespace(overlay=overlay, hwnd=7, ctrl=None, _on_screen=None), wvhost.WM_SETTINGCHANGE, 0, 0)
+        paint.assert_called_once_with(7, *wvhost.PAGE_BG)
 
 
 if __name__ == "__main__":

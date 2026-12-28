@@ -10,6 +10,7 @@ on:
       - "materials.js"
       - "zh-conv.js"
       - "app-version.json"
+      - "scripts/island.py"
       - ".github/workflows/build-exe.yml"
   pull_request:
     paths: ["app/**"]

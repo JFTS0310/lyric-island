@@ -1,0 +1,350 @@
+"""Claude Code 的工作階段：在跑、在等你、做完了。給 link.py 的 Hub 用，打開那個開關才載入。
+
+用官方給程式讀的 claude agents --json（https://code.claude.com/docs/en/agent-view），只讀，不會動到任何工作階段。
+"""
+import ctypes
+import json
+import os
+import re
+import subprocess
+import time
+from ctypes import byref, c_int, c_void_p, wintypes as wt
+
+from link import clean
+from pcwatch import Folder, Handle, Off, Source, _k32, _ole, born, log, procs, wait
+from volume import _Com, _guid
+
+LONG = 120   # 跑超過這麼久，做完才說
+SURE = 2     # 在等你、跑很久才停的：隔 2 秒還是這樣才算
+# 每個開著的工作階段在這裡有一個檔，狀態變了會重寫。格式不是公開的，所以只看「有沒有變動」，不讀內容
+SESSIONS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser(r"~\.claude"), "sessions")
+WHY = {"permission prompt": "permission", "sandbox request": "permission", "input needed": "input"}   # 其他的是 other
+
+_u32 = ctypes.WinDLL("user32")
+for _f, _res, *_args in (
+        (_u32.FindWindowExW, wt.HWND, wt.HWND, wt.HWND, wt.LPCWSTR, wt.LPCWSTR),
+        (_u32.GetAncestor, wt.HWND, wt.HWND, wt.UINT),
+        (_u32.GetWindowThreadProcessId, wt.DWORD, wt.HWND, c_void_p),
+        (_u32.GetWindowTextW, c_int, wt.HWND, wt.LPWSTR, c_int),
+        (_u32.IsWindow, wt.BOOL, wt.HWND),
+        (_u32.IsWindowVisible, wt.BOOL, wt.HWND),
+        (_u32.IsIconic, wt.BOOL, wt.HWND),
+        (_u32.ShowWindow, wt.BOOL, wt.HWND, c_int),
+        (_u32.BringWindowToTop, wt.BOOL, wt.HWND),
+        (_u32.SetForegroundWindow, wt.BOOL, wt.HWND),
+        (_u32.GetForegroundWindow, wt.HWND),
+        (_u32.AttachThreadInput, wt.BOOL, wt.DWORD, wt.DWORD, wt.BOOL),
+        (_k32.QueryUnbiasedInterruptTime, wt.BOOL, c_void_p)):
+    _f.restype, _f.argtypes = _res, _args
+
+
+# ---------- 問 claude ----------
+def find():
+    """claude 在哪：PATH、原生安裝、npm 全域；沒有是空字串。WindowsApps 裡的是桌面版，不是 Claude Code。"""
+    dirs = os.environ.get("PATH", "").split(os.pathsep) + [os.path.expanduser(r"~\.local\bin"), os.path.join(os.environ.get("APPDATA", ""), "npm")]
+    for d in dirs:
+        for name in ("claude.exe", "claude.cmd"):
+            p = os.path.join(d.strip('"'), name)
+            if os.path.isabs(p) and "\\windowsapps\\" not in p.lower() and os.path.isfile(p):
+                return p
+    return ""
+
+
+def running(exe):
+    """電腦上有沒有 claude 程序（npm 裝的可能叫 node.exe）。"""
+    names = ("claude.exe", "node.exe") if exe.lower().endswith(".cmd") else ("claude.exe",)
+    return any(e.lower() in names for _, e in procs().values())
+
+
+def ask(exe):
+    """跑一次 claude agents --json（約 0.1 秒）。"""
+    p = subprocess.Popen([exe, "agents", "--json"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         creationflags=0x08000000, cwd=os.path.dirname(exe))
+    try:
+        out, err = p.communicate(timeout=10)
+    except subprocess.TimeoutExpired:   # npm 裝的是 claude.cmd：連底下真正在跑的 node 一起停
+        subprocess.run([os.path.expandvars(r"%SystemRoot%\System32\taskkill.exe"), "/PID", str(p.pid), "/T", "/F"], creationflags=0x08000000, capture_output=True)
+        raise
+    if p.returncode:
+        if re.search(rb"unknown (option|command)", err):
+            raise Off("old")
+        raise OSError(f"claude agents: exit {p.returncode}")
+    data = json.loads(out.decode("utf-8", "replace"))
+    if not isinstance(data, list):
+        raise ValueError("claude agents: not a list")
+    return data
+
+
+def tidy(data):
+    """整理成 {編號: {st: run／wait／idle, …}}。看不懂的狀態當成閒著。"""
+    out = {}
+    for x in data:
+        i = isinstance(x, dict) and (x.get("sessionId") or x.get("id") or x.get("pid"))
+        if not i or x.get("state") == "stopped":   # 自己停掉的，跟關掉一樣
+            continue
+        # 背景的另外有 state：程序先停掉了、或在兩步中間，status 看不出來
+        st = {"busy": "run", "waiting": "wait"}.get(str(x.get("status"))) or {"working": "run", "blocked": "wait"}.get(str(x.get("state")), "idle")
+        folder, what = os.path.basename(str(x.get("cwd") or "").rstrip("\\/")), str(x.get("waitingFor"))
+        out[str(i)] = {"st": st, "why": WHY.get(what, "other"), "menu": what == "dialog open", "ok": x.get("state") != "failed", "dir": folder,
+                       "title": clean(x.get("name") or folder or "Claude", 200), "pid": x.get("pid") if x.get("kind") == "interactive" else None}
+    return out
+
+
+def awake():
+    """電腦醒著的秒數：睡眠的時間不算，睡醒才不會變成跑了 8 小時。"""
+    t = ctypes.c_ulonglong()
+    _k32.QueryUnbiasedInterruptTime(byref(t))
+    return t.value / 1e7
+
+
+# ---------- 視窗 ----------
+def _windows(cls=None):
+    h = _u32.FindWindowExW(None, None, cls, None)
+    while h:
+        yield h
+        h = _u32.FindWindowExW(None, h, cls, None)
+
+
+def _pid(h):
+    p = wt.DWORD()
+    _u32.GetWindowThreadProcessId(h, byref(p))
+    return p.value
+
+
+def _text(h):
+    buf = ctypes.create_unicode_buffer(512)
+    _u32.GetWindowTextW(h, buf, 512)
+    return clean(buf.value, 512)
+
+
+def top(h):
+    """h 掛在哪個大視窗底下（自己就是的話是自己）。分頁可以拖到別的視窗，所以每次重問。"""
+    return _u32.GetAncestor(h, 3)
+
+
+def consoles():
+    """終端機的每個分頁有一個看不見的小視窗，記著是哪個程序的：[(小視窗, 程序)]。"""
+    return [(h, _pid(h)) for cls in ("PseudoConsoleWindow", "ConsoleWindowClass") for h in _windows(cls)]
+
+
+def line(pid):
+    """這個程序和它一路往上的父程序 [(編號, 檔名)]。父程序結束後編號會給別人用：比小孩晚開的不算。"""
+    every, out, child = procs(), [], None
+    while pid in every and len(out) < 12:
+        h = _k32.OpenProcess(0x1000, False, pid)
+        t = born(Handle(h)) if h else 0
+        if child is not None and not 0 < t <= child:
+            break
+        out.append((pid, every[pid][1].lower()))
+        pid, child = every[pid][0], t
+    return out
+
+
+def window(pid, folder=""):
+    """這個程序在哪個視窗：Windows Terminal、主控台回傳那個分頁的小視窗，VS Code 這類回傳大視窗；沒有是 0。"""
+    up, mine = line(pid), {p: h for h, p in consoles()}
+    con = next((mine[p] for p, _ in up if p in mine), 0)
+    if con and _u32.IsWindowVisible(top(con)) and _text(top(con)):
+        return con
+    for p, exe in up[1:]:
+        if exe in ("explorer.exe", "windowsterminal.exe"):   # 終端機裡面的上面就找到了；到這裡的是別的程式在背景開的
+            break
+        hs = [h for h in _windows() if _pid(h) == p and _u32.IsWindowVisible(h) and top(h) == h and _text(h)]
+        if hs:   # VS Code 好幾個視窗是同一個程序：標題有資料夾名稱的優先
+            return next((h for h in hs if folder and folder in _text(h)), hs[0])
+    return 0
+
+
+def looking(win, name):
+    """使用者正在看這個分頁：大視窗在最前面，而且標題有它的名稱，或那個視窗只有一個分頁。"""
+    h = top(win)
+    return bool(h) and _u32.GetForegroundWindow() == h and (name in _text(h) or sum(top(c) == h for c, _ in consoles()) < 2)
+
+
+class _VARIANT(ctypes.Structure):
+    _fields_ = [("vt", ctypes.c_ushort), ("pad", ctypes.c_ushort * 3), ("v", ctypes.c_longlong), ("v2", ctypes.c_longlong)]
+
+
+def pick_tab(h, name):
+    """Windows Terminal 一個視窗好幾個分頁：照名稱切過去。用 Windows 的 UI 自動化（螢幕朗讀程式也是用這個）。"""
+    com, p = _ole.CoInitializeEx(None, 0), c_void_p()
+    try:
+        if _ole.CoCreateInstance(byref(_guid("ff48dba4-60ef-4201-aa87-54103eef594e")), None, 1,
+                                 byref(_guid("30cbe57d-d9d0-452a-ab13-7ac5ac4825ee")), byref(p)) < 0:
+            return
+        with _Com(p) as ui, ui.out(23, (c_int, _VARIANT), 30003, _VARIANT(3, v=50019)) as is_tab, ui.out(6, (wt.HWND,), h) as win, \
+                win.out(6, (c_int, c_void_p), 4, is_tab.p) as tabs:   # 底下所有的「分頁」
+            found = []
+            for i in range(tabs.out(3, kind=c_int)):
+                with tabs.out(4, (c_int,), i) as tab:
+                    s = tab.out(23).p
+                    title = clean(ctypes.wstring_at(s), 512) if s else ""
+                    ctypes.windll.oleaut32.SysFreeString(s)
+                    if name in title:
+                        found.append((len(title), i))
+            if found:   # 標題最短的那個最像：「報告」不要選到「寫報告」
+                with tabs.out(4, (c_int,), min(found)[1]) as tab, \
+                        tab.out(14, (c_int, c_void_p), 10010, byref(_guid("a8efa66a-0fda-421a-9194-38021f3578ea"))) as item:
+                    item.call(3, ())
+    except (OSError, ValueError) as e:
+        log.info("tab: %s", e)
+    finally:
+        if com >= 0:
+            _ole.CoUninitialize()
+
+
+def front(h):
+    """把視窗叫到前面，縮小了先還原。"""
+    if _u32.IsIconic(h):
+        _u32.ShowWindow(h, 9)
+    _u32.SetForegroundWindow(h)
+    if _u32.GetForegroundWindow() != h:   # Windows 不讓背景的程式搶：接上現在前景那個的輸入，再試一次
+        me, other = _k32.GetCurrentThreadId(), _u32.GetWindowThreadProcessId(_u32.GetForegroundWindow(), None)
+        if other and _u32.AttachThreadInput(me, other, True):
+            _u32.BringWindowToTop(h)
+            _u32.SetForegroundWindow(h)
+            _u32.AttachThreadInput(me, other, False)
+    return _u32.GetForegroundWindow() == h
+
+
+# ---------- 來源 ----------
+class Claude(Source):
+    key = "claude"
+
+    def __init__(self, hub):
+        super().__init__(hub)
+        self._all = {}   # 編號 → 這個工作階段現在怎樣
+
+    def status(self):
+        st = [s["st"] for s in list(self._all.values())]
+        return {**super().status(), "n": len(st), "run": st.count("run"), "wait": st.count("wait")}
+
+    def open(self, item_id):
+        s = self._all.get(str(item_id).partition(":")[2])
+        if not s or not self._win(s):
+            return False
+        h = top(s["win"])
+        ok = front(h)
+        if h != s["win"]:
+            pick_tab(h, s["title"])
+        return ok
+
+    def _clear(self):
+        self._all = {}
+        super()._clear()
+
+    def _run(self, stop):
+        exe = find()
+        if not exe:
+            raise Off("none")
+        self._all, bad, missed, told = {}, 0, 0, False
+        try:
+            hint = Folder(SESSIONS, 0x11)   # 檔名、寫入時間
+        except OSError:
+            hint = None
+        try:
+            while True:
+                began, soon, rows = time.monotonic(), False, None
+                if self._all or running(exe):
+                    try:
+                        rows, bad = tidy(ask(exe)), 0
+                    except (OSError, ValueError, subprocess.SubprocessError):   # 剛好在更新：先當作沒變
+                        bad += 1
+                        if bad > 2:
+                            raise
+                if stop.on():
+                    return
+                self._why = ""
+                if rows is not None:
+                    soon, moved = self._see(rows)
+                    if hint and moved and not told and not hint.ring.on():
+                        missed += 1
+                        if missed > 2:   # 狀態變了資料夾卻沒動（Claude Code 改版、背景的工作階段）：改成照時間問
+                            hint.close()
+                            hint = None
+                busy = any(s["st"] in ("run", "wait") for s in self._all.values())
+                if soon:
+                    sec = SURE
+                elif hint:
+                    sec = 20 if busy else 60   # 有變資料夾會說，這裡只是怕漏掉
+                elif busy or not self._all:
+                    sec = 4 if busy else 30
+                else:
+                    sec = 60 if self.hub.idle() > 300 else 8
+                due, told = began + sec, False
+                while True:
+                    i = wait([stop, hint.ring] if hint else [stop], due - time.monotonic())
+                    if i == 0:
+                        return
+                    if i is None:
+                        break
+                    hint.take()
+                    told = True
+                    if not soon:   # 一連串的變動合成一次，兩次至少隔 4 秒
+                        due = min(due, max(time.monotonic() + .3, began + 4))
+        finally:
+            if hint:
+                hint.close()
+
+    def _see(self, rows):
+        """跟上一次比：更新清單、該說的說。回傳 (要不要 2 秒後再看一次, 有沒有誰的狀態變了)。"""
+        t, now, soon, moved = awake(), time.time(), False, False
+        for i in [i for i in self._all if i not in rows]:   # 關掉了：拿掉，不說做完
+            if self._all.pop(i)["item"]:
+                self.hub.drop("claude:" + i)
+        for i, r in rows.items():
+            s = self._all.setdefault(i, {"st": "", "raw": r["st"], "since": t, "t": t, "ran": 0, "at": now, "pid": r["pid"], "win": None, "item": None, "end": None})
+            if r["menu"] and s["st"] == "idle":   # 閒著的時候自己打開的選單，不是在等你
+                r["st"] = "idle"
+            s["ran"], s["t"] = s["ran"] + (t - s["t"] if s["st"] == "run" else 0), t
+            if r["st"] != s["raw"]:
+                s["raw"], s["since"], moved = r["st"], t, True
+            s.update(title=r["title"], dir=r["dir"], win=s["win"] if r["pid"] == s["pid"] else None, pid=r["pid"])
+            if r["st"] != s["st"]:
+                # 馬上就按掉的、停一下又接著跑的不要跳：隔 2 秒還是這樣才算
+                if (r["st"] == "wait" or r["st"] == "idle" and s["ran"] > LONG) and t - s["since"] < SURE - .5:
+                    soon = True
+                else:
+                    self._turn(i, s, r, now)
+            self._show(i, s, r, now)
+        return soon, moved
+
+    def _turn(self, i, s, r, now):
+        """狀態真的變了。第一次看到的（剛啟動就在等的）只放進清單，不說。"""
+        was, what = s["st"], ""
+        s.update(st=r["st"], at=now - (s["t"] - s["since"]), end=None)
+        if r["st"] == "run" and was != "wait":   # 回答完接著跑的算同一次
+            s["ran"] = 0
+        elif r["st"] == "wait" and was:
+            what = "wait"
+        elif r["st"] == "idle" and was == "run" and s["ran"] > LONG:
+            what = "done" if r["ok"] else "fail"
+        if what and not (self._win(s) and looking(s["win"], s["title"])):
+            secs = {} if what == "wait" else {"secs": round(s["ran"])}
+            s["end"] = secs and {"ok": r["ok"], **secs}
+            self._show(i, s, r, now)   # 清單先有這一件再說：網頁要對得到
+            self.hub.say(what, id="claude:" + i, src="Claude", title=s["title"], **secs)
+
+    def _show(self, i, s, r, now):
+        """清單上那一列；沒變就不送。"""
+        old, item = s["item"], None
+        if s["st"] == "run":
+            item = {"kind": "run", "at": now - s["ran"]}
+        elif s["st"] == "wait":
+            item = {"kind": "wait", "at": s["at"], "why": r["why"]}
+        elif s["end"]:
+            item = {"kind": "end", "at": s["at"], **s["end"]}
+        if item:
+            item = {"id": "claude:" + i, "src": "Claude", "icon": "chat", "title": s["title"], "text": "", "go": bool(self._win(s)), **item}
+            if old and old["kind"] == item["kind"] and abs(old["at"] - item["at"]) < 30:   # 差一點點的不算變（電腦睡過才會差很多）
+                item["at"] = old["at"]
+        if item != old:
+            s["item"] = item
+            self.hub.put(item) if item else self.hub.drop("claude:" + i)
+
+    @staticmethod
+    def _win(s):
+        """它的視窗，找過就記著，關掉了重找；沒有是 0。"""
+        if s["win"] is None or s["win"] and not _u32.IsWindow(s["win"]):
+            s["win"] = window(s["pid"], s["dir"]) if s["pid"] else 0
+        return s["win"]

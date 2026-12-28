@@ -9,6 +9,10 @@ winrt-Windows.Media==4!10.0.28000.3231
 winrt-Windows.Media.Control==4!10.0.28000.3231
 winrt-Windows.Storage==4!10.0.28000.3231
 winrt-Windows.Storage.Streams==4!10.0.28000.3231
+winrt-Windows.UI.Shell==4!10.0.28000.3231          # 專注模式（pcwatch.py）
+winrt-Windows.UI.Notifications==4!10.0.28000.3231  # 勿擾（pcwatch.py）
+winrt-Windows.UI.Notifications.Management==4!10.0.28000.3231  # 別的程式的通知（toastwatch.py）
+winrt-Windows.ApplicationModel==4!10.0.28000.3231  # 通知是哪個程式送的
 pystray==0.19.5
 pillow==13.0.0
 icalendar==7.3.3             # Google 日曆（gcal.py）

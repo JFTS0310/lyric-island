@@ -15,6 +15,7 @@ import ssl
 import sys
 import threading
 import time
+import types
 import urllib.request
 import webbrowser
 
@@ -34,6 +35,7 @@ from PIL import Image, ImageDraw
 
 import gcal
 import install
+import link
 import updater
 import volume
 import winutil
@@ -46,7 +48,7 @@ SITE = "https://jfts0310.github.io/lyric-island/"
 DATA = os.environ.get("LYRIC_DATA") or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
 os.makedirs(DATA, exist_ok=True)
 CFG_PATH = os.path.join(DATA, "config.json")
-APP_VERSION = 14   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
+APP_VERSION = 15   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
 FROZEN = getattr(sys, "frozen", False)
 RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -63,11 +65,15 @@ except (OSError, ValueError, TypeError):   # 內容壞掉也照開
     pass
 
 
+_saving = threading.Lock()   # 設定頁、拖曳會在不同的執行緒同時存
+
+
 def save_cfg():
     try:
-        with open(CFG_PATH + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(cfg, f, ensure_ascii=False, indent=2)
-        os.replace(CFG_PATH + ".tmp", CFG_PATH)
+        with _saving:
+            with open(CFG_PATH + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(cfg, f, ensure_ascii=False, indent=2)
+            os.replace(CFG_PATH + ".tmp", CFG_PATH)
     except OSError as e:   # 磁碟滿、被鎖住：這次先不記，不要讓拖曳、選單跟著失敗
         log.warning("config not saved: %s", e)
 
@@ -161,6 +167,10 @@ class Api:
         self._gcal.start()
         self._upd = updater.Updater(APP_VERSION, lambda: self._leave())
         self._leave = self._menu = lambda: None
+        self._link = link.Hub(DATA, cfg, save_cfg, types.SimpleNamespace(
+            version=APP_VERSION, idle=winutil.idle_seconds, open=open_external, song=media.snapshot, act=self._act,
+            events=lambda: (self._gcal.get() or {}).get("events", []), mine=self._gcal.mine))
+        self._link.start()
 
     def _px(self, v):
         return int(round(v * self._win.ratio))
@@ -470,7 +480,7 @@ class Api:
         return winutil.presenting()
 
     def gcal_paste(self):
-        """把剪貼簿裡的 iCal 網址加進設定檔。網址由程式直接讀剪貼簿，不經過網頁。回傳 ok／same／bad。"""
+        """把剪貼簿裡的 iCal 網址加進設定檔。網址由程式直接讀剪貼簿，不經過網頁。回傳 ok／same／bad／net（網路不通，沒辦法確認是不是行事曆）。"""
         return self._gcal.add(winutil.clipboard_text())
 
     def gcal_open(self):
@@ -488,14 +498,69 @@ class Api:
         """只中斷其中一個日曆。"""
         return self._gcal.remove(str(cal_id))
 
-    def gcal_watch(self):
-        """打開 Google 日曆的設定頁，接下來幾分鐘複製到 iCal 私人網址就自動連上。"""
-        self._prev = None
+    def gcal_watch(self, page=True):
+        """接下來幾分鐘複製到 iCal 網址就自動連上。page：順便打開 Google 日曆的設定頁（加學校或別家的不用）。"""
         self._gcal.watch(winutil.clipboard_text)
-        open_external("https://calendar.google.com/calendar/r/settings")
+        if page:
+            self._prev = None
+            open_external("https://calendar.google.com/calendar/r/settings")
 
     def gcal_watching(self, stop=False):
         return self._gcal.watching(bool(stop))
+
+    # ---------- 連動（link.py；別的程式怎麼送東西進來見 docs/api.md） ----------
+    def link_wait(self, ver=-1, seen=0):
+        """連動的事有變就回，沒變最多等 10 秒。只有島在叫。ver：網頁手上是第幾版；seen：說過的最後一則的編號。"""
+        return self._link.wait(ver, seen or 0)
+
+    def link_act(self, item_id, what, arg=None):
+        if what == "open":
+            self._prev = None   # 焦點要給打開的那個視窗，關面板時不要搶回來
+        return self._link.act(item_id, what, arg)
+
+    def link_done(self, n, result):
+        return self._link.done(n, result)
+
+    def link_tell(self, info):
+        self._link.tell(info)
+
+    def link_state(self):
+        return self._link.state()
+
+    def link_set(self, key, on):
+        return self._link.set(key, on)
+
+    def link_skip(self, exe, on):
+        return self._link.skip(exe, on)
+
+    def link_toast(self, app, on):
+        return self._link.pick(app, on)
+
+    def link_newkey(self):
+        return self._link.new_key()
+
+    def link_copy(self, what):
+        """範例或金鑰放進剪貼簿，不經過網頁；file＝把 island.py 存到「下載」。"""
+        try:
+            if what != "file":
+                return winutil.set_clipboard_text(self._link.example(what))
+            test = (DATA, False) if os.environ.get("LYRIC_DATA") else ()   # 開發用：不碰真的「下載」，也不開檔案總管
+            link.save_script(os.path.join(RES, "scripts", "island.py"), *test)
+            return True
+        except (OSError, KeyError, ValueError) as e:
+            log.warning("link copy: %s", type(e).__name__)
+            return False
+
+    def link_test(self):
+        self._link.note(tr("測試通知", "Test notification"), tr("看得到這則就是接好了", "If you can see this, it works"), tr("歌詞靈動島", "Lyric Island"))
+        return True
+
+    def _act(self, what):
+        """接口的 /v1/do。"""
+        if what in ("show", "hide"):
+            self.hide(what == "hide")
+            return True
+        return self.control(what)
 
     def prefs(self):
         """系統匣選單裡的三個開關，設定視窗也能調。不能用的回 None（沒打包的程式不能設開機啟動）。"""
@@ -866,6 +931,7 @@ def main():
     threading.Thread(target=icon.run, args=(tray_ready,), name="tray", daemon=True).start()
 
     host.run()
+    api._link.close()
     try:
         icon.stop()
     except Exception:  # noqa: BLE001

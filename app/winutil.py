@@ -201,6 +201,23 @@ def wants_motion():
         return False
 
 
+def dark_apps():
+    """Windows 的「應用程式模式」是不是深色。"""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+            return not winreg.QueryValueEx(k, "AppsUseLightTheme")[0]
+    except OSError:
+        return False
+
+
+def paint_title(hwnd, light, dark):
+    """標題列跟著深淺（20），底色換成給的那個（35，Windows 11 才有；10 聽不懂，用系統的深色或淺色）。"""
+    d = dark_apps()
+    r, g, b = dark if d else light
+    for attr, v in ((20, int(d)), (35, r | g << 8 | b << 16)):
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(wt.HWND(hwnd), attr, ctypes.byref(ctypes.c_int(v)), 4)
+
+
 def bring_back(hwnd):
     """視窗的標題列不在任何一個螢幕上（拔掉螢幕、遠端桌面換解析度之後會這樣），就搬回主螢幕中間。"""
     r, area = wt.RECT(), wt.RECT()

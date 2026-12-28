@@ -229,7 +229,7 @@ class Updater:
         except OSError as e:
             raise Fail("bad", e) from e
         except subprocess.TimeoutExpired as e:   # 卡住了：連裡面那層一起收掉，不然檔案一直被占住，下次也換不了
-            subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], creationflags=0x08000000, capture_output=True)
+            subprocess.run([os.path.expandvars(r"%SystemRoot%\System32\taskkill.exe"), "/PID", str(p.pid), "/T", "/F"], creationflags=0x08000000, capture_output=True)
             raise Fail("bad", e) from e
         if code != 0:
             raise Fail("bad", f"check exit {code}")

@@ -36,7 +36,7 @@ MENU = os.path.join(TEST, "Menu") if TEST else _programs()
 KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\LyricIsland" + ("-test" if TEST else "")
 NAMES = {"zh": "歌詞靈動島", "en": "Lyric Island"}
 # 移除時選「資料也刪掉」：只刪程式自己寫的這些，那個資料夾裡有別的東西就留著
-OWN = ("config.json", "config.json.tmp", "gcal.txt", "gcal.txt.tmp", "gcal_cache.json", "gcal_cache.json.tmp", "agenda.json", "agenda.json.tmp", "gcal_poke", "wordlyrics.json", "log.txt", "fonts", "webview2")
+OWN = ("config.json", "config.json.tmp", "gcal.txt", "gcal.txt.tmp", "gcal_cache.json", "gcal_cache.json.tmp", "agenda.json", "agenda.json.tmp", "gcal_poke", "link.json", "link.json.tmp", "wordlyrics.json", "log.txt", "fonts", "webview2")
 
 
 def here():

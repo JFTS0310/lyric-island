@@ -1,10 +1,14 @@
 """gcal.py：網址檢查、重複活動、時區、整天、跨日、抓失敗時的處理。不連網，行程都是假的。"""
 import datetime as dt
 import os
+import socket
 import sys
 import tempfile
+import threading
+import time
 import unittest
 import urllib.error
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import gcal  # noqa: E402
@@ -25,16 +29,88 @@ def run(*events, today=MON, owner="me@example.com", tz=TPE, days=14):
     return [(e["date"][5:], e["time"], e["end"], e["title"]) for e in gcal.parse(ics(*events), today, owner, tz, days=days)]
 
 
+MOODLE = "https://moodle.example.edu/calendar/export_execute.php?userid=12&authtoken=0a1b2c3d&preset_what=all&preset_time=recentupcoming"
+
+
 class Urls(unittest.TestCase):
-    def test_accepts_only_google_ical(self):
-        text = f"# 說明\n\n {URL} \n{URL}\n{URL.replace('https', 'webcal')}\nhttps://evil.example/basic.ics\nhttps://calendar.google.com/calendar/embed?src=x\n"
-        self.assertEqual(gcal.read_urls(text), ([URL], 2))
+    def test_google_must_be_ical(self):
+        text = f"# 說明\n\n {URL} \n{URL}\n{URL.replace('https', 'webcal')}\nhttps://calendar.google.com/calendar/embed?src=x\n"
+        self.assertEqual(gcal.read_urls(text), ([URL], 1))
+
+    def test_other_sites(self):
+        good = [MOODLE, "https://canvas.example.edu/feeds/calendars/user_AbC123.ics", "https://outlook.live.com/owa/calendar/0-1/2-3/cid-4/calendar.ics"]
+        bad = ["http://moodle.example.edu/calendar/export_execute.php?x=1", "https://localhost/a.ics", "https://127.0.0.1/a.ics", "https://me:pw@example.com/a.ics",
+               "file:///C:/a.ics", "https://example.com/", "https://calendar.google.com.evil/x y.ics"]
+        self.assertEqual(gcal.read_urls("\n".join(good + ["webcal://p1-caldav.example.com/published/2/MTIz"] + bad)),
+                         (good + ["https://p1-caldav.example.com/published/2/MTIz"], len(bad)))
+
+    def test_names_do_not_show_the_url(self):
+        two = MOODLE.replace("0a1b", "ffff")
+        self.assertEqual(gcal.who(URL), "me@example.com")
+        self.assertRegex(gcal.who(MOODLE), r"^moodle\.example\.edu/[0-9a-f]{4}$")
+        self.assertNotEqual(gcal.who(MOODLE), gcal.who(two))
+        self.assertEqual(gcal._calname("BEGIN:VCALENDAR\r\nPRODID:-//Moodle Pty Ltd//NONSGML Moodle Version 2024//EN\r\n", gcal.who(MOODLE)), "Moodle moodle.example.edu")
+        self.assertEqual(gcal._calname("BEGIN:VCALENDAR\r\nX-WR-CALNAME;VALUE=TEXT:王\\, 小明 Calendar (Canvas)\r\n", "x"), "王, 小明 Calendar (Canvas)")
 
     def test_template_has_no_url(self):
         self.assertEqual(gcal.read_urls(gcal.TEMPLATE), ([], 0))
 
 
+class School(unittest.TestCase):
+    """Moodle、Canvas 的作業期限：名稱改成看得懂的，課名放備註。"""
+
+    def names(self, prod, *events):
+        out = gcal.parse(ics(*events).replace("PRODID:test", "PRODID:" + prod), MON, "moodle.example.edu", TPE, days=14)
+        return [(e["title"], e["note"], e["time"], e["end"]) for e in out]
+
+    def test_moodle(self):
+        def one(name, *more):
+            at = "20261215T155900Z"
+            return self.names("-//Moodle Pty Ltd//NONSGML Moodle Version 2024100700//EN", [f"DTSTART:{at}", f"DTEND:{at}", "CLASS:PUBLIC", f"SUMMARY:{name}", *more])[0]
+        ee = "CATEGORIES:電子學"
+        self.assertEqual(one("作業一已經過期", ee), ("作業一 截止", "電子學", "23:59", "23:59"))
+        self.assertEqual(one("作業一已經過期無法計分", ee)[0], "作業一 評分截止")
+        self.assertEqual(one("小考一 關閉", ee)[0], "小考一 截止")
+        self.assertEqual(one("小考一 啟用", ee)[0], "小考一 開放")
+        self.assertEqual(one("投票分組已關閉", ee)[0], "投票分組 截止")
+        self.assertEqual(one("期末報告繳交已經過期", ee)[0], "期末報告繳交")   # 本來就看得出是期限
+        self.assertEqual(one("Lab 3 is due", "CATEGORIES:EE101", "LOCATION:Online")[:2], ("Lab 3 due", "EE101・Online"))
+        self.assertEqual(one("Quiz 1 closes", "CATEGORIES:EE101")[0], "Quiz 1 due")
+        self.assertEqual(one("Quiz 1 opens", "CATEGORIES:EE101")[0], "Quiz 1 opens")
+        self.assertEqual(one("這 SCORM 活動在'安全講習'關閉")[0], "安全講習 截止")
+
+    def test_moodle_event_with_length_keeps_its_name(self):
+        got = self.names("-//Moodle Pty Ltd//NONSGML Moodle Version 2024//EN", ["DTSTART:20261215T010000Z", "DTEND:20261215T020000Z", "SUMMARY:教室關閉", "CATEGORIES:電子學"])
+        self.assertEqual(got, [("教室關閉", "電子學", "09:00", "10:00")])
+
+    def test_canvas(self):
+        text = ics(["DTSTART:20261215T155900Z", "DTEND:20261215T155900Z", "SUMMARY:Homework 2 [EE101]"], ["DTSTART;VALUE=DATE:20261216", "SUMMARY:期末報告 [電子學 (1151)]"],
+                   ["DTSTART:20261217T010000Z", "DTEND:20261217T020000Z", "SUMMARY:Office hour [EE101]", "LOCATION:Room 3"])
+        text = text.replace("UID:0@x", "UID:event-assignment-11").replace("UID:1@x", "UID:event-assignment-override-12").replace("UID:2@x", "UID:event-calendar-event-13")
+        self.assertEqual([(e["title"], e["note"], e["time"], e["end"]) for e in gcal.parse(text, MON, "canvas.example.edu", TPE, days=14)],
+                         [("Homework 2 due", "EE101", "23:59", "23:59"), ("期末報告 截止", "電子學 (1151)", "", ""), ("Office hour", "EE101・Room 3", "09:00", "10:00")])
+
+    def test_brackets_elsewhere_are_left_alone(self):
+        self.assertEqual(run(["DTSTART:20261215T010000Z", "DTEND:20261215T020000Z", "SUMMARY:讀書會 [線上]"])[0][3], "讀書會 [線上]")
+
+
 class Parse(unittest.TestCase):
+    def test_every_minute_does_not_explode(self):
+        t0 = gcal.time.monotonic()
+        got = run(["DTSTART:20261214T010000Z", "DTEND:20261214T010100Z", "RRULE:FREQ=SECONDLY", "SUMMARY:A"], ["DTSTART:20261215T010000Z", "DTEND:20261215T020000Z", "SUMMARY:B"])
+        self.assertEqual([g[3] for g in got], ["A", "B"])
+        self.assertLess(gcal.time.monotonic() - t0, 2)
+
+    def test_rules_that_never_end(self):   # 間隔 0、每天的每一分鐘、活動裡面包活動：真的展開會吃光記憶體，所以只看規則有沒有拿掉
+        n, t = lambda k: ",".join(map(str, range(k))), "DTSTART:20261214T010000Z"
+        cal = gcal.icalendar.Calendar.from_ical(ics([t, "RRULE:FREQ=WEEKLY;INTERVAL=0"], [t, f"RRULE:FREQ=DAILY;BYHOUR={n(24)};BYMINUTE={n(60)}"], [t, "RRULE:FREQ=DAILY;BYHOUR=9,14"],
+                                                [t, "RRULE:FREQ=WEEKLY;INTERVAL=2"], [t, "BEGIN:VEVENT", "BEGIN:VEVENT", "END:VEVENT", "END:VEVENT"]))
+        gcal._tame(cal)
+        self.assertEqual([bool(ev.get("RRULE")) for ev in cal.walk("VEVENT")], [False, False, True, True, False])
+
+    def test_windows_time_zone_name(self):   # Outlook 匯出的時區是 Windows 的名字
+        self.assertEqual(run(["DTSTART;TZID=Taipei Standard Time:20261215T090000", "DTEND;TZID=Taipei Standard Time:20261215T100000", "SUMMARY:A"]), [("12-15", "09:00", "10:00", "A")])
+
     def test_utc_to_local_crosses_midnight(self):
         self.assertEqual(run(["DTSTART:20261214T170000Z", "DTEND:20261214T180000Z", "SUMMARY:A"]), [("12-15", "01:00", "02:00", "A")])
 
@@ -94,6 +170,12 @@ class Parse(unittest.TestCase):
         ah = lambda d: gcal.parse(ics([*t, "DESCRIPTION:" + d]), MON, "", TPE)[0].get("ah")
         self.assertEqual([ah("來源：簡章第 3 頁\\n提前提醒：10 天"), ah("提前提醒:99天"), ah("3 天前說過")], [10, 60, None])
         self.assertNotIn("簡章", str(gcal.parse(ics([*t, "DESCRIPTION:簡章"]), MON, "", TPE)))
+
+    def test_long_description_does_not_stop_everything(self):
+        t0 = gcal.time.monotonic()
+        for d in ("提前提醒" + " " * 20000 + "x", "https://www.google.com/url?" * 4000, "https://a.safelinks.protection.outlook.com/" * 2500):
+            gcal.parse(ics(["DTSTART:20261215T010000Z", "DESCRIPTION:" + d]), MON, "", TPE)
+        self.assertLess(gcal.time.monotonic() - t0, 1)
 
     def test_no_end_no_title(self):
         self.assertEqual(run(["DTSTART:20261215T010000Z"]), [("12-15", "09:00", "09:00", "")])
@@ -292,6 +374,128 @@ class TwoCalendars(unittest.TestCase):
             self.assertTrue(c.get()["stale"])
 
 
+class OtherSites(unittest.TestCase):
+    ICS = ics(["DTSTART:20261215T010000Z", "SUMMARY:A"])
+
+    def test_add_only_when_it_is_a_calendar(self):
+        def page(u, s=0):
+            raise gcal.NotCalendar
+
+        def gone(u, s=0):
+            raise urllib.error.HTTPError("", 403, "", {}, None)
+
+        def off(u, s=0):
+            raise OSError
+        with tempfile.TemporaryDirectory() as d:
+            c = gcal.Calendar(d)
+            self.assertEqual([c.add(MOODLE, fetch=f) for f in (page, gone, off)], ["bad", "bad", "net"])
+            self.assertFalse(os.path.exists(c.path))
+            self.assertEqual(c.add(MOODLE, fetch=lambda u, s=0: self.ICS), "ok")
+            self.assertEqual(c.add(MOODLE, fetch=off), "same")
+            two = MOODLE.replace("0a1b", "ffff")
+            self.assertEqual(c.add(two, fetch=lambda u, s=0: self.ICS), "ok")   # 同一個網站的另一個日曆：兩個都留
+            self.assertEqual(gcal.read_urls(c._read_file()), ([MOODLE, two], 0))
+            self.assertTrue(c.remove(gcal.who(MOODLE)))
+            self.assertEqual(gcal.read_urls(c._read_file()), ([two], 0))
+
+    def test_watching_clipboard_never_visits_ordinary_pages(self):
+        asked = []
+
+        def fetch(u, s=0):
+            asked.append(u)
+            return self.ICS
+        with tempfile.TemporaryDirectory() as d:
+            c = gcal.Calendar(d)
+            self.assertEqual(c.add("https://bank.example.com/account?id=3", auto=True, fetch=fetch), "bad")
+            self.assertEqual(asked, [])
+            self.assertEqual(c.add(MOODLE, auto=True, fetch=fetch), "ok")
+            self.assertEqual(asked, [MOODLE])
+
+    def test_school_site_is_asked_less_often(self):
+        n = []
+
+        def fetch(u):
+            n.append(u)
+            return self.ICS
+        with tempfile.TemporaryDirectory() as d:
+            c = gcal.Calendar(d)
+            both = f"{URL}\n{MOODLE}"
+            c.refresh(both, fetch, asked=False), c.refresh(both, fetch, asked=False)
+            self.assertEqual((n.count(URL), n.count(MOODLE)), (2, 1))
+            c.refresh(both, fetch)   # 按「現在重新讀取」就馬上抓
+            self.assertEqual(n.count(MOODLE), 2)
+            c._when = {k: v - gcal.SLOW for k, v in c._when.items()}
+            c.refresh(both, fetch, asked=False)
+            self.assertEqual(n.count(MOODLE), 3)
+            self.assertEqual([x["state"] for x in c.get()["list"]], ["ok", "ok"])
+
+    def test_site_that_never_finishes(self):   # 每次都給一點點，連線的時限就一直重算
+        s = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(s.close)
+
+        def drip():
+            c, _ = s.accept()
+            with c:
+                c.recv(9999)
+                try:
+                    for part in [b"HTTP/1.0 200 OK\r\n\r\nBEGIN:VCALENDAR\r\n"] + [b"X"] * 60:
+                        c.sendall(part)
+                        time.sleep(.05)
+                except OSError:
+                    pass
+        threading.Thread(target=drip, daemon=True).start()
+        t0 = time.monotonic()
+        with self.assertRaises(OSError):
+            gcal._fetch(f"http://127.0.0.1:{s.getsockname()[1]}/", .3)
+        self.assertLess(time.monotonic() - t0, 2)
+
+    def test_no_plain_http_after_redirect(self):
+        h = gcal._Https()
+        req = gcal.urllib.request.Request(MOODLE)
+        with self.assertRaises(gcal.NotCalendar):
+            h.redirect_request(req, None, 302, "", {}, "http://moodle.example.edu/x.ics")
+        self.assertEqual(h.redirect_request(req, None, 302, "", {}, "https://m2.example.edu/x.ics").full_url, "https://m2.example.edu/x.ics")
+
+
+class Agenda(unittest.TestCase):
+    def test_own_events_only_when_given(self):
+        def read():
+            with open(c._agenda_path, encoding="utf-8") as f:
+                return gcal.json.load(f)
+        day = dt.date.today().isoformat()
+        with tempfile.TemporaryDirectory() as d:
+            c = gcal.Calendar(d)
+            mine = {"events": [{"date": day, "time": "09:00", "end": "", "title": "看牙醫", "note": "", "done": False}, {"date": day, "time": "", "title": "買書", "done": True},
+                               {"date": "2020-01-01", "time": "", "title": "過去的"}], "todos": [{"title": "買牛奶"}]}
+            c.mine(mine)   # 還沒讀完第一次：先記著
+            c.refresh("", None)
+            got = read()
+            self.assertEqual([(e["title"], e["from"]) for e in got["events"]], [("看牙醫", "island"), ("✓ 買書", "island")])
+            self.assertEqual(got["todos"], [{"title": "買牛奶"}])
+            c.mine(None)   # 關掉開關：馬上拿掉
+            self.assertEqual((read()["events"], "todos" in read()), ([], False))
+
+    def test_one_writer(self):
+        """日曆剛好在更新、網頁也送行程來：一個一個寫，最後那份是兩邊都有的。"""
+        busy, most, last = [], [], []
+
+        def write(path, data):
+            busy.append(1)
+            most.append(len(busy))
+            time.sleep(.05)
+            busy.pop()
+            last[:] = [data]
+        with tempfile.TemporaryDirectory() as d:
+            c = gcal.Calendar(d)
+            c.refresh("", None)
+            with mock.patch.object(gcal.Calendar, "_write", staticmethod(write)):
+                t = threading.Thread(target=c.refresh, args=("", None))
+                t.start()
+                c.mine({"events": [], "todos": [{"title": "買牛奶"}]})
+                t.join()
+        self.assertEqual((set(most), last[0]["todos"]), ({1}, [{"title": "買牛奶"}]))
+
+
 class AddAndClear(unittest.TestCase):
     def test_remove_one(self):
         with tempfile.TemporaryDirectory() as d:
@@ -300,6 +504,15 @@ class AddAndClear(unittest.TestCase):
             self.assertFalse(c.remove("nobody@example.com"))
             self.assertTrue(c.remove("me@example.com"))
             self.assertEqual(gcal.read_urls(c._read_file()), ([two], 0))
+
+    def test_changed_while_checking(self):
+        """學校的要先抓抓看（最多 10 秒），這時候移除、加了別的：不能把舊的寫回去。"""
+        two = URL.replace("me%40", "you%40")
+        with tempfile.TemporaryDirectory() as d:
+            c = gcal.Calendar(d)
+            c.add(URL)
+            self.assertEqual(c.add(MOODLE, fetch=lambda *a: (c.remove("me@example.com"), c.add(two))), "ok")
+            self.assertEqual(gcal.read_urls(c._read_file())[0], [two, MOODLE])
 
     def test_locked_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as d:

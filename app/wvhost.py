@@ -52,6 +52,8 @@ EX_TOPMOST, EX_TOOLWINDOW, EX_NOREDIRECTIONBITMAP, EX_NOACTIVATE = 0x8, 0x80, 0x
 BROWSER_ARGS = ("--disable-features=CalculateNativeWinOcclusion,AsyncDns --disable-backgrounding-occluded-windows "
                 "--disable-renderer-backgrounding --disable-background-timer-throttling")
 
+PAGE_BG = (244, 245, 247), (27, 30, 37)   # 設定頁的底色，淺和深（index.html 的 html.appset --panel），標題列跟它一樣
+
 # 網頁裡的 window.pywebview.api（名稱沿用舊版，網頁不用管是哪一種外殼）
 BRIDGE = """(() => {
   if (window.top !== window) return;
@@ -210,6 +212,8 @@ class Window:
         self.ctrl.RasterizationScale = self.ratio
         if overlay:
             self.ctrl.DefaultBackgroundColor = Color.Transparent
+        else:
+            winutil.paint_title(self.hwnd, *PAGE_BG)
         self._fit()
         self.ctrl.IsVisible = True
         self.core = self.ctrl.CoreWebView2
@@ -311,6 +315,8 @@ class Window:
         elif msg == WM_DISPLAYCHANGE or (msg == WM_SETTINGCHANGE and wp == SPI_SETWORKAREA):
             if self._on_screen:
                 self._on_screen()
+        elif msg == WM_SETTINGCHANGE and not self.overlay:   # 使用者在 Windows 換了深淺色
+            winutil.paint_title(self.hwnd, *PAGE_BG)
         elif msg == WM_CLOSE:
             if not self.overlay and self.ctrl:   # 還沒建好就先不理，不然 WebView2 會一直等不到
                 self.close()
