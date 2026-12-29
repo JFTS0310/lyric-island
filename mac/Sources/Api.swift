@@ -7,12 +7,12 @@ final class Api {
     /// 網頁靠「有沒有這個函式」判斷功能能不能用，還沒做的不要列。fonts 例外：網頁用它認出是電腦版
     static let names = ["media", "media_wait", "zones", "regions", "hop", "glass", "backdrop", "cursor", "cursor_wait", "panel", "control", "seek",
                         "volume", "set_volume", "hide", "menu", "settings", "open_link", "prefs", "set_pref", "away", "busy", "lang",
-                        "version", "latest", "update", "update_state", "fonts", "mac", "allow"]
+                        "version", "latest", "update", "update_state", "gcal", "gcal_paste", "gcal_open", "gcal_clear", "gcal_reload", "gcal_remove", "gcal_watch", "gcal_watching", "fonts", "mac", "allow"]
     /// 捷徑可以開的網址種類，跟 Windows 版一樣；file: 這類不開
     static let schemes: Set<String> = ["http", "https", "mailto", "spotify", "discord", "obsidian", "notion", "vscode", "line", "msteams", "zoommtg", "slack",
                                        "steam", "onenote", "ms-word", "ms-excel", "ms-powerpoint", "ms-outlook", "ms-todo"]
 
-    let spotify = Spotify(), updater = Updater()
+    let spotify = Spotify(), updater = Updater(), gcal = Gcal()
     var area = NSRect.zero                    // 島的視窗蓋住的範圍（螢幕座標）
     var setThrough: (Bool) -> Void = { _ in }
     var setTyping: (Bool) -> Void = { _ in }
@@ -84,6 +84,17 @@ final class Api {
         case "latest": updater.latest { done($0.map { $0 + Updater.first } ?? null) }
         case "update": updater.start(); done(null)
         case "update_state": done(updater.state)
+        case "gcal": done(gcal.get(num(0).map { Int($0) }))
+        case "gcal_paste": gcal.add(Gcal.board.string(forType: .string) ?? "") { done($0) }
+        case "gcal_open": gcal.openFile(); opened(); done(null)
+        case "gcal_clear": gcal.clear { done(null) }
+        case "gcal_reload": gcal.reload(); done(null)
+        case "gcal_remove": gcal.remove(str(0)) { done($0) }
+        case "gcal_watch":
+            gcal.watch()
+            if on(0) != false { _ = openExternal("https://calendar.google.com/calendar/r/settings") }
+            done(null)
+        case "gcal_watching": done(gcal.watching(stop: on(0) == true))
         case "mac": done(state)
         case "allow": allow(); done(null)
         case "fonts": done(["ready": [], "failed": true, "count": 0, "mb": 0] as [String: Any])   // 字體存到電腦還沒做，照樣從網路載

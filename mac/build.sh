@@ -8,6 +8,8 @@ app="$tmp/LyricIsland.app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resour
 swiftc -O -swift-version 5 -target arm64-apple-macos14.0 mac/Sources/*.swift -o "$app/Contents/MacOS/LyricIsland"
 for f in index.html materials.js zh-conv.js; do cat "$f" > "$app/Contents/Resources/web/$f"; done
 cat mac/mac.js > "$app/Contents/Resources/mac.js"
+cat mac/gcal.js > "$app/Contents/Resources/gcal.js"
+cat mac/vendor/ical.js > "$app/Contents/Resources/ical.js"
 cat mac/Info.plist > "$app/Contents/Info.plist"
 # 簽章是臨時的，沒寫條件的話每一版都算不同的程式，更新完會再問一次能不能控制 Spotify；所以指定只認識別碼
 id=io.github.jfts0310.lyric-island

@@ -24,6 +24,7 @@
     ["Lyricify 舞台、封面流體、模糊封面、黑曜光暈、紙墨消光：截圖、錄影拍得到島。其他樣式是玻璃，要先把「毛玻璃背景」關掉（在「程式」頁或右下角圖示的選單）。", ...NO_GLASS],
     ["「程式」頁的「毛玻璃背景」關著，現在是固定的深色底，底色濃度和模糊用不到。", ...NO_GLASS],
     ["這個網址等同密碼，不要傳給別人。只存在這台電腦的 %APPDATA%\\LyricIsland\\gcal.txt，不會上傳。", ...LOCAL],
+    ["自己打的行程和捷徑只存在這台電腦，不會同步到別台。", "自己打的行程和捷徑只存在這台 Mac，不會同步到別台。", "Events and shortcuts you add stay on this Mac and don't sync."],
     ["版本 {n}", "Mac 測試版 {n}", "Mac beta {n}"],
   ];
   const map = new Map(SAY.map(([a, zh]) => [a, zh]));
@@ -37,6 +38,12 @@
       if (!to || n.parentElement.closest("script, style")) continue;
       n.__zh = src.replace(k, () => to); n.nodeValue = src.replace(k, () => window.T(k));
     }
+  });
+
+  // 「加學校或別家的」：網頁用連動的功能判斷是不是新版程式，Mac 還沒有連動，但這個能用
+  part(() => {
+    const old = window.renderGcal, show = () => { document.getElementById("icsAdd").hidden = false; };
+    window.renderGcal = (...a) => { const r = old(...a); show(); return r; }; show();
   });
 
   // ---------- 捷徑預設是空的；自己加過的不動 ----------

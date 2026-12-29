@@ -61,7 +61,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         }
         watchFull()
         updateDone()
-        api.spotify.start()
+        api.spotify.start(); api.gcal.start()
         if debugDir != nil { debugWatch() }
     }
 
@@ -339,7 +339,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
 
 // 更新前先確認新版打得開（Updater 會叫）
 if CommandLine.arguments.contains("--selftest") {
-    guard Bundle.main.url(forResource: "mac", withExtension: "js") != nil, Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") != nil else { exit(1) }
+    guard Bundle.main.url(forResource: "mac", withExtension: "js") != nil, Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") != nil, Gcal.works() else { exit(1) }
     print(Updater.build); exit(0)
 }
 // 只開一個：已經開著就不開第二份
