@@ -1,0 +1,264 @@
+import AppKit
+import WebKit
+
+/// 開發用：設了 LYRIC_DEBUG=資料夾，就能用檔案在網頁裡跑 JS、存畫面（見 mac/README.md）
+let debugDir = ProcessInfo.processInfo.environment["LYRIC_DEBUG"]
+let logFile = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/LyricIsland.log")
+private let logLock = NSLock()
+
+/// 只寫錯誤代號，不寫歌名和網址
+func log(_ s: String) {
+    logLock.lock(); defer { logLock.unlock() }
+    let line = Data("\(ISO8601DateFormatter().string(from: Date())) \(s)\n".utf8)
+    if let h = try? FileHandle(forWritingTo: logFile) {
+        if h.seekToEndOfFile() > 500_000 { h.truncateFile(atOffset: 0) }
+        h.write(line); try? h.close()
+    } else { try? line.write(to: logFile) }
+}
+
+final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
+    let api = Api()
+    var panel: IslandPanel!, web: WKWebView!, islandBridge: Bridge!
+    var settings: NSWindow?, settingsWeb: WKWebView?, settingsBridge: Bridge?
+    var status: NSStatusItem!, before: NSRunningApplication?, retry: Timer?
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        log("start")
+        keepSiteData()
+        makeMenus()
+        let screen = savedScreen()
+        panel = IslandPanel(contentRect: screen.visibleFrame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
+        panel.level = .statusBar; panel.hidesOnDeactivate = false; panel.isReleasedWhenClosed = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        panel.ignoresMouseEvents = true; panel.acceptsMouseMovedEvents = true
+        panel.animationBehavior = .none
+        islandBridge = Bridge(api)
+        web = islandBridge.makeWeb(IslandWeb.self, NSRect(origin: .zero, size: screen.visibleFrame.size))
+        web.setValue(false, forKey: "drawsBackground"); web.underPageBackgroundColor = .clear
+        panel.contentView = web
+        api.setThrough = { [weak self] in self?.panel.ignoresMouseEvents = $0 }
+        api.setTyping = { [weak self] in self?.typing($0) }
+        api.moveTo = { [weak self] in self?.place($0, save: true) }
+        api.showMenu = { [weak self] in self?.popUp() }
+        api.openSettings = { [weak self] in self?.showSettings($0) }
+        place(screen, save: false)
+        panel.orderFrontRegardless()
+        looksKey()
+        islandBridge.loaded = { [weak self] in self?.looksKey() }
+        islandBridge.failed = { [weak self] _ in self?.offline() }
+        load(web, "app=1")
+        watchMouse()
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            self.place(self.savedScreen(), save: false)
+        }
+        api.spotify.start()
+        if debugDir != nil { debugWatch() }
+    }
+
+    /// 已經開著時再打開一次：叫回島、打開設定
+    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows f: Bool) -> Bool { api.hide(false); showSettings(""); return false }
+
+    // MARK: 網頁
+
+    /// WebKit 會把 7 天沒互動的網站資料清掉，行程和樣式都存在那裡，所以關掉這個機制
+    private func keepSiteData() {
+        let store = WKWebsiteDataStore.default(), sel = NSSelectorFromString("_setResourceLoadStatisticsEnabled:")
+        guard store.responds(to: sel) else { log("cannot turn off site data expiry"); return }
+        typealias F = @convention(c) (AnyObject, Selector, Bool) -> Void
+        unsafeBitCast(store.method(for: sel), to: F.self)(store, sel, false)
+    }
+
+    private func load(_ w: WKWebView, _ query: String) {
+        let url = URL(string: "\(Bridge.site)?\(query)&v=\(Int(Date().timeIntervalSince1970))")!
+        if CommandLine.arguments.contains("--local") { loadBundled(w, url) } else { w.load(URLRequest(url: url, timeoutInterval: 10)) }
+    }
+
+    /// 用程式裡附的那份網頁，但網址仍然算網站的，存的樣式和行程才是同一份
+    private func loadBundled(_ w: WKWebView, _ url: URL) {
+        guard let dir = Bundle.main.resourceURL?.appendingPathComponent("web"),
+              var html = try? String(contentsOf: dir.appendingPathComponent("index.html"), encoding: .utf8) else { log("no bundled page"); return }
+        // 這兩份是網頁用到時才載入的，沒網路時拿不到，所以放進網頁裡
+        var libs: [String: String] = [:]
+        for js in ["materials.js", "zh-conv.js"] {
+            libs[js] = try? String(contentsOf: dir.appendingPathComponent(js), encoding: .utf8)
+            html = html.replacingOccurrences(of: "el.src = \"\(js)\"", with: "el.src = URL.createObjectURL(new Blob([window.__libs[\"\(js)\"]], { type: \"text/javascript\" }))")
+        }
+        if let d = try? JSONSerialization.data(withJSONObject: libs), let t = String(data: d, encoding: .utf8) {
+            html = html.replacingOccurrences(of: "<meta charset=\"utf-8\">", with: "<meta charset=\"utf-8\"><script>window.__libs = \(t.replacingOccurrences(of: "<", with: "\\u003c"))</script>")
+        }
+        w.loadSimulatedRequest(URLRequest(url: url), responseHTML: html)
+    }
+
+    private func offline() {
+        loadBundled(web, URL(string: "\(Bridge.site)?app=1&v=0")!)
+        retry?.invalidate()
+        retry = .scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] t in
+            URLSession.shared.dataTask(with: URL(string: Bridge.site)!) { _, r, _ in
+                guard (r as? HTTPURLResponse)?.statusCode == 200 else { return }
+                DispatchQueue.main.async { if t.isValid { t.invalidate(); if let self { self.load(self.web, "app=1") } } }
+            }.resume()
+        }
+    }
+
+    // MARK: 視窗
+
+    private func savedScreen() -> NSScreen {
+        let id = UserDefaults.standard.integer(forKey: "screen")
+        return NSScreen.screens.first { Self.id($0) == id } ?? NSScreen.screens.first ?? NSScreen.main!
+    }
+    private static func id(_ s: NSScreen) -> Int { (s.deviceDescription[.init("NSScreenNumber")] as? NSNumber)?.intValue ?? 0 }
+
+    private func place(_ s: NSScreen, save: Bool) {
+        if save { UserDefaults.standard.set(Self.id(s), forKey: "screen") }
+        api.area = s.visibleFrame
+        panel.setFrame(s.visibleFrame, display: true)
+    }
+
+    private func looksKey() { NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: panel) }
+
+    private func typing(_ on: Bool) {
+        guard on != panel.typing else { return }
+        if on {
+            before = NSWorkspace.shared.frontmostApplication
+            panel.typing = true
+            panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web)
+        } else {
+            let mine = panel.isKeyWindow
+            panel.typing = false
+            if mine { panel.resignKey(); before?.activate() }   // 沒有跑去別的視窗的話，鍵盤還給原本那個
+            before = nil
+            looksKey()
+        }
+    }
+
+    private func watchMouse() {
+        let moves: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .leftMouseUp, .rightMouseUp]
+        NSEvent.addGlobalMonitorForEvents(matching: moves) { [weak self] _ in self?.api.mouseMoved() }
+        NSEvent.addLocalMonitorForEvents(matching: moves) { [weak self] e in self?.api.mouseMoved(); return e }
+        NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in self?.api.clickedOutside() }
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
+            if self?.panel.typing == true { self?.api.clickedOutside() }
+        }
+    }
+
+    func showSettings(_ section: String) {
+        let sec = section.range(of: "^[A-Za-z]*$", options: .regularExpression) != nil ? section : ""
+        let go = "setTimeout(() => window.goSection ? goSection('\(sec)') : document.getElementById('\(sec)')?.scrollIntoView({block:'start'}), 300)"
+        before = nil
+        if settings == nil {
+            let size = NSRect(x: 0, y: 0, width: 840, height: 640)
+            let w = NSWindow(contentRect: size, styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+            w.title = api.tr("歌詞靈動島 設定", "Lyric Island Settings")
+            w.isReleasedWhenClosed = false; w.delegate = self
+            let b = Bridge(api), v = b.makeWeb(WKWebView.self, size)
+            if !sec.isEmpty { b.loaded = { [weak v, weak b] in v?.evaluateJavaScript(go); b?.loaded = nil } }
+            b.failed = { [weak self, weak v] _ in if let v { self?.loadBundled(v, URL(string: "\(Bridge.site)?appset=1&v=0")!) } }
+            w.contentView = v; w.center()
+            settings = w; settingsWeb = v; settingsBridge = b
+            load(v, "appset=1")
+        } else if !sec.isEmpty { settingsWeb?.evaluateJavaScript(go) }
+        NSApp.activate(ignoringOtherApps: true)
+        settings?.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ n: Notification) {
+        settingsWeb?.configuration.userContentController.removeAllScriptMessageHandlers()
+        settings = nil; settingsWeb = nil; settingsBridge = nil
+    }
+
+    // MARK: 選單
+
+    private func makeMenus() {
+        status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        status.button?.image = NSImage(systemSymbolName: "music.note", accessibilityDescription: "歌詞靈動島")
+        let m = NSMenu(); m.delegate = self; status.menu = m
+        // 沒有主選單的話，設定視窗裡複製、貼上、全選的快速鍵都沒有作用
+        let main = NSMenu(), item = NSMenuItem(), edit = NSMenu(title: "Edit")
+        for (t, s, k) in [("Undo", "undo:", "z"), ("Redo", "redo:", "Z"), ("Cut", "cut:", "x"), ("Copy", "copy:", "c"), ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a")] {
+            edit.addItem(withTitle: t, action: Selector((s)), keyEquivalent: k)
+        }
+        edit.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        item.submenu = edit; main.addItem(NSMenuItem()); main.addItem(item); NSApp.mainMenu = main
+    }
+
+    func menuNeedsUpdate(_ m: NSMenu) {
+        m.removeAllItems()
+        func add(_ zh: String, _ en: String, _ s: Selector, _ on: Bool = false) {
+            let i = m.addItem(withTitle: api.tr(zh, en), action: s, keyEquivalent: ""); i.target = self; i.state = on ? .on : .off
+        }
+        if api.spotify.denied { add("⚠️ 允許讀取 Spotify…", "⚠️ Allow access to Spotify…", #selector(allow)); m.addItem(.separator()) }
+        if api.spotify.snapshot(have: "") is [String: Any] {
+            add("播放／暫停", "Play / Pause", #selector(toggle)); add("下一首", "Next", #selector(next)); m.addItem(.separator())
+        }
+        add("開啟設定", "Settings", #selector(openSettings))
+        add("島回到螢幕正上方", "Move island to top center", #selector(center))
+        add(api.hidden ? "顯示島" : "先藏起來", api.hidden ? "Show island" : "Hide for now", #selector(toggleHide))
+        add("沒在播放時隱藏島", "Hide when nothing is playing", #selector(toggleIdle), api.hideIdle)
+        add("登入時自動啟動", "Open at login", #selector(toggleAuto), api.autostart)
+        m.addItem(.separator())
+        add("重新載入", "Reload", #selector(reload)); add("結束", "Quit", #selector(quit))
+    }
+
+    private func popUp() { let m = NSMenu(); menuNeedsUpdate(m); m.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil) }
+
+    @objc func allow() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!) }
+    @objc func toggle() { api.spotify.control("toggle") { _ in } }
+    @objc func next() { api.spotify.control("next") { _ in } }
+    @objc func openSettings() { showSettings("") }
+    @objc func center() {
+        place(NSScreen.screens[0], save: true)
+        web.evaluateJavaScript("movePos({ ...POS_PRESETS.tc }); 1")
+    }
+    @objc func toggleHide() { api.hide(!api.hidden) }
+    @objc func toggleIdle() { api.hideIdle.toggle() }
+    @objc func toggleAuto() { api.setPref("autostart", !api.autostart) }
+    @objc func reload() { load(web, "app=1") }
+    @objc func quit() { NSApp.terminate(nil) }
+
+    // MARK: 開發用
+
+    private func debugWatch() {
+        let dir = URL(fileURLWithPath: debugDir!)
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            for (name, w) in [("eval", self.web), ("seteval", self.settingsWeb)] {
+                let f = dir.appendingPathComponent(name)
+                guard let w, let js = try? String(contentsOf: f, encoding: .utf8) else { continue }
+                try? FileManager.default.removeItem(at: f)
+                if js.hasPrefix("!shot") {
+                    w.takeSnapshot(with: nil) { img, _ in
+                        guard let t = img?.tiffRepresentation, let p = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) else { return }
+                        try? p.write(to: dir.appendingPathComponent(name + ".png"))
+                    }
+                } else if js.hasPrefix("!mouse") {   // !mouse x y：假裝滑鼠移到那裡，不動真的游標
+                    let n = js.split(separator: " ").dropFirst().compactMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                    guard n.count == 2, let win = w.window else { continue }
+                    let e = NSEvent.mouseEvent(with: .mouseMoved, location: .init(x: n[0], y: w.frame.height - n[1]), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                               windowNumber: win.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!
+                    // 滑鼠移動是交給追蹤區的 owner，直接叫 w.mouseMoved 沒有作用
+                    let owners = w.trackingAreas.compactMap { $0.owner as? NSObject }
+                    log("debug mouse: \(w.trackingAreas.map { "\(type(of: $0.owner!)) \($0.options.rawValue)" })")
+                    for o in owners where o.responds(to: #selector(NSResponder.mouseMoved(with:))) { o.perform(#selector(NSResponder.mouseMoved(with:)), with: e) }
+                } else {
+                    w.callAsyncJavaScript(js, in: nil, in: .page) { r in
+                        let s: String
+                        switch r { case .success(let v): s = "\(v)"; case .failure(let e): s = "ERR \((e as NSError).userInfo)" }
+                        try? s.write(to: dir.appendingPathComponent(name + ".out"), atomically: true, encoding: .utf8)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// 只開一個：已經開著就請它打開設定
+let me = NSRunningApplication.current
+if let other = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "-").first(where: { $0 != me }) {
+    other.activate(); exit(0)
+}
+let app = NSApplication.shared, delegate = App()
+app.setActivationPolicy(.accessory)
+app.delegate = delegate
+app.run()
