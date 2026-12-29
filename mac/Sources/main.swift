@@ -20,7 +20,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
     let api = Api()
     var panel: IslandPanel!, web: WKWebView!, islandBridge: Bridge!
     var settings: NSWindow?, settingsWeb: WKWebView?, settingsBridge: Bridge?
-    var status: NSStatusItem!, before: NSRunningApplication?, retry: Timer?
+    var status: NSStatusItem!, before: NSRunningApplication?, retry: Timer?, bundled: [WKWebView] = []   // bundled：正在用內附網頁的
 
     func applicationDidFinishLaunching(_ n: Notification) {
         log("start")
@@ -49,7 +49,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         panel.orderFrontRegardless()
         looksKey()
         islandBridge.loaded = { [weak self] in self?.looksKey() }
-        islandBridge.failed = { [weak self] _ in self?.offline() }
+        islandBridge.failed = { [weak self] _ in if let self { self.offline(self.web) } }
+        islandBridge.started = { [weak self] in self?.api.pageReset() }
+        api.opened = { [weak self] in self?.before = nil }   // 開了別的程式：關面板時不要又把原本的視窗叫回最前面
         load(web, "app=1")
         watchMouse()
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -78,7 +80,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
 
     private func load(_ w: WKWebView, _ query: String) {
         let url = URL(string: "\(Bridge.site)?\(query)&v=\(Int(Date().timeIntervalSince1970))")!
-        if CommandLine.arguments.contains("--local") { loadBundled(w, url) } else { w.load(URLRequest(url: url, timeoutInterval: 10)) }
+        if CommandLine.arguments.contains("--local") { loadBundled(w, url) } else if Self.noNet { offline(w) } else { w.load(URLRequest(url: url, timeoutInterval: 10)) }
     }
 
     /// 用程式裡附的那份網頁，但網址仍然算網站的，存的樣式和行程才是同一份
@@ -97,14 +99,43 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         w.loadSimulatedRequest(URLRequest(url: url), responseHTML: html)
     }
 
-    private func offline() {
-        loadBundled(web, URL(string: "\(Bridge.site)?app=1&v=0")!)
-        retry?.invalidate()
-        retry = .scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] t in
-            URLSession.shared.dataTask(with: URL(string: Bridge.site)!) { _, r, _ in
-                guard (r as? HTTPURLResponse)?.statusCode == 200 else { return }
-                DispatchQueue.main.async { if t.isValid { t.invalidate(); if let self { self.load(self.web, "app=1") } } }
-            }.resume()
+    /// 開發用：資料夾裡有 offline 這個檔就當成沒網路
+    private static var noNet: Bool { debugDir.map { FileManager.default.fileExists(atPath: $0 + "/offline") } ?? false }
+
+    /// 連不到網站：先用內附的網頁，連得到再換回來
+    private func offline(_ w: WKWebView) {
+        loadBundled(w, URL(string: "\(Bridge.site)?\(w === web ? "app=1" : "appset=1")&v=0")!)
+        if !bundled.contains(w) { bundled.append(w) }
+        if retry == nil { retry = .common(debugDir == nil ? 60 : 3, repeats: true) { [weak self] _ in self?.tryOnline() } }
+    }
+
+    private func tryOnline() {
+        bundled.removeAll { $0 !== web && $0 !== settingsWeb }   // 設定視窗關掉了
+        guard !bundled.isEmpty else { retry?.invalidate(); retry = nil; return }
+        if Self.noNet { return }
+        URLSession.shared.dataTask(with: URLRequest(url: URL(string: Bridge.site)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)) { _, r, _ in
+            guard (r as? HTTPURLResponse)?.statusCode == 200 else { return }
+            DispatchQueue.main.async { self.goOnline() }
+        }.resume()
+    }
+
+    /// 正在用面板、正在填設定時先不換，下一次再試，打到一半的字才不會不見
+    private func goOnline() {
+        if bundled.contains(web), !panel.typing { bundled.removeAll { $0 === web }; load(web, "app=1") }
+        guard let v = settingsWeb, bundled.contains(v) else { return }
+        let js = """
+        (() => { const a = document.activeElement, t = a && (a.isContentEditable || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a.tagName === "INPUT" && !/^(checkbox|radio|range|button)$/.test(a.type)));
+          return t && a.id !== "setFind" ? null : String(typeof setPage === "string" ? setPage : ""); })()
+        """
+        v.evaluateJavaScript(js) { [weak self, weak v] page, _ in
+            guard let self, let v, v === self.settingsWeb, self.bundled.contains(v), let page = page as? String else { return }
+            self.bundled.removeAll { $0 === v }
+            let b = self.settingsBridge
+            b?.loaded = { [weak v, weak b] in   // 回到原本看的那一頁
+                b?.loaded = nil
+                if page.range(of: "^[a-z]+$", options: .regularExpression) != nil { v?.evaluateJavaScript("showPage('\(page)'); 1") }
+            }
+            self.load(v, "appset=1")
         }
     }
 
@@ -193,7 +224,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
             w.isReleasedWhenClosed = false; w.delegate = self
             let b = Bridge(api), v = b.makeWeb(WKWebView.self, size)
             if !sec.isEmpty { b.loaded = { [weak v, weak b] in v?.evaluateJavaScript(go); b?.loaded = nil } }
-            b.failed = { [weak self, weak v] _ in if let v { self?.loadBundled(v, URL(string: "\(Bridge.site)?appset=1&v=0")!) } }
+            b.failed = { [weak self, weak v] _ in if let v { self?.offline(v) } }
             w.contentView = v; w.center()
             settings = w; settingsWeb = v; settingsBridge = b
             load(v, "appset=1")

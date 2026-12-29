@@ -20,7 +20,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
     typealias Reply = (Any?, String?) -> Void
     static let site = "https://jfts0310.github.io/lyric-island/"
     let api: Api
-    var loaded: (() -> Void)?, failed: ((String) -> Void)?
+    var started: (() -> Void)?, loaded: (() -> Void)?, failed: ((String) -> Void)?
     init(_ api: Api) { self.api = api }
 
     static func trusted(_ url: URL?) -> Bool { url?.absoluteString.hasPrefix(site) == true }
@@ -100,6 +100,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
     }
     private func saved(_ zh: String, _ en: String) { saver?.callAsyncJavaScript("window.bkSay && bkSay(t)", arguments: ["t": api.tr(zh, en)], in: nil, in: .page) }
 
+    func webView(_ w: WKWebView, didCommit n: WKNavigation!) { started?() }
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) { loaded?() }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
         let code = (e as NSError).code

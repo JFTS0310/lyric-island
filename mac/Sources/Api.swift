@@ -20,6 +20,7 @@ final class Api {
     var showMenu: () -> Void = {}, openSettings: (String) -> Void = { _ in }, allow: () -> Void = {}
     var stateChanged: () -> Void = {}         // 描邊、授權變了，告訴網頁
     var hideFullChanged: () -> Void = {}
+    var opened: () -> Void = {}               // 打開了別的程式或網頁
     private(set) var hidden = false
     var full = false { didSet { if full != oldValue { spotify.poke() } } }   // 全螢幕中，而且使用者要藏
 
@@ -144,6 +145,9 @@ final class Api {
         if on { panelWait = done } else { done(NSNull()) }
     }
 
+    /// 島的網頁重新載入了：編號從頭算，舊網頁開著的面板也不在了，鍵盤要還回去
+    func pageReset() { seq = 0; panelWait = nil; setTyping(false); zones([], []) }
+
     /// 使用者去點別的地方了
     func clickedOutside() { panelWait?("outside"); panelWait = nil }
 
@@ -171,6 +175,7 @@ final class Api {
     func openExternal(_ s: String) -> Bool {
         let s = s == Updater.windowsPage ? Updater.page : s   // 網頁寫的是 Windows 的下載頁
         guard let u = URL(string: s), Self.schemes.contains(u.scheme?.lowercased() ?? "") else { log("link refused"); return false }
-        return NSWorkspace.shared.open(u)
+        let ok = NSWorkspace.shared.open(u); if ok { opened() }
+        return ok
     }
 }
