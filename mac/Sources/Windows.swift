@@ -16,7 +16,7 @@ final class IslandWeb: WKWebView {
 }
 
 /// 網頁裡的 window.pywebview.api。名稱沿用 Windows 版，網頁不用管是哪一種外殼。
-final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
+final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     typealias Reply = (Any?, String?) -> Void
     static let site = "https://jfts0310.github.io/lyric-island/"
     let api: Api
@@ -40,6 +40,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         })()
         """
         c.userContentController.addUserScript(.init(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if let u = Bundle.main.url(forResource: "mac", withExtension: "js"), let mac = try? String(contentsOf: u, encoding: .utf8) {
+            c.userContentController.addUserScript(.init(source: mac, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "lyric")
         let w = type.init(frame: frame, configuration: c)
         w.navigationDelegate = self; w.uiDelegate = self
@@ -57,6 +60,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
 
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let u = a.request.url
+        // 「存成檔案」：網頁自己做的檔（blob:），只收我們的網頁給的
+        if a.shouldPerformDownload, u?.scheme == "blob", Self.trusted(a.sourceFrame.request.url) { decisionHandler(.download); return }
         if a.targetFrame?.isMainFrame == false || Self.trusted(u) || u?.absoluteString == "about:blank" { decisionHandler(.allow); return }
         decisionHandler(.cancel)
         _ = api.openExternal(u?.absoluteString ?? "")
@@ -66,10 +71,43 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         _ = api.openExternal(a.request.url?.absoluteString ?? ""); return nil
     }
 
+    // 網站出錯（404、5xx）時不要把錯誤頁放上來，會蓋住整個桌面
+    func webView(_ w: WKWebView, decidePolicyFor r: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if r.isForMainFrame, let c = (r.response as? HTTPURLResponse)?.statusCode, c != 200 {
+            decisionHandler(.cancel); log("page status: \(c)"); DispatchQueue.main.async { self.failed?("") }
+        } else { decisionHandler(.allow) }
+    }
+
+    // MARK: 存檔案
+
+    private weak var saver: WKWebView?
+    func webView(_ w: WKWebView, navigationAction a: WKNavigationAction, didBecome d: WKDownload) { d.delegate = self; saver = w }
+    func download(_ d: WKDownload, decideDestinationUsing r: URLResponse, suggestedFilename name: String, completionHandler: @escaping (URL?) -> Void) {
+        if let debugDir { completionHandler(URL(fileURLWithPath: debugDir).appendingPathComponent("saved.json")); return }   // 測試時沒有人按視窗
+        let p = NSSavePanel(); p.nameFieldStringValue = name; p.canCreateDirectories = true
+        p.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        let end: (NSApplication.ModalResponse) -> Void = { r in
+            guard r == .OK, let u = p.url else { completionHandler(nil); self.saved("還沒存，要的話再按一次", "Not saved. Click again if you want it"); return }
+            try? FileManager.default.removeItem(at: u)   // 使用者在視窗裡答應取代了；WebKit 不會蓋過舊檔
+            completionHandler(u)
+        }
+        if let w = saver?.window { p.beginSheetModal(for: w, completionHandler: end) } else { end(p.runModal()) }
+    }
+    func downloadDidFinish(_ d: WKDownload) { saved("存好了。在另一台電腦的這裡按「從檔案加入」。", "Saved. On the other computer, use “Add from file” here.") }
+    func download(_ d: WKDownload, didFailWithError e: Error, resumeData: Data?) {
+        let c = (e as NSError).code
+        if c != NSURLErrorCancelled { log("save failed: \(c)"); saved("沒有存成，換個位置再試一次", "Couldn't save. Try another folder") }
+    }
+    private func saved(_ zh: String, _ en: String) { saver?.callAsyncJavaScript("window.bkSay && bkSay(t)", arguments: ["t": api.tr(zh, en)], in: nil, in: .page) }
+
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) { loaded?() }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
         let code = (e as NSError).code
-        if code != NSURLErrorCancelled { log("page failed: \(code)"); failed?(w.url?.query ?? "") }
+        if code != NSURLErrorCancelled, code != 102 { log("page failed: \(code)"); failed?(w.url?.query ?? "") }
+    }
+    func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) {   // 載到一半斷線
+        let code = (e as NSError).code
+        if code != NSURLErrorCancelled { log("page broke: \(code)"); failed?("") }
     }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { log("web process died"); w.reload() }
 

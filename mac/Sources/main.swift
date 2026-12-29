@@ -26,15 +26,15 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         log("start")
         keepSiteData()
         makeMenus()
-        let screen = savedScreen()
-        panel = IslandPanel(contentRect: screen.visibleFrame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let screen = savedScreen(), frame = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 720)
+        panel = IslandPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
         panel.level = .statusBar; panel.hidesOnDeactivate = false; panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         panel.ignoresMouseEvents = true; panel.acceptsMouseMovedEvents = true
         panel.animationBehavior = .none
         islandBridge = Bridge(api)
-        web = islandBridge.makeWeb(IslandWeb.self, NSRect(origin: .zero, size: screen.visibleFrame.size))
+        web = islandBridge.makeWeb(IslandWeb.self, NSRect(origin: .zero, size: frame.size))
         web.setValue(false, forKey: "drawsBackground"); web.underPageBackgroundColor = .clear
         panel.contentView = web
         api.setThrough = { [weak self] in self?.panel.ignoresMouseEvents = $0 }
@@ -42,7 +42,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         api.moveTo = { [weak self] in self?.place($0, save: true) }
         api.showMenu = { [weak self] in self?.popUp() }
         api.openSettings = { [weak self] in self?.showSettings($0) }
-        place(screen, save: false)
+        api.allow = { [weak self] in self?.allow() }
+        api.stateChanged = { [weak self] in self?.tellState() }
+        api.hideFullChanged = { [weak self] in self?.checkFull() }
+        if let screen { place(screen, save: false) }
         panel.orderFrontRegardless()
         looksKey()
         islandBridge.loaded = { [weak self] in self?.looksKey() }
@@ -51,8 +54,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         watchMouse()
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
-            self.place(self.savedScreen(), save: false)
+            if let s = self.savedScreen() { self.place(s, save: false) }   // 螢幕全拔掉時先不動，接回來會再通知
+            self.checkFull()
         }
+        watchFull()
+        updateDone()
         api.spotify.start()
         if debugDir != nil { debugWatch() }
     }
@@ -104,9 +110,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
 
     // MARK: 視窗
 
-    private func savedScreen() -> NSScreen {
+    private func savedScreen() -> NSScreen? {
         let id = UserDefaults.standard.integer(forKey: "screen")
-        return NSScreen.screens.first { Self.id($0) == id } ?? NSScreen.screens.first ?? NSScreen.main!
+        return NSScreen.screens.first { Self.id($0) == id } ?? NSScreen.screens.first
     }
     private static func id(_ s: NSScreen) -> Int { (s.deviceDescription[.init("NSScreenNumber")] as? NSNumber)?.intValue ?? 0 }
 
@@ -141,6 +147,39 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
             if self?.panel.typing == true { self?.api.clickedOutside() }
         }
+    }
+
+    private func tellState() {
+        guard let d = try? JSONSerialization.data(withJSONObject: api.state), let s = String(data: d, encoding: .utf8) else { return }
+        for w in [web, settingsWeb] { w?.evaluateJavaScript("window.macState && macState(\(s))") }
+    }
+
+    // MARK: 全螢幕時隱藏（預設不開；沒開就不查）
+
+    private func watchFull() {
+        let c = NSWorkspace.shared.notificationCenter
+        for n in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] {
+            c.addObserver(forName: n, object: nil, queue: .main) { [weak self] _ in
+                self?.checkFull()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self?.checkFull() }   // 換場動畫跑完再看一次
+            }
+        }
+        checkFull()
+    }
+
+    /// 島在的那個螢幕：有視窗蓋滿、而且選單列不見了。只看位置和大小，不用錄影權限
+    private func checkFull() {
+        guard api.hideFull, let s = savedScreen(), let top = NSScreen.screens.first?.frame.maxY else { api.full = false; return }
+        let f = CGRect(x: s.frame.minX, y: top - s.frame.maxY, width: s.frame.width, height: s.frame.height), notch = s.safeAreaInsets.top
+        let me = ProcessInfo.processInfo.processIdentifier
+        var cover = false, bar = false
+        for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? [] {
+            guard let layer = w[kCGWindowLayer as String] as? Int, let d = w[kCGWindowBounds as String] as? NSDictionary, let b = CGRect(dictionaryRepresentation: d),
+                  (w[kCGWindowOwnerPID as String] as? Int32) != me, b.minX <= f.minX + 1, b.maxX >= f.maxX - 1, b.intersects(f) else { continue }
+            if layer == 24 { bar = true }
+            if layer >= 0, layer < 24, b.maxY >= f.maxY - 1, b.minY <= f.minY + notch + 1 { cover = true }
+        }
+        api.full = cover && !bar
     }
 
     func showSettings(_ section: String) {
@@ -190,12 +229,14 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         }
         if api.spotify.denied { add("⚠️ 允許讀取 Spotify…", "⚠️ Allow access to Spotify…", #selector(allow)); m.addItem(.separator()) }
         if api.spotify.snapshot(have: "") is [String: Any] {
-            add("播放／暫停", "Play / Pause", #selector(toggle)); add("下一首", "Next", #selector(next)); m.addItem(.separator())
+            add("播放／暫停", "Play / Pause", #selector(toggle)); add("下一首", "Next", #selector(next))
+            add("複製歌名和歌手", "Copy song and artist", #selector(copySong)); m.addItem(.separator())
         }
         add("開啟設定", "Settings", #selector(openSettings))
         add("島回到螢幕正上方", "Move island to top center", #selector(center))
         add(api.hidden ? "顯示島" : "先藏起來", api.hidden ? "Show island" : "Hide for now", #selector(toggleHide))
         add("沒在播放時隱藏島", "Hide when nothing is playing", #selector(toggleIdle), api.hideIdle)
+        add("全螢幕時隱藏島", "Hide in full screen", #selector(toggleFull), api.hideFull)
         add("登入時自動啟動", "Open at login", #selector(toggleAuto), api.autostart)
         m.addItem(.separator())
         add("重新載入", "Reload", #selector(reload)); add("結束", "Quit", #selector(quit))
@@ -208,14 +249,26 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
     @objc func next() { api.spotify.control("next") { _ in } }
     @objc func openSettings() { showSettings("") }
     @objc func center() {
-        place(NSScreen.screens[0], save: true)
+        if let s = NSScreen.screens.first { place(s, save: true) }
         web.evaluateJavaScript("movePos({ ...POS_PRESETS.tc }); 1")
     }
+    @objc func copySong() {
+        guard let t = api.spotify.snapshot(have: "") as? [String: Any] else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString([t["title"], t["artist"]].compactMap { $0 as? String }.filter { !$0.isEmpty }.joined(separator: " "), forType: .string)
+    }
+    @objc func toggleFull() { api.setPref("hideFull", !api.hideFull) }
     @objc func toggleHide() { api.hide(!api.hidden) }
     @objc func toggleIdle() { api.hideIdle.toggle() }
     @objc func toggleAuto() { api.setPref("autostart", !api.autostart) }
     @objc func reload() { load(web, "app=1") }
     @objc func quit() { NSApp.terminate(nil) }
+
+    // MARK: 更新
+
+    /// 剛換好新版：順利開了幾秒才丟掉舊的（舊的還在的話，換版的程式會把它放回去）
+    private func updateDone() { DispatchQueue.main.asyncAfter(deadline: .now() + 5) { Updater.dropOld() } }
+    func applicationWillTerminate(_ n: Notification) { Updater.dropOld() }
 
     // MARK: 開發用
 
@@ -253,7 +306,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
     }
 }
 
-// 只開一個：已經開著就請它打開設定
+// 更新前先確認新版打得開（Updater 會叫）
+if CommandLine.arguments.contains("--selftest") {
+    guard Bundle.main.url(forResource: "mac", withExtension: "js") != nil, Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") != nil else { exit(1) }
+    print(Updater.build); exit(0)
+}
+// 只開一個：已經開著就不開第二份
 let me = NSRunningApplication.current
 if let other = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "-").first(where: { $0 != me }) {
     other.activate(); exit(0)

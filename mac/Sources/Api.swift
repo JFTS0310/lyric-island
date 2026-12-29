@@ -7,16 +7,21 @@ final class Api {
     /// 網頁靠「有沒有這個函式」判斷功能能不能用，還沒做的不要列。fonts 例外：網頁用它認出是電腦版
     static let names = ["media", "media_wait", "zones", "regions", "hop", "glass", "backdrop", "cursor", "cursor_wait", "panel", "control", "seek",
                         "volume", "set_volume", "hide", "menu", "settings", "open_link", "prefs", "set_pref", "away", "busy", "lang",
-                        "version", "latest", "fonts"]
-    static let webVersion = 16   // 對應的 Windows 版本。version 和 latest 要一樣，不然網頁會叫人下載 exe
+                        "version", "latest", "update", "update_state", "fonts", "mac", "allow"]
+    /// 捷徑可以開的網址種類，跟 Windows 版一樣；file: 這類不開
+    static let schemes: Set<String> = ["http", "https", "mailto", "spotify", "discord", "obsidian", "notion", "vscode", "line", "msteams", "zoommtg", "slack",
+                                       "steam", "onenote", "ms-word", "ms-excel", "ms-powerpoint", "ms-outlook", "ms-todo"]
 
-    let spotify = Spotify()
+    let spotify = Spotify(), updater = Updater()
     var area = NSRect.zero                    // 島的視窗蓋住的範圍（螢幕座標）
     var setThrough: (Bool) -> Void = { _ in }
     var setTyping: (Bool) -> Void = { _ in }
     var moveTo: (NSScreen) -> Void = { _ in }
-    var showMenu: () -> Void = {}, openSettings: (String) -> Void = { _ in }
+    var showMenu: () -> Void = {}, openSettings: (String) -> Void = { _ in }, allow: () -> Void = {}
+    var stateChanged: () -> Void = {}         // 描邊、授權變了，告訴網頁
+    var hideFullChanged: () -> Void = {}
     private(set) var hidden = false
+    var full = false { didSet { if full != oldValue { spotify.poke() } } }   // 全螢幕中，而且使用者要藏
 
     private var active: [NSRect] = [], passive: [NSRect] = [], through = true, near = false
     private var mediaWaits: [(have: String, done: Done)] = [], mediaTimer: Timer?
@@ -25,6 +30,7 @@ final class Api {
 
     init() {
         spotify.onChange = { [weak self] in self?.flushMedia() }
+        spotify.onAccess = { [weak self] in self?.stateChanged() }
     }
 
     var hideIdle: Bool {
@@ -44,7 +50,7 @@ final class Api {
         case "media_wait":
             if Int(num(0) ?? -1) != spotify.ver { done(media(str(1))) } else {
                 mediaWaits.append((str(1), done))
-                if mediaTimer == nil { mediaTimer = .scheduledTimer(withTimeInterval: 1, repeats: false) { [weak self] _ in self?.flushMedia() } }
+                if mediaTimer == nil { mediaTimer = .common(1, repeats: false) { [weak self] _ in self?.flushMedia() } }
             }
         case "zones": zones(rects(a.first), rects(a.count > 1 ? a[1] : nil)); done(null)
         case "regions": zones(rects(a.first), []); done(null)
@@ -58,14 +64,14 @@ final class Api {
         case "cursor": done(cursor())
         case "cursor_wait":
             cursorWaits.append(done)
-            if cursorTimer == nil { cursorTimer = .scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in self?.flushCursor() } }
+            if cursorTimer == nil { cursorTimer = .common(0.5, repeats: false) { [weak self] _ in self?.flushCursor() } }
         case "panel": panel(Int(num(0) ?? 0), a.count > 1 && !(a[1] is NSNull) && on(1) != false, done)
         case "control": spotify.control(str(0), done)
         case "seek": spotify.seek(num(0) ?? 0, done)
         case "volume": spotify.volume(nil, nil, done)
         case "set_volume": spotify.volume(num(0), on(1), done)
         case "hide": hide(on(0) ?? true); done(null)
-        case "menu": done(null); DispatchQueue.main.async { self.showMenu() }
+        case "menu": done(null); RunLoop.main.perform(inModes: [.default]) { self.showMenu() }   // 不能在主佇列裡開，選單開著時歌詞會停
         case "settings": done(null); openSettings(str(0))
         case "open_link": done(openExternal(str(0)))
         case "prefs": done(prefs())
@@ -73,7 +79,12 @@ final class Api {
         case "away": done(CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!))
         case "busy": done(false)
         case "lang": if ["zh", "en"].contains(str(0)) { UserDefaults.standard.set(str(0), forKey: "lang") }; done(null)
-        case "version", "latest": done(Self.webVersion)
+        case "version": done(Updater.shown)
+        case "latest": updater.latest { done($0.map { $0 + Updater.first } ?? null) }
+        case "update": updater.start(); done(null)
+        case "update_state": done(updater.state)
+        case "mac": done(state)
+        case "allow": allow(); done(null)
         case "fonts": done(["ready": [], "failed": true, "count": 0, "mb": 0] as [String: Any])   // 字體存到電腦還沒做，照樣從網路載
         default: done(null)
         }
@@ -82,7 +93,7 @@ final class Api {
     // MARK: 歌
 
     private func media(_ have: String) -> [String: Any] {
-        ["cfg": ["hideIdle": hideIdle, "glass": false], "track": spotify.snapshot(have: have), "hidden": hidden,
+        ["cfg": ["hideIdle": hideIdle && !spotify.denied, "glass": false], "track": spotify.snapshot(have: have), "hidden": hidden || full,
          "ver": spotify.ver, "now": Date().timeIntervalSince1970]
     }
 
@@ -138,19 +149,28 @@ final class Api {
 
     // MARK: 設定、連結
 
+    var hideFull: Bool { UserDefaults.standard.bool(forKey: "hideFull") }
+    var state: [String: Any] { ["outline": UserDefaults.standard.bool(forKey: "outline"), "spotify": spotify.access] }
+
     var autostart: Bool { SMAppService.mainApp.status == .enabled }
 
     func setPref(_ key: String, _ on: Bool) {
         if key == "hideIdle" { hideIdle = on }
+        if key == "outline" { UserDefaults.standard.set(on, forKey: key); stateChanged() }
+        if key == "hideFull" { UserDefaults.standard.set(on, forKey: key); hideFullChanged() }
         if key == "autostart" {
-            do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } } catch { log("autostart: \(error.localizedDescription)") }
+            do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } } catch { log("autostart: \((error as NSError).code)") }
+            // 系統要使用者自己核准，或沒設成：打開那一頁，不要按了沒反應
+            if on, !autostart { SMAppService.openSystemSettingsLoginItems() }
         }
     }
 
-    private func prefs() -> [String: Any] { ["glass": NSNull(), "hideIdle": hideIdle, "autostart": autostart] }
+    private func prefs() -> [String: Any] { ["glass": NSNull(), "hideIdle": hideIdle, "autostart": autostart,
+                                             "hideFull": hideFull, "outline": UserDefaults.standard.bool(forKey: "outline")] }
 
     func openExternal(_ s: String) -> Bool {
-        guard let u = URL(string: s), ["http", "https", "mailto", "spotify"].contains(u.scheme?.lowercased() ?? "") else { log("link refused"); return false }
+        let s = s == Updater.windowsPage ? Updater.page : s   // 網頁寫的是 Windows 的下載頁
+        guard let u = URL(string: s), Self.schemes.contains(u.scheme?.lowercased() ?? "") else { log("link refused"); return false }
         return NSWorkspace.shared.open(u)
     }
 }
