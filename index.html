@@ -1159,7 +1159,9 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   #pcRing { --rc: color-mix(in srgb, #8fa3c4 45%, var(--satHi, #fff)); }
   /* 圓角不寫 inherit：裡面有人寫 inherit，小圓每動一格就全部重算 */
   .sat::after { content: ""; position: absolute; inset: 0; border-radius: calc(var(--sd) / 2); box-shadow: inset 0 0 0 2px var(--meet, #5cc596); opacity: 0; pointer-events: none; transition: opacity var(--d2) ease; } .sat.meet:not(.capm)::after { opacity: 1; }
-  .sat #pcBadge { min-width: 16px; height: 16px; line-height: 16px; background: var(--pcB, #c3cfe4); color: #10141c; }
+  .sat #pcBadge { min-width: 18px; height: 18px; line-height: 18px; border-radius: 9px; background: #2f6be0; color: #fff; }
+  /* 在等你：整顆橘色（跟重要的提醒同一種），膠囊留到處理好才收 */
+  .sat.wait, html.app .sat.wait { --satHi: #1c1200; --over: linear-gradient(#ffb340, #ffb340); background: #ffb340; } html.app.bd-on .sat.wait { background: none; } .sat.wait #pcBadge { background: #1c1200; color: #ffc56e; }
   /* 說一次：小圓往外拉長成膠囊，字固定照最後的寬度排，拉的途中不會閃「…」（capShow 算 --cw、--cm） */
   .sat.capm { --dc: var(--d3); border-radius: calc(var(--sd) / 2); grid-template-columns: var(--sd); } .sat.cap { width: var(--cw); } .sat.cap:hover { transform: none; }
   .sat em { transition: translate var(--d3) var(--e-out), opacity var(--d1) ease; } .sat.capm em { opacity: 0; transition-duration: 60ms; }
@@ -1175,6 +1177,8 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   .pc-row[data-go="1"], .pc-row[data-ev], .pc-row[data-tm] { cursor: pointer; } .pc-row:is([data-go="1"], [data-ev], [data-tm]):hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .pc-row b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: var(--w-name); color: var(--pkHi); } .pc-row span { flex: none; font-variant-numeric: tabular-nums; }
   .pc-row span.tx { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; } .pc-row.k-note b { max-width: 50%; } .pc-row i { font-style: normal; }
+  .pc-row.k-wait { --kc: #ffb340; } .pc-row.k-wait .pc-go { background: #ffb340; color: #1c1200; } .pc-row.k-wait .pc-go:hover { background: #ffc56e; }
+  #pcPeek .pk-none { margin: 0; font-size: var(--t-m); } #pcPeek :is(.pc-l, .pc-ask, .pk-none) + .pk-day { margin-top: 12px; } #pcPeek .lk-grid { margin: 0 -6px -6px; gap: 2px; } #pcPeek .lk i { width: 38px; height: 38px; font-size: var(--t-l); } #pcPeek .lk-grid + .pc-more { margin-top: 8px; padding-left: 0; }
   .pc-go { flex: none; height: var(--btn-m); margin-left: auto; padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); font: var(--w-main) var(--t-m)/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--pkHi); background: var(--pnFill); cursor: pointer; } .pc-go:hover { background: var(--pnOn); }
   .pc-p { flex: none; width: 96px; height: 4px; margin-left: auto; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--pkFg) 32%, transparent); } .pc-p i { display: block; height: 100%; border-radius: inherit; background: var(--pkLink); transition: width var(--d4) ease; }
   .pc-more { margin: 0; padding-left: 13px; font-size: var(--t-s); line-height: 20px; color: var(--pkFg); } button.pc-more { display: block; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; } button.pc-more:hover { color: var(--pkHi); }
@@ -1488,7 +1492,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   html.app .island.app-hide ~ .sat.keep:hover, html.app .island.app-hide ~ .sat.keep[aria-expanded="true"] { opacity: 1; }
   /* 自己按「先藏起來」（上課、分享螢幕）：日曆小圓也不留，計時中的除外 */
   html.app .island.app-hide.user-hide ~ #satCal.keep:not(.timing) { opacity: 0; pointer-events: none; }
-  html.app .island.app-hide ~ .sat.keep.cap { opacity: 1; }
+  html.app .island.app-hide ~ .sat.keep:is(.cap, .wait) { opacity: 1; }
   .sat em:not(.due) { background: #8fa3c4; color: var(--onLight); }   /* 今天還剩幾件不是警告；紅色只給現在時間和撞期 */
   .sat em.due { background: #ffad42; color: var(--onWarn); }
   html.app .island.app-hide * { animation-play-state: paused !important; }
@@ -2362,7 +2366,7 @@ const EN = {
   "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "黑字或白字": "Black or white text", "每個字看自己後面": "Per character", "整句同一個顏色": "One color per line", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "不動": "Stay", "歌詞在螢幕兩側": "Lyrics on both sides",
   "放在電腦螢幕上方的一顆小島。用 Spotify 播歌時，歌詞出現在島上或螢幕兩側；沒播歌時顯示時間和接下來的行程。打開「連動」，Claude 在等你、檔案下載好、自己的程式跑到幾 %，島也會說。": "A small island at the top of your computer screen. When Spotify plays, lyrics show on the island or at the sides of the screen; when nothing is playing, it shows the time and what's next on your schedule. Turn on Integrations and it also tells you when Claude is waiting or a download is done, and how far along your program is.",
   "下載 Windows 版": "Download for Windows", "免費，不用登入，也不用 Premium。要有 Windows 10 或 11 和 Spotify 電腦版（網頁版不行）": "Free, no login or Premium. Needs Windows 10 or 11 and the Spotify desktop app.",
-  "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Colors", "歌詞的樣子": "Look", "島": "Island", "小圓": "Bubbles", "連動": "Integrations", "島上會說": "Shown on the island", "先不提醒": "Hold reminders", "給別的程式": "For other programs", "藍牙耳機和電量": "Bluetooth headphones", "下載完成": "Finished downloads", "別的程式的通知": "App notifications", "開會時先不提醒": "During meetings", "Windows 專注模式": "Windows focus", "開放接口": "Local API", "讓電腦上的 Claude 看我打的行程": "Let Claude on this PC read my plans", "重要的照樣會跳，其他的結束後一次說": "Important ones still show. The rest come together afterwards", "只有這台電腦連得到，要有金鑰。不能執行指令、不能開檔案": "Reachable only from this PC, with a key. It can't run commands or open files.", "怎麼用": "How to use it", "範例、island.py、試一則、換金鑰": "Examples, island.py, a test, new key", "複製範例": "Copy an example", "貼上去跑，島的右邊會說「跑完了」": "Paste and run it: the island says it's done", "Python 小檔": "Python helper", "放在自己的程式旁邊，一行就能用": "Put it next to your script and use one line", "存 island.py": "Save island.py", "送一則試試看": "Send a test", "送出": "Send", "金鑰": "Key", "等於密碼，外流了才要換": "Like a password. Change it only if it leaked.", "換一把金鑰": "New key", "舊的會不能用，再按一次": "Old key stops working. Press again", "完整說明": "Full guide", "打開網頁": "Open page", "去打開": "Turn on", "這個不算": "Not a meeting", "不算開會": "not a meeting", "改回來": "Undo", "存好了": "Saved", "送出了": "Sent", "結束後會說": "Held for later", "多了「連動」，按這裡看看": "Integrations are here. Click to see", "沒有成功": "Didn't work", "在等你、做完了，右邊小圓會說": "The right circle says when it needs you or finishes", "接上、快沒電時說一次": "Says when they connect or run low", "下載好說一次，點了打開資料夾": "Says when a file is ready. Click to show it", "選幾個程式，Windows 的通知也放到島上": "Pick apps whose Windows notifications show here too", "有程式用麥克風、鏡頭時先收著，結束再說": "Quiet while an app uses the mic or camera", "專注、勿擾打開時先收著。一直開著的勿擾不算": "Quiet once focus or Do not disturb turns on (not if it's always on)", "讓這台電腦上的程式送通知、進度、問題到島上": "Programs on this PC can send notices, progress and questions", "在島上打的行程、待辦，這台電腦上的 Claude 也讀得到": "Claude on this PC can read plans and to-dos typed on the island", "這台沒有裝 Claude Code": "Claude Code isn't on this PC", "Claude Code 太舊，更新後就能用": "Update Claude Code to use this", "這台沒有藍牙，或藍牙關著": "No Bluetooth, or it's off", "找不到「下載」資料夾": "Can't find the Downloads folder", "這版 Windows 不支援": "Not supported on this Windows version", "Windows 還沒開放讀通知": "Windows hasn't allowed reading notifications", "找不到可以用的埠": "No free port", "讀不到，關掉再打開試試": "Can't read it. Try off and on", "{n} 個": "{n} open", "{n} 個在跑": "{n} running", "現在沒有開著的": "None open now", "現在沒接耳機": "None connected now", "看「{x}」資料夾": "Watching the {x} folder", "還沒選程式": "No apps picked yet", "{x} 在用鏡頭": "{x} is using the camera", "{x} 在用麥克風": "{x} is using the mic", "現在沒在開會": "Not in a meeting", "現在開著": "On now", "勿擾一直開著，不算": "Do not disturb is always on (ignored)", "現在沒開": "Off now", "埠 {n}": "Port {n}", "最近：{x}，{t}": "last: {x}, {t}", "別的程式": "another program", "{t}前": "{t} ago", "{n} 件行程、{m} 件待辦": "{n} plan(s), {m} to-do(s)", "還沒看到通知。有程式跳過一次通知，就會列在這裡": "No notifications yet. An app shows up here after its first one", "更多": "More", "兩側歌詞離邊": "Side lyrics", "開機和顯示": "Startup and display", "備份和版本": "Backup and version",
+  "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Colors", "歌詞的樣子": "Look", "島": "Island", "小圓": "Bubbles", "連動": "Integrations", "島上會說": "Shown on the island", "先不提醒": "Hold reminders", "給別的程式": "For other programs", "藍牙耳機和電量": "Bluetooth headphones", "下載完成": "Finished downloads", "別的程式的通知": "App notifications", "開會時先不提醒": "During meetings", "Windows 專注模式": "Windows focus", "開放接口": "Local API", "讓電腦上的 Claude 看我打的行程": "Let Claude on this PC read my plans", "重要的照樣會跳，其他的結束後一次說": "Important ones still show. The rest come together afterwards", "只有這台電腦連得到，要有金鑰。不能執行指令、不能開檔案": "Reachable only from this PC, with a key. It can't run commands or open files.", "怎麼用": "How to use it", "範例、island.py、試一則、換金鑰": "Examples, island.py, a test, new key", "複製範例": "Copy an example", "貼上去跑，島的右邊會說「跑完了」": "Paste and run it: the island says it's done", "Python 小檔": "Python helper", "放在自己的程式旁邊，一行就能用": "Put it next to your script and use one line", "存 island.py": "Save island.py", "送一則試試看": "Send a test", "送出": "Send", "金鑰": "Key", "等於密碼，外流了才要換": "Like a password. Change it only if it leaked.", "換一把金鑰": "New key", "舊的會不能用，再按一次": "Old key stops working. Press again", "完整說明": "Full guide", "打開網頁": "Open page", "去打開": "Turn on", "這個不算": "Not a meeting", "不算開會": "not a meeting", "改回來": "Undo", "存好了": "Saved", "送出了": "Sent", "結束後會說": "Held for later", "多了「連動」，按這裡看看": "Integrations are here. Click to see", "沒有成功": "Didn't work", "在等你的一直亮著，做完了說一聲": "Stays lit while Claude needs you, tells you when it's done", "接上、快沒電時說一次": "Says when they connect or run low", "下載好說一次，點了打開資料夾": "Says when a file is ready. Click to show it", "選幾個程式，Windows 的通知也放到島上": "Pick apps whose Windows notifications show here too", "有程式用麥克風、鏡頭時先收著，結束再說": "Quiet while an app uses the mic or camera", "專注、勿擾打開時先收著。一直開著的勿擾不算": "Quiet once focus or Do not disturb turns on (not if it's always on)", "讓這台電腦上的程式送通知、進度、問題到島上": "Programs on this PC can send notices, progress and questions", "在島上打的行程、待辦，這台電腦上的 Claude 也讀得到": "Claude on this PC can read plans and to-dos typed on the island", "這台沒有裝 Claude Code": "Claude Code isn't on this PC", "Claude Code 太舊，更新後就能用": "Update Claude Code to use this", "這台沒有藍牙，或藍牙關著": "No Bluetooth, or it's off", "找不到「下載」資料夾": "Can't find the Downloads folder", "這版 Windows 不支援": "Not supported on this Windows version", "Windows 還沒開放讀通知": "Windows hasn't allowed reading notifications", "找不到可以用的埠": "No free port", "讀不到，關掉再打開試試": "Can't read it. Try off and on", "{n} 個": "{n} open", "{n} 個在跑": "{n} running", "現在沒有開著的": "None open now", "現在沒接耳機": "None connected now", "看「{x}」資料夾": "Watching the {x} folder", "還沒選程式": "No apps picked yet", "{x} 在用鏡頭": "{x} is using the camera", "{x} 在用麥克風": "{x} is using the mic", "現在沒在開會": "Not in a meeting", "現在開著": "On now", "勿擾一直開著，不算": "Do not disturb is always on (ignored)", "現在沒開": "Off now", "埠 {n}": "Port {n}", "最近：{x}，{t}": "last: {x}, {t}", "別的程式": "another program", "{t}前": "{t} ago", "{n} 件行程、{m} 件待辦": "{n} plan(s), {m} to-do(s)", "還沒看到通知。有程式跳過一次通知，就會列在這裡": "No notifications yet. An app shows up here after its first one", "更多": "More", "兩側歌詞離邊": "Side lyrics", "開機和顯示": "Startup and display", "備份和版本": "Backup and version",
   "存到電腦": "Save fonts", "跳出距離、歪斜、彈性": "Jump, tilt, bounce", "展開的彈性和時間": "Bounce and speed", "濃度、模糊、圓角": "Tint, blur, corners", "島上的功能在哪裡": "Where things are on the island", "加行程、計時、整首歌詞、音量、右鍵": "Events, timers, full lyrics, volume, right-click",
   "毛玻璃背景": "Frosted glass", "截圖、錄影拍不到島時關掉": "Turn off if screenshots miss the island",
   "名稱有截止、口試、考試、放榜、報到、繳費的算重要": "Deadlines, exams, results, check-ins and payments count as important", "考試口試 2 週前、報名繳交 1 週前、繳費報到 3 天前、放榜 1 天前": "Exams 2 weeks before, deadlines 1 week, payments 3 days, results 1 day", "歌詞": "Lyrics", "位置": "Position", "捷徑、行程": "Shortcuts & schedule",
@@ -2573,6 +2577,7 @@ Object.assign(EN, {
   "{n} 分": "{n} min", "{n} 天": "{n} day(s)", "剛剛": "just now", "跑了 {t}": "running {t}", "等你按允許": "needs your OK", "等你回答": "needs an answer", "在等你": "needs you",
   "開會中": "in a meeting", "做完了，花了 {t}": "done in {t}", "做完了，花了不到 1 分": "done in under a minute", "停了": "stopped", "{t}沒消息": "quiet for {t}",
   "{x} 在等你": "{x} needs you", "找不到 {x} 的分頁": "{x} tab not found", "{x} 做完了": "{x} done", "{x} 停了": "{x} stopped", "{x} 沒消息了": "{x} went quiet", "{x} 剩 {p}%": "{x} {p}% left", "{x} 已連線": "{x} connected",
+  "現在沒有在跑的，也沒有在等你的": "Nothing running, nothing waiting for you", "還有 {n} 個": "{n} more",
   "{n} 個在等你": "{n} need you", "{n} 個做完了": "{n} done", "{n} 個停了": "{n} stopped", "{n} 個沒消息了": "{n} went quiet", "{n} 則通知": "{n} notification(s)", "{n} 個下載好了": "{n} downloads done",
 });
 function T(zh, vars) {
@@ -3019,7 +3024,7 @@ if (!APP && !APPSET) {
 // 每一列：關著寫打開會怎樣，打開寫現在的狀態。只有停在這一頁時每 2 秒問一次程式端；舊版程式沒有 link_state，這一頁不出現
 const lnSep = c => UI_LANG === "en" ? ", " : c;
 const LINKS = {
-  claude: { say: "在等你、做完了，右邊小圓會說", ico: '<rect x="3.500" y="5" width="17" height="14" rx="3"/><path d="M7.500 9.500 10 12l-2.500 2.500M12.500 14.500h4"/>', no: { none: "這台沒有裝 Claude Code", old: "Claude Code 太舊，更新後就能用" },
+  claude: { say: "在等你的一直亮著，做完了說一聲", ico: '<rect x="3.500" y="5" width="17" height="14" rx="3"/><path d="M7.500 9.500 10 12l-2.500 2.500M12.500 14.500h4"/>', no: { none: "這台沒有裝 Claude Code", old: "Claude Code 太舊，更新後就能用" },
     on: s => s.n ? [1, [T("{n} 個", { n: s.n }), s.run && T("{n} 個在跑", { n: s.run }), s.wait && T("{n} 個在等你", { n: s.wait })].filter(Boolean).join(lnSep("，"))] : [0, T("現在沒有開著的")] },
   bt: { say: "接上、快沒電時說一次", ico: '<path d="M5 15v-2a7 7 0 0 1 14 0v2"/><rect x="3.800" y="14" width="4" height="6" rx="1.800"/><rect x="16.200" y="14" width="4" height="6" rx="1.800"/>', no: { none: "這台沒有藍牙，或藍牙關著" },
     on: s => { const l = (s.list || []).filter(x => x.on); return l.length ? [1, l.map(x => x.name + (x.pct == null ? "" : ` ${x.pct}%`)).join(lnSep("、"))] : [0, T("現在沒接耳機")]; } },
@@ -3731,7 +3736,7 @@ desk.addEventListener("pointerleave", () => {
 let t = 0, playing = true, last = performance.now(), cur = -1;
 let idle = false, noticeOn = false;
 // 電腦上的事（見後面同名那一段）。on：開著哪幾項連動，空的＝整套都不動；nt：通知看過了沒；isl：沒播歌時已經寫在島上的那幾件；full：滑鼠在右圓上，卡片列出全部
-const PC = { ver: -1, seen: 0, key: "", on: [], quiet: "", items: [], ask: [], hold: [], late: [], held: new Set(), did: new Set(), nt: new Map(), gone: new Set(), isl: [], hid: APP, full: false, askAt: 0, askTm: 0 };
+const PC = { ver: -1, seen: 0, key: "", on: [], quiet: "", items: [], ask: [], hold: [], late: [], held: new Set(), did: new Set(), nt: new Map(), gone: new Set(), isl: [], hid: APP, full: false, askAt: 0, askTm: 0, said: new Set(), stTm: 0, stN: 0, bump: false };
 // 小圓拉長說一次：q 排隊的，c 正在說的，el 哪一顆，rs 拉開後兩顆小圓各佔哪裡
 const CAP = { q: [], c: null, el: null, on: false, ask: false, need: 0, rs: new Map(), tm: 0, went: -1e9, mv: -1e9 };
 
@@ -7473,11 +7478,13 @@ const iconText = n => {
   return /^[\x00-\x7f]/.test(s) ? (s.replace(/[^A-Za-z0-9]/g, "").slice(0, 2) || s[0]) : [...s][0];
 };
 const linkColor = (l, i) => /^#[0-9a-f]{6}$/i.test(l.color) ? l.color : PALETTE[i % PALETTE.length];
+const lkOk = () => links.map((l, i) => ({ ...l, i, href: safeUrl(l.url), c: linkColor(l, i) })).filter(l => l.href);
+const lkCell = l => `<a class="lk" data-i="${l.i}" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer" style="--lc:${l.c}"><i>${esc(iconText(l.name || l.url))}</i><span>${esc(l.name || l.url)}</span></a>`;
 function renderLinks() {
   links.forEach(l => uiFont(l.name));
-  const ok = links.map((l, i) => ({ ...l, i, href: safeUrl(l.url), c: linkColor(l, i) })).filter(l => l.href);
+  const ok = lkOk();
   $("lkGrid").innerHTML = ok.length
-    ? ok.map(l => `<a class="lk" data-i="${l.i}" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer" style="--lc:${l.c}"><i>${esc(iconText(l.name || l.url))}</i><span>${esc(l.name || l.url)}</span></a>`).join("")
+    ? ok.map(lkCell).join("")
     : `<p class="lk-empty">${T("還沒有捷徑，按「編輯」新增。")}</p>`;
 }
 // 拖著換位置：沒指定顏色的先記下來才不會變色；網址沒填好的排到最後
@@ -7769,7 +7776,7 @@ $("calWeek").addEventListener("keydown", e => {
   if (b.matches(".wk-b") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); b.click(); document.querySelector("#wkInfo [data-edit], #wkInfo .wk-link")?.focus({ preventScroll: true }); }   // 再按一次 Enter 就是改
   if (e.key === "Delete" && events.some(x => x.id === b.dataset.ev)) { e.preventDefault(); delEvent(b.dataset.ev); $("calInput").focus({ preventScroll: true }); }
 });
-$("lkGrid").addEventListener("click", e => {
+for (const id of ["lkGrid", "pcPeek"]) $(id).addEventListener("click", e => {
   const a = e.target.closest(".lk");
   if (!a) return;
   if (APP) { e.preventDefault(); appCall("open_link", a.href).then(ok => { if (ok === false) showNotice(T("捷徑"), T("這種連結打不開")); }); }
@@ -7816,17 +7823,21 @@ function capSay(id, c) {
 // 現在能不能說：提醒、簡報、拖曳、島展開時先等；沒播歌藏起來時只說「在等你」（和點了之後找不到分頁）；快沒電的排得久，中間開始開會、專注也等；清單正開著就看清單
 const capOk = c => (!noticeOn || c.id === "satCal") && !quiet() && !appHidden && !(drag && drag.moved) && !island.matches(".open, .welcome") && (!PC.hid || c.k === "wait" || c.k === "tab") && !(PC.quiet && c.now) && !(c.id === "satLinks" && (PC.full || $("pnLinks").classList.contains("on")));
 function capNext() {
-  if (CAP.el || CAP.ask) return;
+  const stay = CAP.on && CAP.c.stay && CAP.c;   // 「在等你」留著的時候，別的照樣能說，說完再換回來
+  if ((CAP.el && !stay) || CAP.ask) return;
   // 20 秒都沒機會說就算了，清單裡還看得到；行程提醒（late）改放島上。快沒電的不在清單裡，看完影片再說也來得及，留 2 小時
   const t = performance.now(), old = c => t - c.at >= 2e4;
   clearTimeout(CAP.tm); CAP.q = CAP.q.filter(c => !old(c) || (c.k === "low" && t - c.at < 72e5) || (c.late && setTimeout(c.late), false));
-  if (!CAP.q.length) return;
-  const i = CAP.q.findIndex(c => capOk(c)), c = CAP.q[i];
-  if (!c) CAP.tm = setTimeout(capNext, CAP.q.every(old) ? 3000 : 400);
+  const hot = stay && CAP.el.matches(":hover") && t - CAP.mv < 5000;   // 滑鼠剛移上去，可能正要點：先不換掉
+  const i = hot ? -1 : CAP.q.findIndex(c => capOk(c)), c = CAP.q[i], w = !c && !stay && pcStay();
+  if (w) capShow(w);
+  else if (!c) { if (CAP.q.length) CAP.tm = setTimeout(capNext, CAP.q.every(old) ? 3000 : 400); }
   else if (c.now && !(t - c.sure < 5000)) {   // 留在隊伍裡問，問到了再輪一次：等的時候小圓還是原本的樣子，島展開也不會把它弄丟
     CAP.ask = true;
     c.now().catch(() => c.h).then(h => { CAP.ask = false; c.h = h; c.sure = performance.now(); if (!h) CAP.q = CAP.q.filter(x => x !== c); capNext(); });
-  } else capShow(CAP.q.splice(i, 1)[0]);
+  } else if (!stay) capShow(CAP.q.splice(i, 1)[0]);
+  else if (c.id !== stay.id) capOff();   // 左圓要說：先收，收好就輪到它
+  else { CAP.went = t; CAP.c = CAP.q.splice(i, 1)[0]; capText(); capHold(); }
 }
 async function capShow(c) {
   CAP.c = c; CAP.el = $(c.id); capText(); capLay();
@@ -7860,13 +7871,17 @@ function capLay() {
   CAP.rs.clear(); CAP.rs.set(el, [x - (d < 0 ? more : 0), y, x + sd + (d > 0 ? more : 0), y + sd]);
   if (out) CAP.rs.set(o, [ox + d * more, y, ox + d * more + sd, y + sd]);
 }
-function capHold() { clearTimeout(CAP.tm); CAP.tm = setTimeout(capEnd, CAP.c.ms + 300); }
+function capHold() { clearTimeout(CAP.tm); if (CAP.c.stay) pcBump(); else CAP.tm = setTimeout(capEnd, CAP.c.ms + 300); }
 function capEnd() {
   const t = performance.now(), on = CAP.el.matches(":hover");
   // 滑鼠停在上面先不收。後面還有要說的，就只等 5 秒內動過的（可能正要點）：點過之後滑鼠常常一直停在那裡
   if (on && (t - CAP.mv < 5000 || !CAP.q.some(capOk))) { CAP.tm = setTimeout(capEnd, 600); return; }
   const i = CAP.q.findIndex(c => c.id === CAP.c.id && !c.now && t - c.at < 2e4);
-  if (i < 0 || !capOk(CAP.q[i])) { capOff(); return; }
+  if (i < 0 || !capOk(CAP.q[i])) {
+    const w = CAP.el.id === "satLinks" && pcStay();
+    if (w) { CAP.went = t; CAP.c = w; capText(); capHold(); } else capOff();
+    return;
+  }
   CAP.went = t;   // 換字那一下剛好按到的不算，不然會打開下一則
   CAP.c = CAP.q.splice(i, 1)[0]; capText(); capHold();   // 後面還有：原地換字，不用收了再拉
 }
@@ -7882,7 +7897,8 @@ function capGo(id) {
   const now = performance.now(), go = CAP.on && CAP.c.id === id && CAP.c.go;
   if (now - CAP.went < 500) return true;   // 習慣點兩下的第二下不算，不然會多打開面板，或點到下一則
   if (!go) return false;
-  CAP.went = now; capOff(); go(); return true;
+  CAP.went = now; if (CAP.c.stay) pcHide(); else capOff();   // 在等你的：按了也留著，真的回答了才收
+  go(); return true;
 }
 for (const id of ["satCal", "satLinks"]) {
   let p = "";
@@ -7890,6 +7906,7 @@ for (const id of ["satCal", "satLinks"]) {
 }
 // 小圓換圖示；空的＝原本的
 const SAT_ICO = {
+  run: '<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.500V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path stroke-width="2.600" d="M8 11h.01M12 11h.01M16 11h.01"/>',
   chat: '<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.500V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 11h8"/>', bars: '<path d="M6 19v-6M12 19V5M18 19v-9"/>',
   cam: '<rect x="3" y="7" width="12" height="10" rx="2.500"/><path d="M15 11l5.500-3v8L15 13"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
   head: '<path d="M4 16v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.500"/><rect x="17" y="14" width="4" height="6" rx="1.500"/>', down: '<path d="M12 4v11M7.500 11l4.500 4.500L16.500 11M5 19.500h14"/>',
@@ -7930,13 +7947,40 @@ function pcGot(r) {
   say.filter(s => s.what === "tab" || (!PC.quiet && (s.what !== "wait" || pcOf("wait").length))).forEach(pcSay);   // 找不到分頁是剛剛按了「打開」才有的，開會中也馬上說
   if (calm) pcCalm();
   if (PC.ask.length && !PC.askTm) { PC.askN = 0; PC.askTm = setInterval(pcAskTick, 400); }
+  if (pcOf("wait").length && !PC.stTm) PC.stTm = setInterval(pcStayTick, 700);
+  if (PC.stTm) pcStayTick();
+}
+// 在等你的：橘色膠囊一直留著，處理好（或在清單按 ×）才收。程式沒說的（剛好正看著那個分頁）等了 15 秒還沒處理也放上來。
+// 全螢幕、開會、專注、島展開、開著清單時先收成橘色小圓，之後再拉開
+const pcStayL = () => pcOf("wait").filter(x => PC.said.has(pcKey(x)) || Date.now() / 1000 - x.at > 15);
+const pcAll = () => { if (M.modLinks || PC.items.length || PC.ask.length) togglePanel("pnLinks", $("satLinks")); };
+function pcStay() {
+  const l = pcStayL(), n = l.length, x = l[0];
+  if (!n || PC.quiet || quiet() || appHidden || (drag && drag.moved) || island.matches(".open, .welcome") || $("pnLinks").classList.contains("on")) return null;
+  return { id: "satLinks", stay: true, k: "wait", ic: "chat", h: n > 1 ? `<b>${T("{n} 個在等你", { n })}</b>` : T("{x} 在等你", { x: `<b>${esc(x.title)}</b>` }), go: () => { if (n > 1 || !x.go) pcAll(); else appCall("link_act", x.id, "open").catch(() => false).then(ok => ok || pcAll()); } };
+}
+function pcStayTick() {
+  const n = pcStayL().length, w = CAP.c?.stay && pcStay();
+  if (!pcOf("wait").length) { clearInterval(PC.stTm); PC.stTm = 0; PC.said.clear(); PC.bump = false; }
+  if (n !== PC.stN) { PC.stN = n; pcSat(); }
+  if (w === null) { capOff(); return; }
+  if (w) { const same = w.h === CAP.c.h; Object.assign(CAP.c, w); if (!same) capText(); if (CAP.on) pcBump(); }
+  capNext();
+}
+// 新的在等你：往外閃三下
+function pcBump() {
+  if (!PC.bump) return;
+  PC.bump = false; if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  CAP.el.animate([{ boxShadow: "0 0 0 0 rgba(255,179,64,.8)" }, { boxShadow: "0 0 0 9px rgba(255,179,64,0)" }], { duration: 900, iterations: 3, easing: "ease-out", composite: "add" });
 }
 // 開會、專注結束：先收著的一次說完。同一件只算最後那次，跟清單上現在的樣子對不上的（又接著跑了）不用說；一則照原本的說，好幾則合成一則，點了看清單。
 // 下載好、快沒電的本來就不放清單，另外說
 function pcCalm() {
   const held = [...new Map(PC.hold.splice(0).map(s => [s.id === "bt" ? "bt:" + s.title : s.id || s.n, s])).values()];   // 版本 15 的藍牙都叫 bt
   const l = held.filter(s => PC.items.some(x => x.id === s.id && (s.what === "wait" ? x.kind === "wait" : s.what === "lost" ? x.bad : s.what === "note" || x.kind === "end")));
-  if (l.length > 1) capSay("satLinks", { ic: "bell", h: `<b>${T("剛才有 {n} 則", { n: l.length })}</b>`, ms: 5000, go: () => togglePanel("pnLinks", $("satLinks")) }); else l.forEach(pcSay);
+  l.filter(s => s.what === "wait").forEach(pcSay);   // 在等你的自己會留著，不算在「剛才有幾則」裡
+  const o = l.filter(s => s.what !== "wait");
+  if (o.length > 1) capSay("satLinks", { ic: "bell", h: `<b>${T("剛才有 {n} 則", { n: o.length })}</b>`, ms: 5000, go: () => togglePanel("pnLinks", $("satLinks")) }); else o.forEach(pcSay);
   if (PC.on.length) held.filter(s => s.what === "dl" || pcLow(s)).forEach(pcSay);
   PC.late.splice(0).forEach(f => f()); checkReminders();
 }
@@ -8002,14 +8046,14 @@ function pcDraw() {
   if ($("pcPeek").classList.contains("on")) pcShow();
 }
 const pcJob = l => l.filter(x => x.kind === "job" && !x.bad).sort((a, b) => (a.p == null) - (b.p == null) || a.at - b.at)[0];
-// 右圓現在放什麼：在等你 > 開會 > 有進度的 > 沒看過的通知 > 捷徑（空的）。沒播歌時已經寫在島上的不算
+// 右圓現在放什麼：在等你 > 開會 > 有進度的 > 沒看過的通知 > Claude 在跑 > 捷徑（空的）。沒播歌時已經寫在島上的不算
 function pcTop() {
-  const l = PC.items.filter(x => !idle || !PC.isl.includes(x.id)), n = PC.ask.length + l.filter(x => x.kind === "wait").length, meet = pcOf("meet")[0], job = pcJob(l), nt = [...PC.nt.values()].filter(v => !v).length;
-  return n ? { k: "wait", ic: "chat", n, say: T("{n} 個在等你", { n }) } : meet ? { k: "meet", ic: meet.icon || "cam", say: T("開會中") } : job ? { k: "job", ic: job.icon || "bars", p: job.p, say: job.title } : nt ? { k: "note", ic: "bell", n: nt, say: T("{n} 則通知", { n: nt }) } : null;
+  const l = PC.items.filter(x => !idle || !PC.isl.includes(x.id)), n = PC.ask.length + l.filter(x => x.kind === "wait").length, meet = pcOf("meet")[0], job = pcJob(l), nt = [...PC.nt.values()].filter(v => !v).length, run = l.filter(x => x.kind === "run").length;
+  return n ? { k: "wait", ic: "chat", n, say: T("{n} 個在等你", { n }) } : meet ? { k: "meet", ic: meet.icon || "cam", say: T("開會中") } : job ? { k: "job", ic: job.icon || "bars", p: job.p, say: job.title } : nt ? { k: "note", ic: "bell", n: nt, say: T("{n} 則通知", { n: nt }) } : run ? { k: "run", ic: "run", say: T("{n} 個在跑", { n: run }) } : null;
 }
 function pcSat() {
   const el = $("satLinks"), c = el.classList, s = pcTop() || {}, cap = CAP.el === el && CAP.c, ring = s.k === "job" && s.p != null, rg = $("pcRing"), p = ring && String(Math.floor(s.p * 100));
-  satIco(el, cap ? cap.ic : s.ic); c.toggle("ring", ring); c.toggle("meet", s.k === "meet");
+  satIco(el, cap ? cap.ic : s.ic); c.toggle("ring", ring); c.toggle("meet", s.k === "meet"); c.toggle("wait", s.k === "wait" && (PC.ask.length || pcStayL().length) > 0 && (!cap || !!cap.stay));
   if (ring) { if (rg.textContent !== p) rg.textContent = p; rg.classList.toggle("w3", p.length > 2); el.style.setProperty("--tp", (s.p * 360).toFixed(1) + "deg"); }
   if ($("pcBadge").textContent !== String(s.n || "")) $("pcBadge").textContent = s.n || "";
   if (s.say) el.setAttribute("aria-description", s.say); else el.removeAttribute("aria-description");
@@ -8019,28 +8063,29 @@ function pcSat() {
   if (!hide) { PC.bye?.cancel(); PC.bye = null; if (el.hidden) { move(false); pcFade(el, [{ opacity: 0, scale: .6 }, {}]); } }
   else if (!el.hidden && !PC.bye) { const a = PC.bye = pcFade(el, [{}, { opacity: 0, scale: .6 }], "forwards"); a.onfinish = () => { move(true); a.cancel(); PC.bye = null; }; }
 }
-// 沒播歌時島上寫的：一小時內的行程、計時先，再來是在等你、有進度的。回傳 [名稱, 說明]；寫了右圓就不再說
+// 沒播歌時島上寫的：一小時內的行程、計時先，再來是有進度的（在等你的一律在右圓）。回傳 [名稱, 說明]；寫了右圓就不再說
 function pcIdle(nx, tm) {
   if (!PC.on.length && !PC.isl.length) return null;
-  const n = new Date(), left = !nx ? NaN : hasDue(nx) ? minsLeft(nx) : nx.time ? daysTo(nx.date) * 1440 + toMin(nx.time) - toMin(hm(n)) : NaN, w = pcOf("wait");
-  const x = !PC.on.length || PC.hid || (tm && tm.end - n <= 36e5) || (left >= 0 && left <= 60) ? null : w[0] || pcJob(PC.items), isl = !x ? [] : x === w[0] ? w.map(y => y.id) : [x.id];
+  const n = new Date(), left = !nx ? NaN : hasDue(nx) ? minsLeft(nx) : nx.time ? daysTo(nx.date) * 1440 + toMin(nx.time) - toMin(hm(n)) : NaN;
+  const x = !PC.on.length || PC.hid || (tm && tm.end - n <= 36e5) || (left >= 0 && left <= 60) ? null : pcJob(PC.items), isl = x ? [x.id] : [];
   if (isl.join() !== PC.isl.join()) { PC.isl = isl; pcSat(); }
-  return !x ? null : isl.length > 1 ? [T("{n} 個在等你", { n: isl.length }), ""] : [x.title, pcSub(x)];
+  return x ? [x.title, pcSub(x)] : null;
 }
 // 說一次：[圖示, 一則, 好幾則, 停幾秒]
 const PC_SAY = {
-  wait: ["chat", "{x} 在等你", "{n} 個在等你", 6], done: ["bars", "{x} 做完了", "{n} 個做完了", 6], fail: ["bars", "{x} 停了", "{n} 個停了", 6], lost: ["bars", "{x} 沒消息了", "{n} 個沒消息了", 6],
+  done: ["bars", "{x} 做完了", "{n} 個做完了", 6], fail: ["bars", "{x} 停了", "{n} 個停了", 6], lost: ["bars", "{x} 沒消息了", "{n} 個沒消息了", 6],
   tab: ["chat", "找不到 {x} 的分頁", "", 4], note: ["bell", "{x}", "{n} 則通知", 6], dl: ["down", "{x}", "{n} 個下載好了", 3], head: ["head", "{x} {p}%", "", 3], low: ["head", "{x} 剩 {p}%", "", 6],
 };
 const pcLow = s => s.what === "low" || (s.what === "head" && s.pct != null && s.pct <= 20);   // 接上時就快沒電的，程式不會再另外說一次
 function pcSay(s) {
-  const [ic, one, many, sec] = PC_SAY[s.what] || PC_SAY.note, x = PC.items.find(y => y.id === s.id), all = () => { if (M.modLinks || PC.items.length || PC.ask.length) togglePanel("pnLinks", $("satLinks")); }, num = n => s.what === "wait" ? pcOf("wait").length : n;
+  const [ic, one, many, sec] = PC_SAY[s.what] || PC_SAY.note, x = PC.items.find(y => y.id === s.id), all = pcAll;
+  if (s.what === "wait") { if (x) { PC.said.add(pcKey(x)); PC.bump = true; } return; }   // 接著由 pcStayTick 放上去
   const say = pct => T(s.what === "head" && pct == null ? "{x} 已連線" : one, { p: pct, x: `<b>${esc(s.title)}</b>` }) + (s.what === "note" && s.text ? `<small>${esc(s.text)}</small>` : ""), h = say(s.pct);
   const dev = (s.what === "low" || s.what === "head") && s.title; if (dev) CAP.q = CAP.q.filter(c => c.dev !== dev);   // 同一個裝置只說最新的
   // 快沒電的可能放很久才輪到說：先問現在幾 %，去充電了、那一項關掉了就不說
   const now = pcLow(s) && (async () => { const b = ((await Promise.race([appCall("link_state").catch(() => 0), new Promise(r => setTimeout(r, 1500))])) || {}).bt, d = b && b.on && (b.list || []).find(y => y.name === s.title && !(y.pct > 20)); return !b ? h : d ? say(d.pct ?? s.pct) : ""; });
   const go = () => { if (x && PC.nt.has(pcKey(x))) { PC.nt.set(pcKey(x), true); pcSat(); } if (x && !x.go) all(); else appCall("link_act", s.id, "open").catch(() => false).then(ok => ok || all()); };
-  capSay("satLinks", { k: now ? "low" : s.what, dev, now, ic: x && x.icon || ic, h, ms: sec * 1000, many: many && (n => num(n) > 1 ? T(many, { n: num(n) }) : h), all: s.what === "dl" ? go : all, go });   // 下載的不在清單裡：好幾個也是打開資料夾
+  capSay("satLinks", { k: now ? "low" : s.what, dev, now, ic: x && x.icon || ic, h, ms: sec * 1000, many: many && (n => T(many, { n })), all: s.what === "dl" ? go : all, go });   // 下載的不在清單裡：好幾個也是打開資料夾
 }
 const pcAgo = s => { const m = Math.floor(s / 60); return m < 1 ? "" : m < 60 ? T("{n} 分", { n: m }) : m >= 1440 ? T("{n} 天", { n: Math.floor(m / 1440) }) : T(m % 60 ? "{h} 小時 {m} 分" : "{h} 小時", { h: Math.floor(m / 60), m: m % 60 }); };
 // 名稱後面的說明
@@ -8055,7 +8100,7 @@ function pcSub(x) {
 }
 const PC_RANK = { wait: 0, meet: 1, job: 2, run: 3, note: 4, end: 4, focus: 5 }, X_ICO = `<svg viewBox="0 0 24 12" aria-hidden="true"><path d="M8.500 2.500l7 7M15.500 2.500l-7 7"/></svg>`;
 // 一件一列，右邊最多一個動作。isl：在島上，不放 ×
-const pcRow = (x, isl) => `<div class="pc-row${{ meet: " k-meet", note: " k-note" }[x.kind] || ""}" data-pc="${esc(x.id)}" data-go="${x.go ? 1 : 0}" title="${esc([x.src, x.title, x.text].filter(Boolean).join("｜"))}"><b>${esc(x.title || T(x.why === "dnd" ? "勿擾模式" : "專注模式"))}</b><span${x.kind === "note" ? ` class="tx"` : ""}>${esc(pcSub(x))}</span>`
+const pcRow = (x, isl) => `<div class="pc-row${{ meet: " k-meet", note: " k-note", wait: " k-wait" }[x.kind] || ""}" data-pc="${esc(x.id)}" data-go="${x.go ? 1 : 0}" title="${esc([x.src, x.title, x.text].filter(Boolean).join("｜"))}"><b>${esc(x.title || T(x.why === "dnd" ? "勿擾模式" : "專注模式"))}</b><span${x.kind === "note" ? ` class="tx"` : ""}>${esc(pcSub(x))}</span>`
   + (x.p != null && !x.bad ? `<span class="pc-p"><i style="width:${(x.p * 100).toFixed(1)}%"></i></span>` : x.go ? `<button type="button" class="pc-go">${T("打開")}</button>` : "") + (isl ? "" : `<button type="button" class="pc-x" aria-label="${T("拿掉")}">${X_ICO}</button>`) + `</div>`;
 function pcList(max, isl) {
   const k = x => PC_RANK[x.kind], l = [...PC.items].sort((a, b) => k(a) - k(b) || (k(a) === 4 ? b.at - a.at : a.at - b.at));
@@ -8081,9 +8126,11 @@ function pcBox() {
   $("pcBox").hidden = !h; $("pnLinks").classList.toggle("nolk", !M.modLinks); pcPaint($("pcBox"), h);
   if (!h && !M.modLinks) { closePanels(); pcSat(); } else if (APP) appRegion();
 }
-// 卡片：滑過右圓 0.3 秒跳出來；有人問問題時自己打開，只放問題，滑過去才列出全部
+// 卡片：滑過右圓 0.3 秒跳出來，上面是電腦上的事，下面是捷徑；有人問問題時自己打開，只放問題，滑過去才列出全部
 function pcShow() {
-  const pk = $("pcPeek"), a = PC.ask[0], l = PC.full ? pcList(5) : "", h = (a ? pcAsk(a) : "") + (l && `<p class="pk-day">${T("電腦上的事")}</p><div class="pc-l">${l}</div>`);
+  const pk = $("pcPeek"), a = PC.ask[0], l = PC.full ? pcList(a ? 3 : 5) : "", none = PC.full && !l && !a && PC.on.length, lk = PC.full && M.modLinks ? lkOk() : [], n = l || a ? 4 : 8;
+  const h = (a ? pcAsk(a) : "") + (l || none ? `<p class="pk-day">${T("電腦上的事")}</p>` + (l ? `<div class="pc-l">${l}</div>` : `<p class="pk-none">${T("現在沒有在跑的，也沒有在等你的")}</p>`) : "")
+    + (lk.length ? `<p class="pk-day">${T("捷徑")}</p><div class="lk-grid">${lk.slice(0, n).map(lkCell).join("")}</div>` + (lk.length > n ? `<button type="button" class="pc-more">${T("還有 {n} 個", { n: lk.length - n })}</button>` : "") : "");
   if (!h) { pcHide(); return; }
   pcNew(a);
   pcPaint($("pcPeekIn"), h);
@@ -8112,16 +8159,16 @@ function pcAct(id, what, arg) {   // × 和回答：先從畫面拿掉，程式�
   PC.items = PC.items.filter(x => x.id !== id); PC.ask = PC.ask.filter(a => a.id !== id); PC.key = ""; pcDraw();
 }
 let pcT = 0;
-const pcLeave = () => { clearTimeout(pcT); if (PC.on.length) pcT = setTimeout(() => { PC.full = false; if ($("pcPeek").classList.contains("on") && PC.ask.length) pcShow(); else pcHide(); }, 250); };
+const pcLeave = () => { clearTimeout(pcT); pcT = setTimeout(() => { PC.full = false; if ($("pcPeek").classList.contains("on") && PC.ask.length) pcShow(); else pcHide(); }, 250); };
 $("satLinks").addEventListener("pointerenter", () => {
   clearTimeout(pcT);
-  if (PC.on.length) pcT = setTimeout(() => { if (CAP.el === $("satLinks") || document.querySelector(".panel.on, .island.open") || !(PC.items.length + PC.ask.length)) return; hidePeek(); PC.full = true; pcShow(); pcSaw(); }, 300);
+  pcT = setTimeout(() => { if (document.querySelector(".panel.on, .island.open") || (drag && drag.moved)) return; hidePeek(); PC.full = true; pcShow(); pcSaw(); }, 300);
 });
 $("satLinks").addEventListener("pointerleave", pcLeave); $("pcPeek").addEventListener("pointerleave", pcLeave);
 $("pcPeek").addEventListener("pointerenter", () => clearTimeout(pcT));
 document.addEventListener("click", async e => {
   const r = e.target.closest(".pc-row, .pc-ask, .pc-more"), pk = e.target.closest("#pcPeek"), b = e.target.closest("button"), id = r && r.dataset.pc, isl = r && island.contains(r);
-  if ((!r && !pk) || justDragged || (isl && performance.now() - openedAt < 300)) return;
+  if ((!r && !pk) || justDragged || e.target.closest(".lk") || (isl && performance.now() - openedAt < 300)) return;
   if (b && b.matches(".pc-x")) { pcAct(id, "drop"); return; }
   if (b && b.matches(".pc-a")) { if (performance.now() - PC.askAt > 500) pcAct(id, "answer", +b.dataset.a); return; }   // 剛跳出來、剛換下一題的半秒內不算
   if (r && (r.dataset.ev || r.dataset.tm)) { openWeek(); const ev = evOf(r.dataset.ev); if (ev) revealEv(ev); return; }
@@ -10032,7 +10079,7 @@ function appInit() {
     setTimeout(checkAppUpdate, 20000); setInterval(checkAppUpdate, 12 * 3600 * 1000);
     // 一直開著的人：沒在播歌、離開電腦 5 分鐘以上時，網站有新的就換過去（一般的行程留著等人按也沒關係，換好會再跳）；開滿 20 小時也重開一次，放掉累積的記憶體。連不到就不動
     const born = performance.now();
-    const calm = () => idle && !laterN && idleSec > 300 && !pinned && !timers.length && (!noticeOn || noticeCur?.[1] === keepText) && noticeQ.every(q => q[1] === keepText) && !pcTop() && !document.querySelector(".island.open, .panel.on, .peek.on");
+    const calm = () => idle && !laterN && idleSec > 300 && !pinned && !timers.length && (!noticeOn || noticeCur?.[1] === keepText) && noticeQ.every(q => q[1] === keepText) && (pcTop()?.k ?? "run") === "run" && !document.querySelector(".island.open, .panel.on, .peek.on");
     setInterval(async () => {
       const h = (performance.now() - born) / 36e5;
       if (h < 1 || !calm()) return;
