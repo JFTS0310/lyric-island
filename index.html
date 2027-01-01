@@ -1189,6 +1189,12 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   .pc-ask { position: relative; cursor: default; white-space: normal; overflow-wrap: anywhere; } .pc-ask + * { margin-top: 14px; } .pc-ask p { margin: 0; padding-right: 20px; font-size: var(--t-m); line-height: var(--lh-text); color: var(--pkFg); } .pc-ask p.src { font-size: var(--t-s); } .pc-ask p.q { font-size: var(--t-l); font-weight: var(--w-main); color: var(--pkHi); }
   .pc-ask div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .pc-ask .pc-a { flex: 1 1 auto; min-width: 64px; max-width: 100%; height: var(--btn-l); padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--w-main) var(--t-l)/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--pkHi); background: var(--pnFill); cursor: pointer; } .pc-ask .pc-a:hover { background: var(--pnOn); } .pc-ask .pc-x { top: -8px; }
   #pcBox { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--pnLine); } #pcBox[hidden] { display: none; } #pcBox .pn-head { margin-bottom: 6px; } #pnLinks.nolk > :not(#pcBox, .bdw) { display: none; } #pnLinks.nolk #pcBox { margin: 0; padding: 0; border: 0; }
+  /* 藍牙電量：連著的一列一個，沒連著的寫成一段灰字 */
+  .bt-r { display: flex; align-items: center; gap: 8px; height: 28px; font-size: var(--t-m); line-height: var(--lh-text); color: var(--pkFg); white-space: nowrap; } .bt-r b { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: var(--w-name); color: var(--pkHi); }
+  .bt-r span { flex: none; min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; color: var(--pkHi); } .bt-r span.no { color: var(--pkFg); } .bt-r.low span { color: var(--pkDue); }
+  .bt-b { position: relative; flex: none; width: 24px; height: 12px; padding: 2px; box-sizing: border-box; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--pkFg); } .bt-b::after { content: ""; position: absolute; left: 100%; top: 4px; width: 2px; height: 4px; margin-left: 1px; border-radius: 0 1px 1px 0; background: var(--pkFg); } .bt-b em { display: block; height: 100%; min-width: 2px; border-radius: 2px; background: var(--pkLink); } .bt-r.low .bt-b em { background: var(--pkDue); }
+  .bt-off { margin: 0; font-size: var(--t-s); line-height: 20px; color: var(--pkFg); } .bt-off span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; } .bt-r + .bt-off { margin-top: 4px; }
+  #pcPeek .bt { margin-bottom: 12px; } #pcPeek :is(.pc-l, .pc-ask, .pk-none, .pc-more) + .bt { margin-top: 12px; } #pcPeek .bt .pk-day { margin-bottom: 4px; } #pcPeek .bt:last-child { margin-bottom: 0; } #pcBox > :not(:first-child).bt { margin-top: 12px; }
   #ixPc { --n: 3; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--hi) 14%, transparent); }
 
   /* ---------- 小圓按下去彈出的面板 ---------- */
@@ -2366,7 +2372,7 @@ const EN = {
   "寬度跟著每一句歌詞伸縮。": "The width follows each line.", "滑鼠靠近時": "When the mouse is near", "黑字或白字": "Black or white text", "每個字看自己後面": "Per character", "整句同一個顏色": "One color per line", "兩側字級": "Side text size", "變透明": "Fade out", "滑到螢幕外": "Slide away", "不動": "Stay", "歌詞在螢幕兩側": "Lyrics on both sides",
   "放在電腦螢幕上方的一顆小島。用 Spotify 播歌時，歌詞出現在島上或螢幕兩側；沒播歌時顯示時間和接下來的行程。打開「連動」，Claude 在等你、檔案下載好、自己的程式跑到幾 %，島也會說。": "A small island at the top of your computer screen. When Spotify plays, lyrics show on the island or at the sides of the screen; when nothing is playing, it shows the time and what's next on your schedule. Turn on Integrations and it also tells you when Claude is waiting or a download is done, and how far along your program is.",
   "下載 Windows 版": "Download for Windows", "免費，不用登入，也不用 Premium。要有 Windows 10 或 11 和 Spotify 電腦版（網頁版不行）": "Free, no login or Premium. Needs Windows 10 or 11 and the Spotify desktop app.",
-  "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Colors", "歌詞的樣子": "Look", "島": "Island", "小圓": "Bubbles", "連動": "Integrations", "島上會說": "Shown on the island", "先不提醒": "Hold reminders", "給別的程式": "For other programs", "藍牙耳機和電量": "Bluetooth headphones", "下載完成": "Finished downloads", "別的程式的通知": "App notifications", "開會時先不提醒": "During meetings", "Windows 專注模式": "Windows focus", "開放接口": "Local API", "讓電腦上的 Claude 看我打的行程": "Let Claude on this PC read my plans", "重要的照樣會跳，其他的結束後一次說": "Important ones still show. The rest come together afterwards", "只有這台電腦連得到，要有金鑰。不能執行指令、不能開檔案": "Reachable only from this PC, with a key. It can't run commands or open files.", "怎麼用": "How to use it", "範例、island.py、試一則、換金鑰": "Examples, island.py, a test, new key", "複製範例": "Copy an example", "貼上去跑，島的右邊會說「跑完了」": "Paste and run it: the island says it's done", "Python 小檔": "Python helper", "放在自己的程式旁邊，一行就能用": "Put it next to your script and use one line", "存 island.py": "Save island.py", "送一則試試看": "Send a test", "送出": "Send", "金鑰": "Key", "等於密碼，外流了才要換": "Like a password. Change it only if it leaked.", "換一把金鑰": "New key", "舊的會不能用，再按一次": "Old key stops working. Press again", "完整說明": "Full guide", "打開網頁": "Open page", "去打開": "Turn on", "這個不算": "Not a meeting", "不算開會": "not a meeting", "改回來": "Undo", "存好了": "Saved", "送出了": "Sent", "結束後會說": "Held for later", "多了「連動」，按這裡看看": "Integrations are here. Click to see", "沒有成功": "Didn't work", "在等你的一直亮著，做完了說一聲": "Stays lit while Claude needs you, tells you when it's done", "接上、快沒電時說一次": "Says when they connect or run low", "下載好說一次，點了打開資料夾": "Says when a file is ready. Click to show it", "選幾個程式，Windows 的通知也放到島上": "Pick apps whose Windows notifications show here too", "有程式用麥克風、鏡頭時先收著，結束再說": "Quiet while an app uses the mic or camera", "專注、勿擾打開時先收著。一直開著的勿擾不算": "Quiet once focus or Do not disturb turns on (not if it's always on)", "讓這台電腦上的程式送通知、進度、問題到島上": "Programs on this PC can send notices, progress and questions", "在島上打的行程、待辦，這台電腦上的 Claude 也讀得到": "Claude on this PC can read plans and to-dos typed on the island", "這台沒有裝 Claude Code": "Claude Code isn't on this PC", "Claude Code 太舊，更新後就能用": "Update Claude Code to use this", "這台沒有藍牙，或藍牙關著": "No Bluetooth, or it's off", "找不到「下載」資料夾": "Can't find the Downloads folder", "這版 Windows 不支援": "Not supported on this Windows version", "Windows 還沒開放讀通知": "Windows hasn't allowed reading notifications", "找不到可以用的埠": "No free port", "讀不到，關掉再打開試試": "Can't read it. Try off and on", "{n} 個": "{n} open", "{n} 個在跑": "{n} running", "現在沒有開著的": "None open now", "現在沒接耳機": "None connected now", "看「{x}」資料夾": "Watching the {x} folder", "還沒選程式": "No apps picked yet", "{x} 在用鏡頭": "{x} is using the camera", "{x} 在用麥克風": "{x} is using the mic", "現在沒在開會": "Not in a meeting", "現在開著": "On now", "勿擾一直開著，不算": "Do not disturb is always on (ignored)", "現在沒開": "Off now", "埠 {n}": "Port {n}", "最近：{x}，{t}": "last: {x}, {t}", "別的程式": "another program", "{t}前": "{t} ago", "{n} 件行程、{m} 件待辦": "{n} plan(s), {m} to-do(s)", "還沒看到通知。有程式跳過一次通知，就會列在這裡": "No notifications yet. An app shows up here after its first one", "更多": "More", "兩側歌詞離邊": "Side lyrics", "開機和顯示": "Startup and display", "備份和版本": "Backup and version",
+  "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Colors", "歌詞的樣子": "Look", "島": "Island", "小圓": "Bubbles", "連動": "Integrations", "島上會說": "Shown on the island", "先不提醒": "Hold reminders", "給別的程式": "For other programs", "藍牙耳機和電量": "Bluetooth headphones", "下載完成": "Finished downloads", "別的程式的通知": "App notifications", "開會時先不提醒": "During meetings", "Windows 專注模式": "Windows focus", "開放接口": "Local API", "讓電腦上的 Claude 看我打的行程": "Let Claude on this PC read my plans", "重要的照樣會跳，其他的結束後一次說": "Important ones still show. The rest come together afterwards", "只有這台電腦連得到，要有金鑰。不能執行指令、不能開檔案": "Reachable only from this PC, with a key. It can't run commands or open files.", "怎麼用": "How to use it", "範例、island.py、試一則、換金鑰": "Examples, island.py, a test, new key", "複製範例": "Copy an example", "貼上去跑，島的右邊會說「跑完了」": "Paste and run it: the island says it's done", "Python 小檔": "Python helper", "放在自己的程式旁邊，一行就能用": "Put it next to your script and use one line", "存 island.py": "Save island.py", "送一則試試看": "Send a test", "送出": "Send", "金鑰": "Key", "等於密碼，外流了才要換": "Like a password. Change it only if it leaked.", "換一把金鑰": "New key", "舊的會不能用，再按一次": "Old key stops working. Press again", "完整說明": "Full guide", "打開網頁": "Open page", "去打開": "Turn on", "這個不算": "Not a meeting", "不算開會": "not a meeting", "改回來": "Undo", "存好了": "Saved", "送出了": "Sent", "結束後會說": "Held for later", "多了「連動」，按這裡看看": "Integrations are here. Click to see", "沒有成功": "Didn't work", "在等你的一直亮著，做完了說一聲": "Stays lit while Claude needs you, tells you when it's done", "接上、快沒電時說一次，滑過捷徑小圓也看得到電量": "Says when they connect or run low. Hover the shortcuts bubble for levels", "藍牙": "Bluetooth", "看藍牙裝置的電量": "Check Bluetooth battery", "「連動」打開「藍牙耳機和電量」，滑過島右邊的捷徑小圓": "Turn on Bluetooth headphones in Integrations, then hover the shortcuts bubble on the right", "沒回報電量": "No level", "沒連著，上次：": "Not connected, last: ", "下載好說一次，點了打開資料夾": "Says when a file is ready. Click to show it", "選幾個程式，Windows 的通知也放到島上": "Pick apps whose Windows notifications show here too", "有程式用麥克風、鏡頭時先收著，結束再說": "Quiet while an app uses the mic or camera", "專注、勿擾打開時先收著。一直開著的勿擾不算": "Quiet once focus or Do not disturb turns on (not if it's always on)", "讓這台電腦上的程式送通知、進度、問題到島上": "Programs on this PC can send notices, progress and questions", "在島上打的行程、待辦，這台電腦上的 Claude 也讀得到": "Claude on this PC can read plans and to-dos typed on the island", "這台沒有裝 Claude Code": "Claude Code isn't on this PC", "Claude Code 太舊，更新後就能用": "Update Claude Code to use this", "這台沒有藍牙，或藍牙關著": "No Bluetooth, or it's off", "找不到「下載」資料夾": "Can't find the Downloads folder", "這版 Windows 不支援": "Not supported on this Windows version", "Windows 還沒開放讀通知": "Windows hasn't allowed reading notifications", "找不到可以用的埠": "No free port", "讀不到，關掉再打開試試": "Can't read it. Try off and on", "{n} 個": "{n} open", "{n} 個在跑": "{n} running", "現在沒有開著的": "None open now", "現在沒接耳機": "None connected now", "看「{x}」資料夾": "Watching the {x} folder", "還沒選程式": "No apps picked yet", "{x} 在用鏡頭": "{x} is using the camera", "{x} 在用麥克風": "{x} is using the mic", "現在沒在開會": "Not in a meeting", "現在開著": "On now", "勿擾一直開著，不算": "Do not disturb is always on (ignored)", "現在沒開": "Off now", "埠 {n}": "Port {n}", "最近：{x}，{t}": "last: {x}, {t}", "別的程式": "another program", "{t}前": "{t} ago", "{n} 件行程、{m} 件待辦": "{n} plan(s), {m} to-do(s)", "還沒看到通知。有程式跳過一次通知，就會列在這裡": "No notifications yet. An app shows up here after its first one", "更多": "More", "兩側歌詞離邊": "Side lyrics", "開機和顯示": "Startup and display", "備份和版本": "Backup and version",
   "存到電腦": "Save fonts", "跳出距離、歪斜、彈性": "Jump, tilt, bounce", "展開的彈性和時間": "Bounce and speed", "濃度、模糊、圓角": "Tint, blur, corners", "島上的功能在哪裡": "Where things are on the island", "加行程、計時、整首歌詞、音量、右鍵": "Events, timers, full lyrics, volume, right-click",
   "毛玻璃背景": "Frosted glass", "截圖、錄影拍不到島時關掉": "Turn off if screenshots miss the island",
   "名稱有截止、口試、考試、放榜、報到、繳費的算重要": "Deadlines, exams, results, check-ins and payments count as important", "考試口試 2 週前、報名繳交 1 週前、繳費報到 3 天前、放榜 1 天前": "Exams 2 weeks before, deadlines 1 week, payments 3 days, results 1 day", "歌詞": "Lyrics", "位置": "Position", "捷徑、行程": "Shortcuts & schedule",
@@ -3026,8 +3032,8 @@ const lnSep = c => UI_LANG === "en" ? ", " : c;
 const LINKS = {
   claude: { say: "在等你的一直亮著，做完了說一聲", ico: '<rect x="3.500" y="5" width="17" height="14" rx="3"/><path d="M7.500 9.500 10 12l-2.500 2.500M12.500 14.500h4"/>', no: { none: "這台沒有裝 Claude Code", old: "Claude Code 太舊，更新後就能用" },
     on: s => s.n ? [1, [T("{n} 個", { n: s.n }), s.run && T("{n} 個在跑", { n: s.run }), s.wait && T("{n} 個在等你", { n: s.wait })].filter(Boolean).join(lnSep("，"))] : [0, T("現在沒有開著的")] },
-  bt: { say: "接上、快沒電時說一次", ico: '<path d="M5 15v-2a7 7 0 0 1 14 0v2"/><rect x="3.800" y="14" width="4" height="6" rx="1.800"/><rect x="16.200" y="14" width="4" height="6" rx="1.800"/>', no: { none: "這台沒有藍牙，或藍牙關著" },
-    on: s => { const l = (s.list || []).filter(x => x.on); return l.length ? [1, l.map(x => x.name + (x.pct == null ? "" : ` ${x.pct}%`)).join(lnSep("、"))] : [0, T("現在沒接耳機")]; } },
+  bt: { say: "接上、快沒電時說一次，滑過捷徑小圓也看得到電量", ico: '<path d="M5 15v-2a7 7 0 0 1 14 0v2"/><rect x="3.800" y="14" width="4" height="6" rx="1.800"/><rect x="16.200" y="14" width="4" height="6" rx="1.800"/>', no: { none: "這台沒有藍牙，或藍牙關著" },
+    on: s => { const l = (s.list || []).filter(x => x.on); return l.length ? [1, l.map(x => x.name + (btPct(x) == null ? "" : ` ${x.pct}%`)).join(lnSep("、"))] : [0, T("現在沒接耳機")]; } },
   dl: { say: "下載好說一次，點了打開資料夾", ico: '<path d="M12 4v10M8 10.500l4 4 4-4M5 19h14"/>', no: { none: "找不到「下載」資料夾" }, on: s => [0, T("看「{x}」資料夾", { x: s.dir || "Downloads" })] },
   toast: { say: "選幾個程式，Windows 的通知也放到島上", ico: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500a2 2 0 0 0 4 0"/>', no: { none: "這版 Windows 不支援", denied: "Windows 還沒開放讀通知" },
     on: s => { const l = (s.apps || []).filter(a => a.on); return l.length ? [1, l.map(a => a.name).join(lnSep("、"))] : [0, T("還沒選程式")]; } },
@@ -3736,7 +3742,7 @@ desk.addEventListener("pointerleave", () => {
 let t = 0, playing = true, last = performance.now(), cur = -1;
 let idle = false, noticeOn = false;
 // 電腦上的事（見後面同名那一段）。on：開著哪幾項連動，空的＝整套都不動；nt：通知看過了沒；isl：沒播歌時已經寫在島上的那幾件；full：滑鼠在右圓上，卡片列出全部
-const PC = { ver: -1, seen: 0, key: "", on: [], quiet: "", items: [], ask: [], hold: [], late: [], held: new Set(), did: new Set(), nt: new Map(), gone: new Set(), isl: [], hid: APP, full: false, askAt: 0, askTm: 0, said: new Set(), stTm: 0, stN: 0, bump: false };
+const PC = { ver: -1, seen: 0, key: "", on: [], quiet: "", items: [], ask: [], hold: [], late: [], held: new Set(), did: new Set(), nt: new Map(), gone: new Set(), isl: [], hid: APP, full: false, askAt: 0, askTm: 0, said: new Set(), stTm: 0, stN: 0, bump: false, bt: [], btTm: 0 };
 // 小圓拉長說一次：q 排隊的，c 正在說的，el 哪一顆，rs 拉開後兩顆小圓各佔哪裡
 const CAP = { q: [], c: null, el: null, on: false, ask: false, need: 0, rs: new Map(), tm: 0, went: -1e9, mv: -1e9 };
 
@@ -7584,7 +7590,7 @@ function togglePanel(pid, sat) {
   closePanels();
   if (wasOn) return;
   if (pid === "pnCal" && !$("calInput").value && !editing && Date.now() - sayAt > 6e4) calSay("");
-  if (pid === "pnLinks") { if (CAP.el === sat) capOff(); pcSaw(); pcBox(); }
+  if (pid === "pnLinks") { if (CAP.el === sat) capOff(); pcSaw(); pcBox(); btAsk(); }
   pnTone(); placePanel(pn, sat);
   pn.classList.add("on"); sat.setAttribute("aria-expanded", "true");
   // 網頁版打開行程就能直接打字（手機會跳出鍵盤蓋住畫面，不自動）；電腦版在 appPanel 裡處理
@@ -8119,17 +8125,35 @@ function pcPaint(box, h) {
 }
 // 換了一題：記下時間，半秒內按的不算
 const pcNew = a => { if (a && PC.askId !== a.id) { PC.askId = a.id; PC.askAt = performance.now(); } };
+// 藍牙電量：程式平常就在看，滑過右圓、打開面板時才去問，開著時每 5 秒再問一次。
+// 連著卻說 0% 的是裝置自己沒有好好回報（有些鍵盤），不寫 0%；沒連著的是 Windows 記得的上一次
+const btPct = x => x.pct === 0 && x.on !== false ? null : x.pct;
+const btOpen = () => $("pnLinks").classList.contains("on") || ($("pcPeek").classList.contains("on") && PC.full);
+async function btAsk() {
+  clearTimeout(PC.btTm); if (!PC.on.includes("bt")) { PC.bt = []; return; }
+  const s = ((await appCall("link_state").catch(() => null)) || {}).bt, l = s && s.on && s.ok !== false ? s.list || [] : [], same = JSON.stringify(l) === JSON.stringify(PC.bt);
+  PC.bt = l;
+  if (!same && btOpen()) $("pnLinks").classList.contains("on") ? pcBox() : pcShow();
+  clearTimeout(PC.btTm); PC.btTm = setTimeout(() => { if (btOpen()) btAsk(); }, 5000);
+}
+function btHtml(head) {
+  if (!PC.on.includes("bt")) return "";
+  const on = PC.bt.filter(x => x.on).slice(0, 4), off = PC.bt.filter(x => !x.on && x.pct).slice(0, 6);
+  const row = x => { const p = btPct(x); return `<div class="bt-r${p != null && p <= 20 ? " low" : ""}" title="${esc(x.name)}"><b>${esc(x.name)}</b>${p == null ? `<span class="no">${T("沒回報電量")}</span>` : `<i class="bt-b" aria-hidden="true"><em style="width:${p}%"></em></i><span>${p}%</span>`}</div>`; };
+  return on.length || off.length ? `<div class="bt">${head(T("藍牙"))}${on.map(row).join("")}${off.length ? `<p class="bt-off">${T("沒連著，上次：")}${off.map(x => `<span>${esc(x.name)} ${x.pct}%</span>`).join(lnSep("、"))}</p>` : ""}</div>` : "";
+}
 // 面板：上面是電腦上的事，下面是捷徑
 function pcBox() {
   pcNew(PC.ask[0]);
-  const l = pcList(99), h = (PC.ask[0] ? pcAsk(PC.ask[0]) : "") + (l && `<div class="pn-head"><b>${T("電腦上的事")}</b></div><div class="pc-l">${l}</div>`);
-  $("pcBox").hidden = !h; $("pnLinks").classList.toggle("nolk", !M.modLinks); pcPaint($("pcBox"), h);
+  const l = pcList(99), h = (PC.ask[0] ? pcAsk(PC.ask[0]) : "") + (l && `<div class="pn-head"><b>${T("電腦上的事")}</b></div><div class="pc-l">${l}</div>`), all = h + (h || M.modLinks ? btHtml(x => `<div class="pn-head"><b>${x}</b></div>`) : "");
+  $("pcBox").hidden = !all; $("pnLinks").classList.toggle("nolk", !M.modLinks); pcPaint($("pcBox"), all);
   if (!h && !M.modLinks) { closePanels(); pcSat(); } else if (APP) appRegion();
 }
-// 卡片：滑過右圓 0.3 秒跳出來，上面是電腦上的事，下面是捷徑；有人問問題時自己打開，只放問題，滑過去才列出全部
+// 卡片：滑過右圓 0.3 秒跳出來，上面是電腦上的事，中間是藍牙電量，下面是捷徑；有人問問題時自己打開，只放問題，滑過去才列出全部
 function pcShow() {
   const pk = $("pcPeek"), a = PC.ask[0], l = PC.full ? pcList(a ? 3 : 5) : "", none = PC.full && !l && !a && PC.on.length, lk = PC.full && M.modLinks ? lkOk() : [], n = l || a ? 4 : 8;
   const h = (a ? pcAsk(a) : "") + (l || none ? `<p class="pk-day">${T("電腦上的事")}</p>` + (l ? `<div class="pc-l">${l}</div>` : `<p class="pk-none">${T("現在沒有在跑的，也沒有在等你的")}</p>`) : "")
+    + (PC.full ? btHtml(x => `<p class="pk-day">${x}</p>`) : "")
     + (lk.length ? `<p class="pk-day">${T("捷徑")}</p><div class="lk-grid">${lk.slice(0, n).map(lkCell).join("")}</div>` + (lk.length > n ? `<button type="button" class="pc-more">${T("還有 {n} 個", { n: lk.length - n })}</button>` : "") : "");
   if (!h) { pcHide(); return; }
   pcNew(a);
@@ -8161,7 +8185,7 @@ function pcAct(id, what, arg) {   // × 和回答：先從畫面拿掉，程式�
 let pcT = 0;
 const pcLeave = () => { clearTimeout(pcT); pcT = setTimeout(() => { PC.full = false; if ($("pcPeek").classList.contains("on") && PC.ask.length) pcShow(); else pcHide(); }, 250); };
 $("satLinks").addEventListener("pointerenter", () => {
-  clearTimeout(pcT);
+  clearTimeout(pcT); btAsk();
   pcT = setTimeout(() => { if (document.querySelector(".panel.on, .island.open") || (drag && drag.moved)) return; hidePeek(); PC.full = true; pcShow(); pcSaw(); }, 300);
 });
 $("satLinks").addEventListener("pointerleave", pcLeave); $("pcPeek").addEventListener("pointerleave", pcLeave);
@@ -9944,6 +9968,7 @@ const FIND_HOW = [["加行程", "按島左邊的日曆小圓，打「明天 14:0
   ["暫停、下一首", "滑鼠移到島上，中間三顆", "暫停 播放 下一首 上一首 停止 切歌 pause play next previous skip"],
   ["複製歌名和歌手", "在島上按右鍵（要版本 14）", "複製歌名 複製 歌名 歌手 分享 右鍵 copy share title artist right click"],
   ["排捷徑、排待辦", "小圓打開後，按住拖到想要的位置", "排順序 排序 順序 排捷徑 排待辦 捷徑位置 reorder sort order"],
+  ["看藍牙裝置的電量", "「連動」打開「藍牙耳機和電量」，滑過島右邊的捷徑小圓", "藍牙 電量 沒電 電池 耳機 鍵盤 滑鼠 bluetooth battery headphones"],
   ["先藏起來", "滑鼠移到島上，按眼睛圖示", "藏起來 先藏 隱藏 收起來 暫時 hide"],
   ["放到另一個螢幕", "按住島，拖到那個螢幕再放開", "雙螢幕 兩個螢幕 多螢幕 第二螢幕 第二個螢幕 另一個螢幕 別的螢幕 外接 換螢幕 投影機 monitor screen display"],
   ["一直開著", "展開後點一下島，再點一下就放開", "固定 釘住 一直開 不要收起來 不要縮回去 pin"],
