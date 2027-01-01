@@ -19,6 +19,8 @@ log = logging.getLogger("link")
 
 KEYS = ("api", "claude", "meet", "focus", "bt", "dl", "toast", "agenda")
 KEEP = 600            # 通知、做完的事、問完的問題留幾秒
+ALONE = 60            # 不限時間的問題：問的程式幾秒沒來拿答案，就當它已經關掉
+FOREVER = 3650 * 86400
 LOST = 12 * 3600      # 沒消息的工作留多久：晚上跑到一半停掉的，早上還看得到
 MOST = 50             # 最多幾件
 SIZE = {"src": 24, "title": 60, "text": 120}
@@ -314,9 +316,13 @@ class Hub:
                     continue
                 due = min(due, left)
         for i, a in list(self._asks.items()):
+            if gap > 60 and a.get("_seen"):
+                a["_seen"] = min(now, a["_seen"] + gap)   # 電腦剛睡醒，問的程式也還沒來得及
             left = (a["until"] if a["_state"] == "waiting" else a["_t"] + KEEP) - now
+            if a["_state"] == "waiting" and a.get("_seen"):
+                left = a["_seen"] + ALONE - now
             if left <= 0 and a["_state"] == "waiting":
-                self._settle(a, "timeout")
+                self._settle(a, "closed" if a.get("_seen") else "timeout")
             elif left <= 0:
                 del self._asks[i]
             else:
@@ -336,7 +342,9 @@ class Hub:
                 ok = a["_state"] == "waiting" and (what == "drop" or type(arg) is int and 0 <= arg < len(a["options"]))
                 if ok:
                     self._settle(a, "closed" if what == "drop" else "answered", arg)
-                return ok
+                if not (ok and what == "answer" and arg == 0 and a.get("_url")):
+                    return ok
+                x, what = a, "open"   # 不按不收的通知，按了「打開」
             if what == "drop" and x:
                 x["_off"] = True
                 self._bump()
@@ -372,7 +380,10 @@ class Hub:
             return True
 
     # ---------- 別的程式（linkhttp.py 檢查過內容才叫） ----------
-    def note(self, title, text="", src="", url=""):
+    def note(self, title, text="", src="", url="", stay=False):
+        """說一聲。stay：留在島上，按了才收；同一個程式、同一個標題再送一次就換掉舊的。"""
+        if stay:
+            return self._stay(title, text, src, url)
         with self._cv:
             self._n += 1
             i = f"note:{self._n}"
@@ -410,17 +421,30 @@ class Hub:
             self.drop("job:" + name)
             return there
 
-    def ask(self, title, options, text="", src="", timeout=120):
-        """問一句，回傳代號；已經有 10 個還沒回答就不收，回 None。"""
-        import secrets
+    def _stay(self, title, text, src, url):
+        """不按不收的通知：當成一個沒有人在等答案的問題，網頁照問題的樣子放。最多留 10 則，再多就丟最舊的。"""
+        tr = getattr(self.app, "tr", lambda zh, en: zh)
         with self._cv:
-            if sum(a["_state"] == "waiting" for a in self._asks.values()) >= 10:
+            old = [i for i, a in self._asks.items() if a["_state"] == "waiting" and a.get("_note")]
+            same = [i for i in old if self._asks[i]["_note"] == (src, title)]
+            for i in same or old[:-9]:
+                del self._asks[i]
+            self._ask(title, [tr("打開", "Open")] * bool(url) + [tr("知道了", "Got it")], text, src, FOREVER, _note=(src, title), _url=url)
+
+    def ask(self, title, options, text="", src="", timeout=120):
+        """問一句，回傳代號；已經有 10 個還沒回答就不收，回 None。timeout 是 0：留到有人按，或問的程式 60 秒沒來拿答案。"""
+        with self._cv:
+            if sum(a["_state"] == "waiting" and not a.get("_note") for a in self._asks.values()) >= 10:
                 return None
-            i, now = secrets.token_hex(4), time.time()
-            self._asks[i] = {"id": "ask:" + i, "src": src, "title": title, "text": text, "options": [clean(o, 20) for o in options],
-                             "until": now + timeout, "_state": "waiting", "_options": options, "_t": now}
-            self._bump()
-            return i
+            return self._ask(title, options, text, src, timeout or FOREVER, **({} if timeout else {"_seen": time.time()}))
+
+    def _ask(self, title, options, text, src, timeout, **more):
+        import secrets
+        i, now = secrets.token_hex(4), time.time()
+        self._asks[i] = {"id": "ask:" + i, "src": src, "title": title, "text": text, "options": [clean(o, 20) for o in options],
+                         "until": now + timeout, "_state": "waiting", "_options": options, "_t": now, **more}
+        self._bump()
+        return i
 
     def _settle(self, a, state, index=None):
         if a["_state"] == "waiting":
@@ -432,6 +456,9 @@ class Hub:
         end = time.monotonic() + seconds
         with self._cv:
             while True:
+                a = self._asks.get(i)
+                if a and a.get("_seen"):
+                    a["_seen"] = time.time()
                 due, a, left = self._sweep(), self._asks.get(i), end - time.monotonic()
                 if a is None:
                     return None

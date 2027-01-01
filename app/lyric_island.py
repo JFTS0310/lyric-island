@@ -48,7 +48,7 @@ SITE = "https://jfts0310.github.io/lyric-island/"
 DATA = os.environ.get("LYRIC_DATA") or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "LyricIsland")
 os.makedirs(DATA, exist_ok=True)
 CFG_PATH = os.path.join(DATA, "config.json")
-APP_VERSION = 16   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
+APP_VERSION = 17   # 改到 app/ 的程式、要同學重新下載 exe 時加 1，repo 根目錄的 app-version.json 一起改（有測試會檢查）
 FROZEN = getattr(sys, "frozen", False)
 RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -169,7 +169,7 @@ class Api:
         self._leave = self._menu = lambda: None
         self._link = link.Hub(DATA, cfg, save_cfg, types.SimpleNamespace(
             version=APP_VERSION, idle=winutil.idle_seconds, open=open_external, song=media.snapshot, act=self._act,
-            events=lambda: (self._gcal.get() or {}).get("events", []), mine=self._gcal.mine))
+            events=lambda: (self._gcal.get() or {}).get("events", []), mine=self._gcal.mine, tr=tr))
         self._link.start()
 
     def _px(self, v):

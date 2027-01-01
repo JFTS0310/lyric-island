@@ -249,7 +249,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 "todos": h.todos(), "timers": h.timers()}
 
     def _notify(self, d):
-        self.hub.note(text(d, "title", SIZE["title"], True), text(d, "text", SIZE["text"]), text(d, "source", SIZE["src"]), web(d))
+        if not isinstance(d.get("stay", False), bool):
+            raise Bad(400, "value", "stay 要是 true 或 false")
+        self.hub.note(text(d, "title", SIZE["title"], True), text(d, "text", SIZE["text"]), text(d, "source", SIZE["src"]), web(d), d.get("stay", False))
         return {"ok": True}
 
     def _job(self, d):
@@ -279,7 +281,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             raise Bad(400, "value", "options 要是 1～4 個文字")
         if len({clean(x, 20) for x in o}) < len(o):
             raise Bad(400, "value", "有兩個選項看起來一樣：每個只顯示 20 個字，前面寫不一樣的")
-        i = self.hub.ask(text(d, "title", SIZE["title"], True), o, text(d, "text", SIZE["text"]), text(d, "source", SIZE["src"]), num(d, "timeout", 5, 600, 120))
+        last = num(d, "timeout", 0, 600, 120)
+        if 0 < last < 5:
+            raise Bad(400, "value", "timeout 要是 5～600 的數字，或 0（留到有人按）")
+        i = self.hub.ask(text(d, "title", SIZE["title"], True), o, text(d, "text", SIZE["text"]), text(d, "source", SIZE["src"]), last)
         if not i:
             raise Bad(429, "many", "已經有 10 個問題還沒回答")
         r = self.hub.ask_wait(i, wait, self._gone)

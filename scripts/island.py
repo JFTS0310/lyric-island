@@ -266,27 +266,33 @@ def track(things, title="處理中", total=None, source=None):
 
 # ---------- 其他 ----------
 @_quiet(False)
-def notify(title, text="", url="", source=None):
-    """在島上說一聲，送到了回 True。url：使用者點了要開的網址（http、https）。"""
-    return _call("POST", "/v1/notify", {"title": str(title), "text": str(text), "url": str(url), "source": source or SOURCE})[0] == 200
+def notify(title, text="", url="", source=None, stay=False):
+    """在島上說一聲，送到了回 True。url：使用者點了要開的網址（http、https）。stay：留在島上，使用者按了才收（島要版本 17）。"""
+    return _call("POST", "/v1/notify", {"title": str(title), "text": str(text), "url": str(url), "source": source or SOURCE, **({"stay": True} if stay else {})})[0] == 200
 
 
 def ask(title, options, timeout=120, text="", source=None):
     """在島上問一句，等使用者按。回傳選了哪個字；沒人按、被關掉、島沒開都是 None（不要把 None 當成同意）。
 
-    options：1～4 個選項；timeout：最多等幾秒（5～600）。
+    options：1～4 個選項；timeout：最多等幾秒（5～600），None 是一直等到有人按。
     """
     r = {}
     try:
-        r = _call("POST", "/v1/ask", {"title": str(title), "options": [str(o) for o in options], "text": str(text),
-                                      "timeout": _num(timeout, 5, 600), "source": source or SOURCE})[1]
-        while r.get("state") == "waiting":
-            code, new = _call("GET", "/v1/ask/%s?wait=1" % r["id"], None, 4)   # 有人按就馬上回；一次只等 1 秒，Ctrl+C 才有用
-            if code == 429:
-                time.sleep(1)
-            else:
-                r = new
-        return r.get("answer")
+        d = {"title": str(title), "options": [str(o) for o in options], "text": str(text),
+             "timeout": 0 if timeout is None else _num(timeout, 5, 600), "source": source or SOURCE}
+        while True:
+            code, r = _call("POST", "/v1/ask", d)
+            if code == 400 and d["timeout"] == 0:   # 版本 16 以前的島最多留 10 分鐘：時間到了再問一次
+                d["timeout"] = 600
+                continue
+            while r.get("state") == "waiting":
+                code, new = _call("GET", "/v1/ask/%s?wait=1" % r["id"], None, 4)   # 有人按就馬上回；一次只等 1 秒，Ctrl+C 才有用
+                if code == 429:
+                    time.sleep(1)
+                else:
+                    r = new
+            if timeout is not None or r.get("state") != "timeout":
+                return r.get("answer")
     except Exception:
         return None
     except BaseException:   # Ctrl+C：島上的問題也收起來
@@ -380,8 +386,8 @@ def KerasCallback(title="訓練"):
 
 
 # ---------- 當指令用 ----------
-def _run(name, cmd):
-    """跑別的程式，結束說做完或停了。輸入、輸出、結束代碼都跟直接跑一樣。"""
+def _run(name, cmd, stay=False):
+    """跑別的程式，結束說做完或停了。輸入、輸出、結束代碼都跟直接跑一樣。stay：結束時留一則在島上，按了才收。"""
     with progress(name) as p:
         try:
             child = subprocess.Popen([shutil.which(cmd[0]) or cmd[0]] + cmd[1:])
@@ -396,6 +402,8 @@ def _run(name, cmd):
             except KeyboardInterrupt:   # 那個程式也收得到 Ctrl+C，等它自己結束
                 pass
         p.end(code == 0, "" if code == 0 else "結束代碼 %d" % code)
+    if stay:
+        notify(name, "做完了" if code == 0 else "停了，結束代碼 %d" % code, stay=True)
     return code - 2 ** 32 if code >= 2 ** 31 else code   # 當掉的代碼（0xC0000005）超過 sys.exit 收的範圍，換成同一個 32 位元的負數
 
 
@@ -417,13 +425,15 @@ def main(argv=None):
     x.add_argument("title", help="標題")
     x.add_argument("text", nargs="?", default="", help="說明，可以不寫")
     x.add_argument("--url", default="", help="使用者點了要開的網址")
+    x.add_argument("--stay", action="store_true", help="留在島上，按了才收（島要版本 17）")
     r = s.add_parser("run", help="跑別的程式，結束時說做完或停了", description="跑別的程式，結束時在島上說做完或停了。輸出和結束代碼都跟直接跑一樣。")
     r.add_argument("--name", default="", help="島上顯示的名稱，不寫就用指令")
+    r.add_argument("--stay", action="store_true", help="結束時留在島上，按了才收（島要版本 17）")
     r.add_argument("cmd", nargs=argparse.REMAINDER, metavar="-- 指令", help="要跑的指令，前面加 --；直接寫 train.py 就用現在這個 Python 跑")
     x = s.add_parser("ask", help="問一句，印出選了什麼；沒人按就不印，結束代碼 1")
     x.add_argument("title", help="問題")
     x.add_argument("options", nargs="+", help="1～4 個選項")
-    x.add_argument("--timeout", type=float, default=120, help="最多等幾秒（5～600，預設 120）")
+    x.add_argument("--timeout", type=float, default=120, help="最多等幾秒（5～600，預設 120）；0 是一直等到有人按")
     x = s.add_parser("add", help="加行程、待辦、計時，寫法跟島上的輸入框一樣")
     x.add_argument("text", nargs="+", help="例如：明天 14:00 考試")
     s.add_parser("state", help="現在的歌、下一件行程（JSON）")
@@ -438,11 +448,11 @@ def main(argv=None):
         cmd = o.cmd[1:] if o.cmd[:1] == ["--"] else o.cmd
         if not cmd:
             r.error("後面要寫指令，例如：run --name 訓練 -- python train.py")
-        return _run(o.name or " ".join([os.path.basename(cmd[0])] + cmd[1:]), ([sys.executable] if cmd[0].endswith(".py") else []) + cmd)
+        return _run(o.name or " ".join([os.path.basename(cmd[0])] + cmd[1:]), ([sys.executable] if cmd[0].endswith(".py") else []) + cmd, o.stay)
     if o.do == "notify":
-        ok = notify(o.title, o.text, o.url)
+        ok = notify(o.title, o.text, o.url, stay=o.stay)
     elif o.do == "ask":
-        ok = out = ask(o.title, o.options, o.timeout)
+        ok = out = ask(o.title, o.options, o.timeout or None)
     elif o.do == "add":
         ok = add(" ".join(o.text))
         if ok:

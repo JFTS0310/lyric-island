@@ -409,6 +409,59 @@ class Ask(Base):
         h = self.hub("api")
         ids = [h.ask(str(i), ["好"]) for i in range(11)]
         self.assertEqual((ids.count(None), ids[-1]), (1, None))
+        h.note("做完了", stay=True)
+        self.assertEqual(len(h.wait(-1, 0)["ask"]), 11)   # 不按不收的通知不佔問題的名額
+
+    def test_until_answered(self):
+        """timeout 0：問的程式一直來問就一直留著；60 秒沒來，當它關掉了。"""
+        h = self.hub("api")
+        c = self.clock(h)
+        i = h.ask("a", ["好"], timeout=0)
+        for _ in range(200):
+            c.now += 30
+            self.assertEqual(h.ask_wait(i, 1)["state"], "waiting")
+        self.assertGreater(h.wait(-1, 0)["ask"][0]["until"], c.now + 86400)
+        self.assertEqual(h.ask_wait(i, 120)["state"], "waiting")   # 一次等很久的也算有來
+        c.now += 8 * 3600
+        h._sweep()                                                 # 電腦睡了一晚，剛醒：再等一下
+        self.assertEqual(len(h.wait(-1, 0)["ask"]), 1)
+        for _ in range(4):
+            c.now += 20
+            h._sweep()
+        self.assertEqual((h.wait(-1, 0)["ask"], h.ask_wait(i, 0)["state"]), ([], "closed"))
+        i = h.ask("b", ["好"], timeout=0)
+        self.assertTrue(h.act("ask:" + i, "answer", 0))
+        self.assertEqual(h.ask_wait(i, 0)["answer"], "好")
+
+    def test_stay(self):
+        """不按不收的通知：沒有人在等也一直留著，按了才收。"""
+        h = self.hub("api")
+        c = self.clock(h)
+        h.note("做完了", "準確率 0.93", "訓練", stay=True)
+        h.note("報告好了", src="Claude", url="https://example.com/a", stay=True)
+        for _ in range(100):
+            c.now += 900
+            h._sweep()
+        a, b = h.wait(-1, 0)["ask"]
+        self.assertEqual((a["title"], a["text"], a["src"], a["options"], b["options"]), ("做完了", "準確率 0.93", "訓練", ["知道了"], ["打開", "知道了"]))
+        self.assertEqual([k for k in a if k[0] == "_"], [])
+        self.assertTrue(h.act(a["id"], "answer", 0))
+        self.assertEqual((self.opened, len(h.wait(-1, 0)["ask"])), ([], 1))
+        h.note("報告好了", "第二版", "Claude", "https://example.com/b", stay=True)   # 同一件事：換掉舊的
+        b, = h.wait(-1, 0)["ask"]
+        self.assertEqual(b["text"], "第二版")
+        self.assertTrue(h.act(b["id"], "answer", 0))
+        self.assertEqual((self.opened, h.wait(-1, 0)["ask"]), (["https://example.com/b"], []))
+        h.note("x", url="https://example.com/c", stay=True)
+        b, = h.wait(-1, 0)["ask"]
+        self.assertTrue(h.act(b["id"], "answer", 1))   # 知道了：不打開
+        h.note("x", url="https://example.com/c", stay=True)
+        self.assertTrue(h.act(h.wait(-1, 0)["ask"][0]["id"], "drop"))
+        self.assertEqual(len(self.opened), 1)
+        for i in range(13):
+            h.note(str(i), stay=True)
+        self.assertEqual([x["title"] for x in h.wait(-1, 0)["ask"]], [str(i) for i in range(3, 13)])
+        self.assertTrue(h.ask("問題", ["好"]))
 
 
 class Add(Base):
@@ -896,6 +949,17 @@ class Use(Http):
         self.ok("DELETE", "/v1/ask/" + r["id"])
         self.assertEqual(self.ok("GET", "/v1/ask/" + r["id"])["state"], "closed")
         self.bad(404, "id", "DELETE", "/v1/ask/xyz")
+        r = self.ok("POST", "/v1/ask", {"title": "x", "options": ["好"], "timeout": 0})
+        self.assertEqual(self.ok("GET", "/v1/ask/" + r["id"])["state"], "waiting")
+        self.ok("DELETE", "/v1/ask/" + r["id"])
+        self.bad(400, "value", "POST", "/v1/ask", {"title": "x", "options": ["好"], "timeout": 3})
+
+    def test_notify_stay(self):
+        self.ok("POST", "/v1/notify", {"title": "做完了", "stay": True})
+        self.ok("POST", "/v1/notify", {"title": "一般的", "stay": False})
+        r = self.h.wait(-1, 0)
+        self.assertEqual(([a["title"] for a in r["ask"]], [x["title"] for x in r["items"]]), (["做完了"], ["一般的"]))
+        self.bad(400, "value", "POST", "/v1/notify", {"title": "x", "stay": "yes"})
 
     def test_asker_gone(self):
         """問的程式被關掉了：問題收起來，不要留在畫面上。"""
@@ -1035,6 +1099,7 @@ class Script(Http):
         t.start()
         try:
             self.assertEqual(self.cmd("ask", "要重開嗎？", "重開", "先不要"), ("先不要", ""))
+            self.assertEqual(self.cmd("ask", "一直等", "好", "不好", "--timeout", "0"), ("不好", ""))
             self.assertEqual(self.cmd("add", "明天", "14:00", "考試"), ("行程 2026-12-29 14:00 考試", ""))
             self.assertEqual(self.cmd("add", "嗯", code=1), ("", "看不懂"))
             self.assertEqual(json.loads(self.cmd("state")[0])["song"]["title"], "測試歌")
