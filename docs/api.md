@@ -151,7 +151,7 @@ python island.py run --name 訓練 -- python train.py
 | `track(things, title, total=None)` | 包住 `for` 迴圈，顯示進度。中途離開（`break`、出錯）會顯示「停了」 | 原本的東西一個一個給你 |
 | `with progress(title) as p` | `p.update(0.3, "epoch 3/10")` 更新 | |
 | `job(id, title, progress, text, eta, state)` | 自己管的進度，欄位跟下面的 `/v1/job` 一樣 | |
-| `ask(title, options, timeout=120)` | 問一句，等到有人按。`timeout=None` 一直等，不按就不收 | 選了哪個字；沒人按、被關掉是 `None` |
+| `ask(title, options, timeout=120)` | 問一句，等到有人按。`timeout=None` 一直等，不按就不收；等的時候島重開會再問一次 | 選了哪個字；沒人按、被關掉是 `None` |
 | `add(text)` | 加行程、待辦、計時 | 加了什麼，沒加成 `None` |
 | `state()`、`agenda(days=14)` | 現在的歌、行程 | 內容見下面，沒開 `None` |
 | `KerasCallback(title)` | Keras 的 callback | |
@@ -180,7 +180,7 @@ python island.py run --name 訓練 -- python train.py
 
 回答 `{"ok": true}`。通知在清單裡留 10 分鐘。同一個 `source` 30 秒內最多說 6 次，多的只進清單。
 
-`stay` 要版本 17（`/v1/state` 的 `version`），舊的會當成一般通知。同一個 `source`、同一個 `title` 再送一次會換掉舊的，不會疊兩則；最多留 10 則，島重開就沒了。
+`stay` 要版本 17（`/v1/state` 的 `version`），舊的會當成一般通知。同一個 `source`、同一個 `title` 再送一次會換掉舊的，不會疊兩則；最多留 10 則。島更新、重開之後還在（版本 17 重開就沒了）。
 
 ### POST /v1/job：進度
 
@@ -233,7 +233,7 @@ curl.exe http://127.0.0.1:47771/v1/ask -H "Authorization: Bearer 你的金鑰" -
 | `closed` | 使用者關掉了，或接口關掉了 |
 
 - 只有 `answered` 是真的有人按，其他都不要當成同意。
-- `timeout` 是 0 的，要一直用 `GET` 等答案：60 秒沒來問，島就當你的程式關掉了，把問題收起來（`closed`）。
+- `timeout` 是 0 的，要一直用 `GET` 等答案：60 秒沒來問，島就當你的程式關掉了，把問題收起來（`closed`）。等到一半島重開的話會先連不上，連上後查是 404，再問一次就好（`island.py` 會自己做）。
 - 最多同時 10 個問題。答案留 10 分鐘，之後查會是 404。
 - 有給 `wait` 的請求，等到一半你的程式斷線，問題會自己收起來。
 - `DELETE /v1/ask/3f9c21ab` 收回問題。

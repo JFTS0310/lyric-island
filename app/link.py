@@ -63,6 +63,7 @@ class Hub:
 
     def __init__(self, folder, cfg, save, app):
         self.cfg, self.app, self.idle, self._save, self._path = cfg, app, app.idle, save, os.path.join(folder, "link.json")
+        self._kept = os.path.join(folder, "stay.json")   # 不按不收的通知
         self.key = ""                          # 接口的金鑰
         self._switch = threading.Lock()        # 一次只開關一項
         self._src, self._bad = {}, set()       # 載入過的來源；打不開的
@@ -85,6 +86,8 @@ class Hub:
             with self._switch:
                 for k in self.on():
                     self._run(k)
+        if "api" in self.on():
+            self._stay_load()
         if self.on():
             threading.Thread(target=work, name="link", daemon=True).start()
 
@@ -92,7 +95,7 @@ class Hub:
         """島要結束了：link.json 改成沒開，別的程式就不會一直試著連。"""
         if "api" in self._src:
             try:
-                self._src["api"].stop()
+                self._src["api"].stop(True)
             except Exception:  # noqa: BLE001
                 log.exception("close failed")
 
@@ -421,7 +424,7 @@ class Hub:
             self.drop("job:" + name)
             return there
 
-    def _stay(self, title, text, src, url):
+    def _stay(self, title, text, src, url, at=0):
         """不按不收的通知：當成一個沒有人在等答案的問題，網頁照問題的樣子放。最多留 10 則，再多就丟最舊的。"""
         tr = getattr(self.app, "tr", lambda zh, en: zh)
         with self._cv:
@@ -429,7 +432,33 @@ class Hub:
             same = [i for i in old if self._asks[i]["_note"] == (src, title)]
             for i in same or old[:-9]:
                 del self._asks[i]
-            self._ask(title, [tr("打開", "Open")] * bool(url) + [tr("知道了", "Got it")], text, src, FOREVER, _note=(src, title), _url=url)
+            self._ask(title, [tr("打開", "Open")] * bool(url) + [tr("知道了", "Got it")], text, src, FOREVER, note=True, _note=(src, title), _url=url, **({"at": at} if at else {}))
+            self._stay_save()
+
+    def _stay_save(self):
+        """還沒按的存一份：島更新、重開之後還在。"""
+        l = [{"title": a["_note"][1], "text": a["text"], "src": a["_note"][0], "url": a["_url"], "at": a["at"]} for a in self._asks.values() if a["_state"] == "waiting" and a.get("_note")]
+        try:
+            if l:
+                with open(self._kept + ".tmp", "w", encoding="utf-8") as f:
+                    json.dump(l, f, ensure_ascii=False)
+                updater.move(self._kept + ".tmp", self._kept, 2)
+            elif os.path.exists(self._kept):
+                os.remove(self._kept)
+        except OSError as e:
+            log.warning("stay.json: %s", e)
+
+    def _stay_load(self):
+        try:
+            with open(self._kept, encoding="utf-8") as f:
+                l = [x for x in json.load(f) if all(isinstance(x[k], str) for k in ("title", "text", "src", "url")) and isinstance(x["at"], (int, float))]
+        except FileNotFoundError:
+            return
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            log.warning("stay.json: %s", e)
+            return
+        for x in l[-10:]:
+            self._stay(**x)
 
     def ask(self, title, options, text="", src="", timeout=120):
         """問一句，回傳代號；已經有 10 個還沒回答就不收，回 None。timeout 是 0：留到有人按，或問的程式 60 秒沒來拿答案。"""
@@ -441,7 +470,7 @@ class Hub:
     def _ask(self, title, options, text, src, timeout, **more):
         import secrets
         i, now = secrets.token_hex(4), time.time()
-        self._asks[i] = {"id": "ask:" + i, "src": src, "title": title, "text": text, "options": [clean(o, 20) for o in options],
+        self._asks[i] = {"id": "ask:" + i, "at": now, "src": src, "title": title, "text": text, "options": [clean(o, 20) for o in options],
                          "until": now + timeout, "_state": "waiting", "_options": options, "_t": now, **more}
         self._bump()
         return i
@@ -449,6 +478,8 @@ class Hub:
     def _settle(self, a, state, index=None):
         if a["_state"] == "waiting":
             a.update(_state=state, _t=time.time(), _index=index)
+            if a.get("_note"):
+                self._stay_save()
             self._bump()
 
     def ask_wait(self, i, seconds, gone=lambda: False):

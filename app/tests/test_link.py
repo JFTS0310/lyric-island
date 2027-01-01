@@ -463,6 +463,32 @@ class Ask(Base):
         self.assertEqual([x["title"] for x in h.wait(-1, 0)["ask"]], [str(i) for i in range(3, 13)])
         self.assertTrue(h.ask("問題", ["好"]))
 
+    def test_stay_after_restart(self):
+        """島更新、重開：還沒按的還在，時間照原本的；按過的不會再出來。檔案壞了就當沒有。"""
+        h = self.hub("api")
+        c = self.clock(h)
+        h.note("做完了", "準確率 0.93", "訓練", stay=True)
+        h.note("報告好了", url="https://example.com/a", stay=True)
+        h.ask("問題不留", ["好"])
+        at = h.wait(-1, 0)["ask"][0]["at"]
+        c.now += 7200
+        new = lambda: link.Hub(self.dir.name, h.cfg, lambda: None, h.app)
+        g = new()
+        self.clock(g).now = c.now
+        g._run = lambda key: None
+        g.start()
+        a, b = g.wait(-1, 0)["ask"]
+        self.assertEqual((a["title"], a["text"], a["src"], a["at"], b["title"], b["options"]), ("做完了", "準確率 0.93", "訓練", at, "報告好了", ["打開", "知道了"]))
+        self.assertTrue(g.act(a["id"], "answer", 0) and g.act(b["id"], "answer", 0))
+        self.assertEqual((self.opened, os.path.exists(os.path.join(self.dir.name, "stay.json"))), (["https://example.com/a"], False))
+        for bad in ("", "[1]", '[{"title": 5}]', '{"a": 1}', "[null]"):
+            with open(os.path.join(self.dir.name, "stay.json"), "w", encoding="utf-8") as f:
+                f.write(bad)
+            g = new()
+            g._run = lambda key: None
+            g.start()
+            self.assertEqual(g.wait(-1, 0)["ask"], [], bad)
+
 
 class Add(Base):
     def test_done_by_the_page(self):
@@ -1040,6 +1066,49 @@ class Script(Http):
 
     def cmd(self, *a, **k):
         return self.py(os.path.join(self.DIR, "island.py"), *a, **k)
+
+    def shown(self, not_id="", sec=12):
+        """等到島上有題目（不是 not_id 那一題），回傳代號。"""
+        end = time.monotonic() + sec
+        while time.monotonic() < end:
+            x = [a["id"] for a in self.h.wait(-1, 0)["ask"] if a["id"] != not_id]
+            if x:
+                return x[0]
+            time.sleep(.05)
+        self.fail("島上沒有題目")
+
+    def asking(self, *a):
+        p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.join(self.DIR, "island.py"), "ask", "要重開嗎？", "重開", "先不要", *a], stdout=subprocess.PIPE,
+                             env={**os.environ, "LYRIC_DATA": self.dir.name, "PYTHONDONTWRITEBYTECODE": "1"})
+        self.addCleanup(p.kill)
+        self.addCleanup(p.stdout.close)
+        return p, self.shown()
+
+    def test_ask_stuck(self):
+        """一直等的問題：島卡住超過 4 秒，問的人還在等，之後按了收得到。"""
+        p, i = self.asking("--timeout", "0")
+        with self.h._cv:
+            time.sleep(5.5)
+        self.assertEqual(self.shown(), i)
+        time.sleep(.5)
+        self.assertIsNone(p.poll())
+        self.h.act(i, "answer", 0)
+        self.assertEqual(p.communicate(timeout=10)[0].decode().strip(), "重開")
+
+    def test_ask_restart(self):
+        """等的時候島重開：再問一次，有時間限制的用剩下的時間。"""
+        for a in ("0", "60"):
+            p, i = self.asking("--timeout", a)
+            self.h.close()
+            time.sleep(1.5)
+            self.h = link.Hub(self.dir.name, self.cfg, lambda: None, self.h.app)
+            self.h.start()
+            j = self.shown(i)
+            self.assertIsNone(p.poll())
+            left = [x["until"] for x in self.h.wait(-1, 0)["ask"]][0] - time.time()
+            self.assertTrue(left > 1e8 if a == "0" else 40 < left < 60, left)
+            self.h.act(j, "answer", 1)
+            self.assertEqual(p.communicate(timeout=10)[0].decode().strip(), "先不要")
 
     def test_progress(self):
         """更新得再快，也是背景每秒送一次；最後做完一定送到，程式結束前會等它。"""

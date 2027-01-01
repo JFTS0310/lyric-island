@@ -274,24 +274,38 @@ def notify(title, text="", url="", source=None, stay=False):
 def ask(title, options, timeout=120, text="", source=None):
     """在島上問一句，等使用者按。回傳選了哪個字；沒人按、被關掉、島沒開都是 None（不要把 None 當成同意）。
 
-    options：1～4 個選項；timeout：最多等幾秒（5～600），None 是一直等到有人按。
+    options：1～4 個選項；timeout：最多等幾秒（5～600），None 或 0 是一直等到有人按。
+    等的時候島重開（更新、當掉）會再問一次；10 分鐘都連不上才放棄。
     """
-    r = {}
+    global _rest
+    r, last = {}, None
     try:
         d = {"title": str(title), "options": [str(o) for o in options], "text": str(text),
-             "timeout": 0 if timeout is None else _num(timeout, 5, 600), "source": source or SOURCE}
+             "timeout": _num(timeout, 5, 600) if timeout else 0, "source": source or SOURCE}
+        if timeout:
+            last = time.monotonic() + d["timeout"]
         while True:
             code, r = _call("POST", "/v1/ask", d)
             if code == 400 and d["timeout"] == 0:   # 版本 16 以前的島最多留 10 分鐘：時間到了再問一次
                 d["timeout"] = 600
                 continue
+            lost = again = 0
             while r.get("state") == "waiting":
                 code, new = _call("GET", "/v1/ask/%s?wait=1" % r["id"], None, 4)   # 有人按就馬上回；一次只等 1 秒，Ctrl+C 才有用
                 if code == 429:
                     time.sleep(1)
+                elif code == 0 and time.monotonic() < (last or (lost or time.monotonic()) + 600):   # 島卡住或正在重開：同一題等一下再問
+                    lost, _rest = lost or time.monotonic(), 0.0
+                    time.sleep(2)
+                elif code == 404 and (not last or last - time.monotonic() > 5):   # 島重開過，題目不見了
+                    again = 1
+                    break
                 else:
-                    r = new
-            if timeout is not None or r.get("state") != "timeout":
+                    r, lost = new, 0
+            if again:
+                d["timeout"] = last - time.monotonic() if last else 0
+                continue
+            if last or r.get("state") != "timeout":
                 return r.get("answer")
     except Exception:
         return None
@@ -452,7 +466,7 @@ def main(argv=None):
     if o.do == "notify":
         ok = notify(o.title, o.text, o.url, stay=o.stay)
     elif o.do == "ask":
-        ok = out = ask(o.title, o.options, o.timeout or None)
+        ok = out = ask(o.title, o.options, o.timeout)
     elif o.do == "add":
         ok = add(" ".join(o.text))
         if ok:

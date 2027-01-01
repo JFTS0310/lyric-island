@@ -1,4 +1,5 @@
 """claudewatch.py：狀態變化、時間、找 claude、找視窗。工作階段都是假的，不會真的去問 claude，也不會動到真的視窗。"""
+import datetime as dt
 import json
 import os
 import sys
@@ -24,7 +25,7 @@ def waiting(i="a", why="permission prompt", **kw):
     return row(i, "waiting", waitingFor=why, **kw)
 
 
-class Turns(Case):
+class Seen(Case):
     """每次 see() 是問到一次，中間隔 after 秒。"""
 
     def setUp(self):
@@ -35,6 +36,7 @@ class Turns(Case):
         self.patch(claudewatch, "window", lambda pid, folder: 77 if pid == 100 else 0)
         self.patch(claudewatch, "looking", lambda win, name: self.look)
         self.patch(claudewatch._u32, "IsWindow", lambda h: True)
+        self.patch(claudewatch, "CHATS", os.path.join(tempfile.gettempdir(), "no-such-chats"))   # 不看這台電腦真的對話
 
     def see(self, *rows, after=4):
         self.t += after
@@ -50,6 +52,8 @@ class Turns(Case):
         self.see(*then)
         self.see(*then, after=2)
 
+
+class Turns(Seen):
     def test_already_waiting_when_we_start(self):
         self.see(waiting(), row("b"))
         self.see(waiting(), row("b"), after=2)
@@ -185,6 +189,144 @@ class Turns(Case):
         self.run_for(130, row(status="busy", name=None), then=[row(name=None)])
         self.assertEqual(self.hub.said[0]["title"], "期末")
         self.assertNotIn("某處", json.dumps([self.hub.said, self.hub.items], ensure_ascii=False))
+
+
+class Limit(Seen):
+    """額度用完停下來的：不是做完，說幾點恢復。對話檔是假的。"""
+
+    def setUp(self):
+        super().setUp()
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        os.mkdir(os.path.join(self.dir.name, "C--x"))
+        self.patch(claudewatch, "CHATS", self.dir.name)
+        self.n = 0
+
+    def reply(self, i="a", text="好了", error=None, ago=0, **more):
+        """i 這個工作階段多一則回覆。"""
+        at = dt.datetime.fromtimestamp(BASE + self.t + self.slept - ago, dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        row = {"type": "assistant", "timestamp": at, "message": {"content": [{"type": "text", "text": text}]}, **({"isApiErrorMessage": True, "error": error} if error else {}), **more}
+        path = os.path.join(self.dir.name, "C--x", i + ".jsonl")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, separators=(",", ":"), ensure_ascii=False) + "\n" + json.dumps({"type": "system", "subtype": "turn_duration"}) + "\n")
+        self.n += 1
+        os.utime(path, ns=(self.n * 10**9, self.n * 10**9))   # 假的時鐘：確定每次的時間都不一樣
+
+    def hit(self, i="a", mins=60, **kw):
+        """撞到額度，mins 分鐘後恢復。回傳恢復的時間（整分）。"""
+        t = dt.datetime.fromtimestamp(BASE + self.t + self.slept + mins * 60).replace(second=0, microsecond=0)
+        self.reply(i, f"You've hit your 5-hour limit · resets {t:%I:%M%p} (Asia/Taipei)".lower().replace("resets 0", "resets "), "rate_limit", **kw)
+        return t.timestamp()
+
+    def says(self):
+        return [x["what"] for x in self.hub.said]
+
+    def test_limit_is_not_done(self):
+        self.see(row(status="busy"))
+        self.see(row(status="busy"), after=200)
+        till = self.hit()
+        self.see(row())
+        self.see(row(), after=2)
+        self.assertEqual(self.hub.said, [{"what": "limit", "id": "claude:limit", "src": "Claude", "title": "Claude", "till": till}])
+        self.assertEqual((self.kinds(), self.hub.items["claude:limit"]["till"]), ({"limit": "limit"}, till))
+        self.see(row(), after=600)
+        self.assertEqual(self.says(), ["limit"])
+        self.see(row(), after=3600)   # 時間到了
+        self.assertEqual((self.kinds(), self.says()), ({}, ["limit", "back"]))
+
+    def test_short_run_too(self):
+        """才跑幾秒就撞到的也要說。"""
+        self.see(row(status="busy"))
+        self.hit()
+        self.see(row())
+        self.assertEqual(self.says(), ["limit"])
+
+    def test_several_at_once(self):
+        self.see(row("a", "busy"), row("b", "busy"))
+        self.hit("a")
+        self.see(row("a"), row("b", "busy"))
+        self.hit("b")
+        self.see(row("a"), row("b"))
+        self.assertEqual((self.kinds(), self.says()), ({"limit": "limit"}, ["limit"]))
+
+    def test_other_account(self):
+        """換了帳號接著用：有新的回覆就拿掉，也不說恢復了。同一瞬間別人剛好回完的不算。"""
+        self.see(row("a", "busy"), row("b", "busy"))
+        self.hit("a")
+        self.see(row("a"), row("b", "busy"))
+        self.t += 10
+        self.reply("b")
+        self.see(row("a"), row("b", "busy"))
+        self.assertEqual(self.kinds(), {"limit": "limit", "b": "run"})
+        self.t += 120
+        self.reply("b")
+        self.see(row("a"), row("b", "busy"))
+        self.assertEqual((self.kinds(), self.says()), ({"b": "run"}, ["limit"]))
+        self.see(row("a"), row("b", "busy"), after=7200)
+        self.assertEqual(self.says(), ["limit"])
+
+    def test_already_out_when_we_start(self):
+        """島剛打開時就用完了：放清單，不說；已經過了的不放。"""
+        self.hit("b", mins=-30, ago=3600)
+        self.see(row("b"))
+        self.assertEqual(self.kinds(), {})
+        self.hit()
+        self.see(row(), row("b"), after=2)
+        self.assertEqual((self.kinds(), len(self.says())), ({"limit": "limit"}, 1))
+        src = claudewatch.Claude(self.hub)
+        self.hub.said.clear()
+        src._see(claudewatch.tidy([row(), row("b")]))
+        self.assertEqual((self.kinds(), self.says()), ({"limit": "limit"}, []))
+
+    def test_all_closed(self):
+        """Claude 都關掉了，時間到還是要說。"""
+        self.see(row(status="busy"))
+        self.hit()
+        self.see(row())
+        self.see()
+        self.assertEqual(self.kinds(), {"limit": "limit"})
+        self.t += 3700
+        self.src._limit(BASE + self.t)
+        self.assertEqual((self.kinds(), self.says()), ({}, ["limit", "back"]))
+
+    def test_other_errors(self):
+        """連線錯誤停掉的說停了；上一次的錯誤跟這次無關；看不懂幾點的也當成停了。"""
+        self.reply(text="API Error: 500", error="server_error")
+        self.run_for(130, row(status="busy"), then=[row()])
+        self.assertEqual(self.says(), ["done"])
+        self.see(row(status="busy"))
+        self.see(row(status="busy"), after=200)
+        self.reply(text="API Error: 500", error="server_error")
+        self.see(row())
+        self.see(row(), after=2)
+        self.assertEqual((self.says(), self.hub.items["claude:a"]["ok"]), (["done", "fail"], False))
+        self.see(row(status="busy"))
+        self.see(row(status="busy"), after=200)
+        self.reply(text="You've hit your limit", error="rate_limit")
+        self.see(row())
+        self.see(row(), after=2)
+        self.assertEqual(self.says(), ["done", "fail", "fail"])
+
+    def test_resets(self):
+        at = dt.datetime(2026, 12, 24, 22, 5).timestamp()
+        for text, want in (("resets 2:20am (Asia/Taipei)", (2026, 12, 25, 2, 20)), ("resets 11pm", (2026, 12, 24, 23, 0)), ("resets 12am", (2026, 12, 25, 0, 0)), ("resets 12:30pm", (2026, 12, 25, 12, 30)),
+                           ("resets Dec 28, 9am", (2026, 12, 28, 9, 0)), ("resets Jan 2 at 5:30pm", (2027, 1, 2, 17, 30)), ("will reset at 11pm", (2026, 12, 24, 23, 0)), ("resets 10:05pm", (2026, 12, 24, 22, 5))):
+            self.assertEqual(claudewatch.resets(text, at), dt.datetime(*want).timestamp(), text)
+        for text in ("", "resets soon", "resets Feb 31, 9am", "resets Foo 3, 9am"):
+            self.assertEqual(claudewatch.resets(text, at), 0, text)
+
+    def test_last(self):
+        """從檔尾找：後面接了很長的東西、子代理的、壞掉的半行都不影響；沒有檔、沒有回覆是 None。"""
+        path = os.path.join(self.dir.name, "C--x", "a.jsonl")
+        self.assertIsNone(self.src._last("a"))
+        till = self.hit()
+        self.reply(isSidechain=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"type": "user", "message": {"content": '說 "assistant" 的話' + "x" * 300000}}) + '\n{"type":"assistant","time')
+        self.assertEqual(claudewatch.last(path)[1:], ("limit", till))
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('{"type":"user"}\n')
+        self.assertIsNone(claudewatch.last(path))
 
 
 class Schedule(Case):

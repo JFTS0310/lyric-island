@@ -155,6 +155,8 @@ class MediaWatcher:
             self._set(None, None)
             return
         tl = s.get_timeline_properties()
+        if tl is None:   # 播放程式正在關、正在換歌的一瞬間：留著上次的，下一次再讀
+            return
         info = s.get_playback_info()
         playing = info is not None and info.playback_status == Status.PLAYING
         dur = max(0.0, _sec(tl.end_time) - _sec(tl.start_time))

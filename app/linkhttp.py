@@ -377,12 +377,14 @@ class Server:
         threading.Thread(target=self._accept, args=(s,), name="linkhttp", daemon=True).start()
         log.info("listening on 127.0.0.1:%d", self.port)
 
-    def stop(self):
+    def stop(self, leaving=False):
+        """leaving：島要結束了（更新、重開、關掉）。問題不回「關掉了」，問的程式等島回來會再問一次。"""
         s, self._sock, self._why = self._sock, None, ""
         if not s:
             return
         s.close()
-        self.hub.drop_src("api")   # 正在等答案的先放掉，讓它們回給對方
+        if not leaving:
+            self.hub.drop_src("api")   # 正在等答案的先放掉，讓它們回給對方
         end = time.monotonic() + .5
         while self._conns and time.monotonic() < end:
             time.sleep(.01)

@@ -1,8 +1,11 @@
 """Claude Code 的工作階段：在跑、在等你、做完了。給 link.py 的 Hub 用，打開那個開關才載入。
 
 用官方給程式讀的 claude agents --json（https://code.claude.com/docs/en/agent-view），只讀，不會動到任何工作階段。
+它說「停下來了」的時候，分不出是做完還是額度用完：這時才看那個對話檔最後一則回覆是不是錯誤訊息（last），內容不留、不送出去。
 """
 import ctypes
+import datetime as dt
+import glob
 import json
 import os
 import re
@@ -17,7 +20,11 @@ from volume import _Com, _guid
 LONG = 120   # 跑超過這麼久，做完才說
 SURE = 2     # 在等你、跑很久才停的：隔 2 秒還是這樣才算
 # 每個開著的工作階段在這裡有一個檔，狀態變了會重寫。格式不是公開的，所以只看「有沒有變動」，不讀內容
-SESSIONS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser(r"~\.claude"), "sessions")
+HOME = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser(r"~\.claude")
+SESSIONS = os.path.join(HOME, "sessions")
+CHATS = os.path.join(HOME, "projects")   # 對話檔：projects\資料夾\編號.jsonl
+RESET = re.compile(r"resets?\s+(?:([a-z]{3})[a-z]*\s+(\d{1,2}),?\s+)?(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)", re.I)
+MONTH = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 WHY = {"permission prompt": "permission", "sandbox request": "permission", "input needed": "input"}   # 其他的是 other
 
 _u32 = ctypes.WinDLL("user32")
@@ -95,6 +102,53 @@ def awake():
     t = ctypes.c_ulonglong()
     _k32.QueryUnbiasedInterruptTime(byref(t))
     return t.value / 1e7
+
+
+def resets(text, at):
+    """「resets 2:20am」「resets Dec 21, 12am」是什麼時候（at 是說這句話的時間）；看不懂是 0。"""
+    m = RESET.search(text)
+    if not m:
+        return 0
+    mon, day, hour, minute, half = m.groups()
+    was = dt.datetime.fromtimestamp(at)
+    try:
+        t = was.replace(hour=int(hour) % 12 + 12 * (half.lower() == "pm"), minute=int(minute or 0), second=0, microsecond=0)
+        if mon:
+            t = t.replace(month=MONTH.index(mon.lower()) + 1, day=int(day))
+            if t < was - dt.timedelta(days=2):   # 12 月說的「1 月 3 日」
+                t = t.replace(year=t.year + 1)
+        elif t < was - dt.timedelta(minutes=1):
+            t += dt.timedelta(days=1)
+        return t.timestamp()
+    except ValueError:
+        return 0
+
+
+def last(path):
+    """對話檔最後一則回覆：(什麼時候, limit／error／空的, 額度幾點恢復)；找不到是 None。從檔尾往回找，找到就停。"""
+    with open(path, "rb") as f:
+        size = f.seek(0, 2)
+        for n in (1 << 18, 1 << 22):
+            f.seek(max(0, size - n))
+            lines = f.read(n).split(b"\n")
+            for x in reversed(lines[1:] if size > n else lines):
+                if b'"assistant"' not in x:
+                    continue
+                try:
+                    d = json.loads(x)
+                    if d["type"] != "assistant" or d.get("isSidechain"):
+                        continue
+                    at = dt.datetime.fromisoformat(d["timestamp"].replace("Z", "+00:00")).timestamp()
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    continue
+                if not d.get("isApiErrorMessage"):
+                    return at, "", 0
+                if d.get("error") != "rate_limit":
+                    return at, "error", 0
+                return at, "limit", resets(json.dumps(d.get("message")), at)
+            if size <= n:
+                break
+    return None
 
 
 # ---------- 視窗 ----------
@@ -231,6 +285,8 @@ class Claude(Source):
     def __init__(self, hub):
         super().__init__(hub)
         self._all = {}   # 編號 → 這個工作階段現在怎樣
+        self._lim = self._was = None   # 額度用完了：(什麼時候撞到的, 幾點恢復)；上一次說的是幾點恢復
+        self._files = {}   # 編號 → (對話檔, 改過的時間, 最後一則回覆)
 
     def status(self):
         st = [s["st"] for s in list(self._all.values())]
@@ -246,7 +302,7 @@ class Claude(Source):
         return front(h)
 
     def _clear(self):
-        self._all = {}
+        self._all, self._files, self._lim = {}, {}, None
         super()._clear()
 
     def _run(self, stop):
@@ -278,6 +334,8 @@ class Claude(Source):
                         if missed > 2:   # 狀態變了資料夾卻沒動（Claude Code 改版、背景的工作階段）：改成照時間問
                             hint.close()
                             hint = None
+                elif self._lim:   # Claude 都關掉了，還是要說恢復了
+                    self._limit(time.time())
                 busy = any(s["st"] in ("run", "wait") for s in self._all.values())
                 if soon:
                     sec = SURE
@@ -304,8 +362,9 @@ class Claude(Source):
 
     def _see(self, rows):
         """跟上一次比：更新清單、該說的說。回傳 (要不要 2 秒後再看一次, 有沒有誰的狀態變了)。"""
-        t, now, soon, moved = awake(), time.time(), False, False
+        t, now, soon, moved, first, look = awake(), time.time(), False, False, not self._all, bool(self._lim)
         for i in [i for i in self._all if i not in rows]:   # 關掉了：拿掉，不說做完
+            self._files.pop(i, None)
             if self._all.pop(i)["item"]:
                 self.hub.drop("claude:" + i)
         for i, r in rows.items():
@@ -321,25 +380,65 @@ class Claude(Source):
                 if (r["st"] == "wait" or r["st"] == "idle" and s["ran"] > LONG) and t - s["since"] < SURE - .5:
                     soon = True
                 else:
+                    look = look or r["st"] == "idle"
                     self._turn(i, s, r, now)
             self._show(i, s, r, now)
+        if look:
+            self._limit(now, first)
         return soon, moved
 
     def _turn(self, i, s, r, now):
         """狀態真的變了。第一次看到的（剛啟動就在等的）只放進清單，不說。"""
-        was, what = s["st"], ""
+        was, what, began = s["st"], "", now - s["ran"]
         s.update(st=r["st"], at=now - (s["t"] - s["since"]), end=None)
         if r["st"] == "run" and was != "wait":   # 回答完接著跑的算同一次
             s["ran"] = 0
         elif r["st"] == "wait" and was:
             what = "wait"
         elif r["st"] == "idle" and was == "run" and s["ran"] > LONG:
+            end = self._last(i)
+            if end and end[1] and end[0] < began:   # 更早以前的錯誤，不是這次
+                end = None
+            if end and end[1] == "limit" and end[2] > now:   # 額度用完才停的不是做完，由 _limit 說
+                return
+            r["ok"] = r["ok"] and not (end and end[1])
             what = "done" if r["ok"] else "fail"
         if what and not (self._win(s) and looking(s["win"], s["title"])):
             secs = {} if what == "wait" else {"secs": round(s["ran"])}
             s["end"] = secs and {"ok": r["ok"], **secs}
             self._show(i, s, r, now)   # 清單先有這一件再說：網頁要對得到
             self.hub.say(what, id="claude:" + i, src="Claude", title=s["title"], **secs)
+
+    def _last(self, i):
+        """這個工作階段最後一則回覆（見 last）。檔案沒變就用上次看的。"""
+        path, when, got = self._files.get(i) or ("", 0, None)
+        try:
+            if not path:
+                path = next(iter(glob.glob(os.path.join(CHATS, "*", glob.escape(i) + ".jsonl"))), "")
+            new = path and os.stat(path).st_mtime_ns
+            if path and new != when:
+                when, got = new, last(path)
+        except OSError:
+            path, when, got = "", 0, None
+        self._files[i] = (path, when, got)
+        return got
+
+    def _limit(self, now, quiet=False):
+        """額度用完了沒：看最新的一則回覆是不是額度訊息。是就在清單放一件，寫幾點恢復；到了說一聲。
+        換了帳號、加買額度的，之後會有新的回覆，就拿掉不說。quiet：剛打開時就這樣的只放清單。"""
+        new, old = max((x for x in map(self._last, list(self._all)) if x), default=None), self._lim
+        if new and new[1] == "limit" and new[2] > now:
+            self._lim = (new[0], new[2])
+            if not old or abs(old[1] - new[2]) > 60:
+                self.hub.put({"id": "claude:limit", "src": "Claude", "icon": "hour", "title": "Claude", "text": "", "go": False, "kind": "limit", "at": new[0], "till": new[2]})
+                if not quiet and not (self._was and abs(self._was - new[2]) <= 60):
+                    self.hub.say("limit", id="claude:limit", src="Claude", title="Claude", till=new[2])
+                self._was = new[2]
+        elif old and (now >= old[1] or new and new[0] > old[0] + 60):   # 同一瞬間別的工作階段剛好回完的不算
+            self._lim = None
+            self.hub.drop("claude:limit")
+            if now >= old[1]:
+                self.hub.say("back", id="claude:limit", src="Claude", title="Claude")
 
     def _show(self, i, s, r, now):
         """清單上那一列；沒變就不送。"""
