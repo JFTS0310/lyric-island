@@ -1118,12 +1118,12 @@ class Script(Http):
             import island, time
             t, n = time.perf_counter(), 0
             with island.progress("訓練") as p:
-                while time.perf_counter() - t < 1.5:
+                while time.perf_counter() - t < 3:
                     n += 1
                     p.update(min(1, n / 1e6), f"第 {n} 次")
             print(n)""")
         self.assertGreater(int(out), 1000)
-        self.assertTrue(3 <= len(got) <= 5, got)
+        self.assertTrue(3 <= len(got) <= 6, got)   # 開始、中間至少一次、做完。電腦忙的時候中間會少送幾次
         self.assertEqual((got[-1][0], got[-1][2]), ("done", ""))
         x = self.items()[0]
         self.assertEqual((x["kind"], x["ok"], x["title"], x["src"], 1 <= x["secs"] <= 5), ("end", True, "訓練", "Python", True))

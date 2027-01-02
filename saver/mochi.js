@@ -3,10 +3,10 @@
 const Mochi = (() => {
   const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => x * x * (3 - 2 * x);
   const COATS = {
-    calico: { name: "三花", base: "#fff7ea", ink: "#2a1b1d", ear: "#f8b3ab", a: "#ee9a4d", b: "#5d4338", eye: "#2a1b1d", nose: "#f08f8c", blush: "#ffc9bd", pad: "#f8a79f", box: 1 },
-    black: { name: "黑貓", base: "#3d3b47", ink: "#131219", ear: "#8a6672", eye: "#f2b64a", nose: "#e39a9a", blush: "#5a4c5a", pad: "#e39a9a", muzzle: "#fffaf2", sock: "#fffaf2", sleepy: 1 },
-    orange: { name: "橘貓", base: "#f9b45c", ink: "#3d1f14", ear: "#ffb9a0", a: "#e18733", eye: "#3d1f14", nose: "#e5705e", blush: "#ff9a6e", pad: "#f58f7c", muzzle: "#fff4e0", sock: "#fff4e0", stripes: 1 },
-    gray: { name: "灰白", base: "#fffaf3", ink: "#26242c", ear: "#f6b3b6", a: "#8d8b99", b: "#8d8b99", eye: "#26242c", nose: "#ec8f96", blush: "#ffc8c8", pad: "#f4a3a8", mask: 1 },
+    calico: { name: "三花", base: "#f5eee2", ink: "#2a1b1d", ear: "#d9aba1", a: "#cb9562", b: "#54453d", eye: "#2a1b1d", nose: "#c48982", blush: "#ecd2c3", pad: "#d6a095", box: 1 },
+    black: { name: "黑貓", base: "#3d3b47", ink: "#131219", ear: "#6f5b64", eye: "#d8b06a", nose: "#b88a88", blush: "#4d4450", pad: "#b88a88", muzzle: "#fffaf2", sock: "#fffaf2", sleepy: 1 },
+    orange: { name: "橘貓", base: "#d9a871", ink: "#33201a", ear: "#dcb19c", a: "#b98250", eye: "#33201a", nose: "#b57264", blush: "#cf9670", pad: "#c48d7c", muzzle: "#f4ead9", sock: "#f4ead9", stripes: 1 },
+    gray: { name: "灰白", base: "#f4efe8", ink: "#26242c", ear: "#d6acac", a: "#84828c", b: "#84828c", eye: "#26242c", nose: "#c08a8d", blush: "#ead2cf", pad: "#cfa1a2", mask: 1 },
   };
   // 姿勢的數字都可以混（mix）。b：[中心x, 底的一半寬, 上面的一半寬, 高, 底離地]；h：頭 [x, y, 歪頭, 壓扁]；手腳 [x, y, 從哪裡伸出來x, y, 露出肉球0/1]；t：尾巴 [x, y, 角度, 彎, 擺, 長]
   const B = {

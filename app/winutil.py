@@ -119,6 +119,23 @@ def locked():
         return False
 
 
+def secured():
+    """真的鎖住了，要輸入密碼才進得來。螢幕保護程式在跑不算，它不一定會要密碼。"""
+    saver = wt.BOOL(False)
+    user32.SystemParametersInfoW(0x72, 0, ctypes.byref(saver), 0)   # SPI_GETSCREENSAVERRUNNING
+    return locked() and not saver.value
+
+
+def remote():
+    """現在是用遠端桌面連進來的。"""
+    return bool(user32.GetSystemMetrics(0x1000))   # SM_REMOTESESSION
+
+
+def lock():
+    """鎖住電腦，跟 Win＋L 一樣。遠端桌面連進來時不鎖，連線的人會被擋在外面。回傳有沒有去鎖。"""
+    return not remote() and bool(user32.LockWorkStation())
+
+
 def watch_display(hwnd):
     """螢幕關掉、打開時，這個視窗會收到 WM_POWERBROADCAST（見 display_off）。"""
     guid = (ctypes.c_ubyte * 16).from_buffer_copy(DISPLAY_STATE)
@@ -134,7 +151,7 @@ def display_off(lp):
     """WM_POWERBROADCAST 帶來的內容：螢幕關了嗎。不是在說螢幕就回 None。用遠端桌面連進來時，這台自己的螢幕關著也沒關係。"""
     if ctypes.string_at(lp, 16) != DISPLAY_STATE:
         return None
-    if user32.GetSystemMetrics(0x1000):   # SM_REMOTESESSION
+    if remote():
         return False
     return ctypes.string_at(lp + 20, 1) == b"\0"   # 0 關、1 開、2 變暗
 

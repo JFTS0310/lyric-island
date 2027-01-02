@@ -468,7 +468,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   /* 展開時最下面一行：接下來的行程。沒有行程時不佔高度（--nx、fit 的 nextH） */
   /* 左 18：日曆圖示裡面自己有 2px 空白，畫出來剛好對齊封面的 20 */
   .x-next { display: none; position: absolute; left: 18px; right: 20px; bottom: 12px; height: 30px; align-items: center; gap: 8px; font: 500 13px/1 "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; color: var(--fg); }
-  html.app .x-next, html.app .x-lrow { right: 116px; } html.app .island:has(#tLyr[hidden]) .x-next { right: 84px; }
+  html.app .x-next, html.app .x-lrow { right: calc(116px + var(--aw, 0px)); } html.app .island:has(#tLyr[hidden]) .x-next { right: calc(84px + var(--aw, 0px)); } html.app .island:has(#tAway:not([hidden])) { --aw: 32px; }   /* 右下角每顆按鈕 32px */
   .x-next { gap: 12px; overflow: hidden; } .x-next .xn-seg { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; color: var(--fg); }
   .x-next .xn-seg[hidden] { display: none; } .xn-tm { flex: 0 1 auto; max-width: 52%; } .xn-tm:has(+ .xn-ev[hidden]) { max-width: 100%; } .xn-ev { flex: 1 1 0; }
   .xn-ev .xn-join { flex: none; height: var(--btn-m); margin-left: 4px; padding: 0 var(--btn-x); border: 0; border-radius: var(--r-pill); font: var(--w-main) var(--t-m)/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--hi); background: var(--fill); cursor: pointer; }
@@ -484,7 +484,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   .x-all button { scroll-snap-align: start; display: block; width: 100%; padding: 4px 8px; border: 0; border-radius: var(--r-s); background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
   .x-all button:hover { background: color-mix(in srgb, var(--hi) 14%, transparent); } .x-all .cur { color: var(--hi); font-weight: 600; } .island.lyrow .x-all.no { display: grid; place-items: center; color: var(--fg); } .island[data-lyr="off"] .x-all.no ~ .x-lrow2 #lrAltT { display: none; }
   .x-lrow2 { display: none; position: absolute; left: var(--pad-isl); right: 20px; bottom: 46px; height: 30px; align-items: center; gap: 8px; font: 500 13px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--fg); white-space: nowrap; }
-  .island.lyrow .x-lrow2 { display: flex; } .island.stage-mode .x-lrow2 { z-index: 2; left: 218px; right: 116px; bottom: 12px; }
+  .island.lyrow .x-lrow2 { display: flex; } .island.stage-mode .x-lrow2 { z-index: 2; left: 218px; right: calc(116px + var(--aw, 0px)); bottom: 12px; }
   .x-lrow2 button { flex: none; border: 0; border-radius: var(--r-pill); height: var(--btn-m); padding: 0 var(--btn-x); font: inherit; color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); cursor: pointer; }
   #lrTap { margin-left: auto; } #lrTap.arm { color: var(--lrTapInk, #14161c); background: var(--hi); }
   .x-lrow2 button:hover { background: var(--fillH); } .x-lrow2 button:disabled { opacity: var(--dis); cursor: default; }
@@ -508,7 +508,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   .x-tools { display: none; } .x-tools #lrFind { display: none; }
   .island.lrf:not(.lyrow, .xjoin) .x-tools #lrFind { display: inline-flex; align-items: center; align-self: center; width: auto; height: var(--btn-m); padding: 0 var(--btn-x); margin-right: 4px; border-radius: var(--r-pill); font: 500 13px/1 "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--hi); background: color-mix(in srgb, var(--hi) 14%, transparent); white-space: nowrap; }
   .island.lrf:not(.lyrow, .xjoin) .x-tools #lrFind:hover { background: color-mix(in srgb, var(--hi) 24%, transparent); }
-  html.app .island.lrf:not(.lyrow, .xjoin) .x-next { right: calc(120px + var(--lf, 84px)); }
+  html.app .island.lrf:not(.lyrow, .xjoin) .x-next { right: calc(120px + var(--aw, 0px) + var(--lf, 84px)); }
   html.app .x-tools { display: flex; gap: 2px; position: absolute; z-index: 3; --xb: 12px; right: calc((100% - var(--openW, 100%)) * (1 + var(--txn, -.5)) + 12px); bottom: calc((100% - var(--openH, 100%)) * (1 + var(--tyn, 0)) + var(--xb) + var(--xr, 0px)); opacity: 0; pointer-events: none; transition: opacity var(--d1) ease; }
   html.app .island.open .x-tools { opacity: 1; pointer-events: auto; transition: opacity var(--d3) ease .16s, bottom var(--dH, .5s) var(--eH, ease); }
   .x-tools button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--fg); cursor: pointer; display: grid; place-items: center; }
@@ -1921,6 +1921,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
     <!-- 電腦版：展開時右下角兩顆小按鈕 -->
     <div class="x-tools">
       <button type="button" id="lrFind" data-dyn></button><button id="tLyr" type="button" aria-label="整首歌詞、調時間" title="整首歌詞、調時間" hidden><svg viewBox="0 0 24 24"><path d="M4 7h11M4 12h7M4 17h6"/><path d="M17 17.500V8.500l3.500 1.500"/><circle cx="15" cy="17.500" r="2"/></svg></button>
+      <button id="tAway" type="button" hidden><svg viewBox="0 0 24 24"><path d="M19.500 14.400A8 8 0 1 1 9.600 4.500a6.400 6.400 0 0 0 9.900 9.900z"/></svg></button>
       <button id="tHide" type="button" aria-label="先藏起來" title="先藏起來"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.500 4 9.500 6a14 14 0 0 1-2.900 3.600M6.500 7.600A14 14 0 0 0 2.500 12c1 2 4.500 6 9.500 6a9.600 9.600 0 0 0 4.400-1.100M9.900 9.900a3 3 0 0 0 4.200 4.200"/></svg></button>
       <button id="tGear" type="button" aria-label="設定" title="設定"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg></button>
     </div>
@@ -2394,7 +2395,7 @@ const EN = {
   "下載 Windows 版": "Download for Windows", "免費，不用登入，也不用 Premium。要有 Windows 10 或 11 和 Spotify 電腦版（網頁版不行）": "Free, no login or Premium. Needs Windows 10 or 11 and the Spotify desktop app.",
   "有新功能": "New feature", "提醒說完就換": "after this reminder", "換好了": "Updated", "{x}，按這裡看怎麼用": "{x}. Click to see how", "{x}，按這裡換": "{x}. Click to switch", "按這裡換": "Click to switch", "換上": "Switch", "按這裡看怎麼用": "Click to see how", "換不了": "Couldn't switch", "連不到網站，等一下再按右鍵重新載入": "Can't reach the site. Right-click the island later and choose Reload",
   "複製要貼的話": "Copy the prompt", "自己寫程式": "Write your own", "照平常用 Claude Code 就好，不用再設定。它在等你按允許或回答時，島右邊的小圓變橘色，點一下跳到那個視窗；跑超過 2 分鐘的，做完會說一聲；額度用完會寫幾點恢復。": "Just use Claude Code as usual. When it needs you, the bubble on the right of the island turns orange. Click it to jump to that window. Work that runs over 2 minutes says when it's done, and if you hit your usage limit it shows when it resets.", "接上耳機時，島右邊會說還剩多少，剩 20% 以下再說一次。平常想看，把滑鼠停在島右邊的捷徑小圓。有些裝置不會回報電量，就不會列出來。": "Connect your headphones and the island says how much is left, then again at 20%. To check any time, hover the shortcuts bubble on the right. Devices that don't report a level aren't listed.", "照平常下載就好。存好時島右邊會說一聲，點那則就打開資料夾。存到別的資料夾的不會說。": "Just download as usual. The island says when a file is ready. Click it to open the folder. Files saved elsewhere aren't mentioned.", "在下面勾選程式，之後它跳通知，島右邊也會說。沒看到要的程式，等它跳過一次通知就會列出來。": "Tick apps below, and their notifications also show on the island. If an app is missing, it appears here after its next notification.", "不用做什麼。用 Teams、Meet、Zoom 開會時，提醒先收著，開完一次說。不是開會卻被算進去，就按這一列的「這個不算」。": "Nothing to do. Reminders wait while you're in Teams, Meet or Zoom, then come together afterwards. If something isn't a meeting, press \"Not a meeting\" on this row.", "按 Win＋N 打開通知中心，開「專注」或「勿擾」，島就先不提醒，關掉後一次說。": "Press Win+N and turn on Focus or Do not disturb. The island holds reminders until you turn it off.", "最快的方法：把一段話貼給 Claude Code，它會列選項問你要接什麼，也會看你在做什麼，幫你想幾個。選好它就接。自己會寫程式的，看下面的範例。": "The quickest way: paste a prompt into Claude Code. It asks what to connect, and suggests a few things based on what you do. Pick, and it sets them up. If you write code, see the examples below.", "Claude 不會自己去看，要先告訴它行程放在哪。把一段話貼給 Claude Code，它就會說你這週有什麼事。": "Claude won't look by itself, so tell it where your plans are. Paste a prompt into Claude Code and it tells you what's on this week.",
-  "待機畫面": "Idle screen", "沒人用電腦時蓋滿螢幕": "Fill the screen when nobody is using the computer", "放歌時是封面和歌詞。動一下滑鼠就收，看影片、開會、玩遊戲時不會出現": "Cover and lyrics while music plays. Move the mouse to close it. It stays away during videos, meetings and games", "多久沒動才出現": "Show after", "1 分鐘": "1 minute", "3 分鐘": "3 minutes", "5 分鐘": "5 minutes", "10 分鐘": "10 minutes", "20 分鐘": "20 minutes", "沒放歌時也出現": "Show without music too", "時鐘、日期和下一個行程": "Clock, date and your next event", "現在看一次": "Try it now", "看一次": "Try", "樣子": "Style", "有貓的": "With a cat", "貓的花色": "Cat", "舞台": "Stage", "大封面和捲動的歌詞": "Large cover, scrolling lyrics", "日蝕": "Eclipse", "光走完一圈就是一首歌": "One lap of light is one song", "窗光": "Window light", "照現在的時間換成陽光或月光": "Sun or moon, by the time of day", "直書": "Vertical", "由上往下、由右往左": "Top to bottom, right to left", "漸層": "Gradient", "貓坐在封面上": "A cat on the cover", "紙箱": "Box", "貓從箱子裡探頭": "A cat in a box", "黑膠": "Vinyl", "唱完的歌詞刻進唱片": "Sung lines are cut into the record", "拍飛": "Swat", "唱完的歌詞被貓拍走": "The cat swats sung lines away", "照樣子": "Match style", "三花": "Calico", "黑貓": "Black", "橘貓": "Orange", "灰白": "Gray and white",
+  "待機畫面": "Idle screen", "沒人用電腦時蓋滿螢幕": "Fill the screen when nobody is using the computer", "放歌時是封面和歌詞。動一下滑鼠就收，看影片、開會、玩遊戲時不會出現。要離開的話，按島右下角的月亮馬上出現": "Cover and lyrics while music plays. Move the mouse to close it. It stays away during videos, meetings and games. When you leave, press the moon at the bottom right of the island to show it right away", "碰了要輸入密碼": "Ask for the password afterwards", "碰到滑鼠或鍵盤就鎖住電腦。剛出現的 5 秒內不算，用遠端桌面連進來時不鎖": "Any touch locks the computer. The first 5 seconds don't count, and it never locks over Remote Desktop", "離開：馬上出現待機畫面": "Leave: show the idle screen now", "離開：馬上出現待機畫面，碰了要輸入密碼": "Leave: show the idle screen now and ask for the password afterwards", "多久沒動才出現": "Show after", "1 分鐘": "1 minute", "3 分鐘": "3 minutes", "5 分鐘": "5 minutes", "10 分鐘": "10 minutes", "20 分鐘": "20 minutes", "沒放歌時也出現": "Show without music too", "時鐘、日期和下一個行程": "Clock, date and your next event", "現在看一次": "Try it now", "看一次": "Try", "樣子": "Style", "有貓的": "With a cat", "貓的花色": "Cat", "舞台": "Stage", "大封面和捲動的歌詞": "Large cover, scrolling lyrics", "日蝕": "Eclipse", "光走完一圈就是一首歌": "One lap of light is one song", "窗光": "Window light", "照現在的時間換成陽光或月光": "Sun or moon, by the time of day", "直書": "Vertical", "由上往下、由右往左": "Top to bottom, right to left", "漸層": "Gradient", "貓坐在封面上": "A cat on the cover", "紙箱": "Box", "貓從箱子裡探頭": "A cat in a box", "黑膠": "Vinyl", "唱完的歌詞刻進唱片": "Sung lines are cut into the record", "拍飛": "Swat", "唱完的歌詞被貓拍走": "The cat swats sung lines away", "照樣子": "Match style", "三花": "Calico", "黑貓": "Black", "橘貓": "Orange", "灰白": "Gray and white",
   "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Colors", "歌詞的樣子": "Look", "島": "Island", "小圓": "Bubbles", "連動": "Integrations", "島上會說": "Shown on the island", "先不提醒": "Hold reminders", "給別的程式": "For other programs", "藍牙耳機和電量": "Bluetooth headphones", "下載完成": "Finished downloads", "別的程式的通知": "App notifications", "開會時先不提醒": "During meetings", "Windows 專注模式": "Windows focus", "開放接口": "Local API", "讓電腦上的 Claude 看我打的行程": "Let Claude on this PC read my plans", "重要的照樣會跳，其他的結束後一次說": "Important ones still show. The rest come together afterwards", "只有這台電腦連得到，要有金鑰。不能執行指令、不能開檔案": "Reachable only from this PC, with a key. It can't run commands or open files.", "怎麼用": "How to use it", "範例、island.py、試一則、換金鑰": "Examples, island.py, a test, new key", "複製範例": "Copy an example", "貼上去跑，島的右邊會說「跑完了」": "Paste and run it: the island says it's done", "Python 小檔": "Python helper", "放在自己的程式旁邊，一行就能用": "Put it next to your script and use one line", "存 island.py": "Save island.py", "送一則試試看": "Send a test", "送出": "Send", "金鑰": "Key", "等於密碼，外流了才要換": "Like a password. Change it only if it leaked.", "換一把金鑰": "New key", "舊的會不能用，再按一次": "Old key stops working. Press again", "完整說明": "Full guide", "打開網頁": "Open page", "去打開": "Turn on", "這個不算": "Not a meeting", "不算開會": "not a meeting", "改回來": "Undo", "存好了": "Saved", "送出了": "Sent", "結束後會說": "Held for later", "多了「連動」，按這裡看看": "Integrations are here. Click to see", "沒有成功": "Didn't work", "在等你的一直亮著，做完了說一聲": "Stays lit while Claude needs you, tells you when it's done", "接上、快沒電時說一次，滑過捷徑小圓也看得到電量": "Says when they connect or run low. Hover the shortcuts bubble for levels", "藍牙": "Bluetooth", "看藍牙裝置的電量": "Check Bluetooth battery", "「連動」打開「藍牙耳機和電量」，滑過島右邊的捷徑小圓": "Turn on Bluetooth headphones in Integrations, then hover the shortcuts bubble on the right", "下載好說一次，點了打開資料夾": "Says when a file is ready. Click to show it", "選幾個程式，Windows 的通知也放到島上": "Pick apps whose Windows notifications show here too", "有程式用麥克風、鏡頭時先收著，結束再說": "Quiet while an app uses the mic or camera", "專注、勿擾打開時先收著。一直開著的勿擾不算": "Quiet once focus or Do not disturb turns on (not if it's always on)", "讓這台電腦上的程式送通知、進度、問題到島上": "Programs on this PC can send notices, progress and questions", "在島上打的行程、待辦，這台電腦上的 Claude 也讀得到": "Claude on this PC can read plans and to-dos typed on the island", "這台沒有裝 Claude Code": "Claude Code isn't on this PC", "Claude Code 太舊，更新後就能用": "Update Claude Code to use this", "這台沒有藍牙，或藍牙關著": "No Bluetooth, or it's off", "找不到「下載」資料夾": "Can't find the Downloads folder", "這版 Windows 不支援": "Not supported on this Windows version", "Windows 還沒開放讀通知": "Windows hasn't allowed reading notifications", "找不到可以用的埠": "No free port", "讀不到，關掉再打開試試": "Can't read it. Try off and on", "{n} 個": "{n} open", "{n} 個在跑": "{n} running", "現在沒有開著的": "None open now", "現在沒接耳機": "None connected now", "看「{x}」資料夾": "Watching the {x} folder", "還沒選程式": "No apps picked yet", "{x} 在用鏡頭": "{x} is using the camera", "{x} 在用麥克風": "{x} is using the mic", "現在沒在開會": "Not in a meeting", "現在開著": "On now", "勿擾一直開著，不算": "Do not disturb is always on (ignored)", "現在沒開": "Off now", "埠 {n}": "Port {n}", "最近：{x}，{t}": "last: {x}, {t}", "別的程式": "another program", "{t}前": "{t} ago", "{n} 件行程、{m} 件待辦": "{n} plan(s), {m} to-do(s)", "還沒看到通知。有程式跳過一次通知，就會列在這裡": "No notifications yet. An app shows up here after its first one", "更多": "More", "兩側歌詞離邊": "Side lyrics", "開機和顯示": "Startup and display", "備份和版本": "Backup and version",
   "存到電腦": "Save fonts", "跳出距離、歪斜、彈性": "Jump, tilt, bounce", "展開的彈性和時間": "Bounce and speed", "濃度、模糊、圓角": "Tint, blur, corners", "島上的功能在哪裡": "Where things are on the island", "加行程、計時、整首歌詞、音量、右鍵": "Events, timers, full lyrics, volume, right-click",
   "毛玻璃背景": "Frosted glass", "截圖、錄影拍不到島時關掉": "Turn off if screenshots miss the island",
@@ -3193,9 +3194,10 @@ if (APPSET) {
   link.id = "linkPage"; link.hidden = true; $("calSettings").after(link); put("link", link);
   // 待機畫面：程式有 full 才打開（後面的「待機畫面」）
   const svBtn = k => `<button type="button" data-sv="${k}"><canvas width="640" height="360"></canvas><b>${SV_NAME[k][0]}</b><small>${SV_NAME[k][1]}</small></button>`, svp = mk("", `<div class="group"><div class="card">
-      <label class="check"><input type="checkbox" id="svOn"><span class="tx"><span class="nm">沒人用電腦時蓋滿螢幕</span><span class="note">放歌時是封面和歌詞。動一下滑鼠就收，看影片、開會、玩遊戲時不會出現</span></span></label>
+      <label class="check"><input type="checkbox" id="svOn"><span class="tx"><span class="nm">沒人用電腦時蓋滿螢幕</span><span class="note">放歌時是封面和歌詞。動一下滑鼠就收，看影片、開會、玩遊戲時不會出現。要離開的話，按島右下角的月亮馬上出現</span></span></label>
       <div class="row"><label for="svMin">多久沒動才出現</label><select id="svMin">${[1, 3, 5, 10, 20].map(n => `<option value="${n}">${n} 分鐘</option>`).join("")}</select></div>
       <label class="check"><input type="checkbox" id="svIdle"><span class="tx"><span class="nm">沒放歌時也出現</span><span class="note">時鐘、日期和下一個行程</span></span></label>
+      <label class="check" id="svLockL" hidden><input type="checkbox" id="svLock"><span class="tx"><span class="nm">碰了要輸入密碼</span><span class="note">碰到滑鼠或鍵盤就鎖住電腦。剛出現的 5 秒內不算，用遠端桌面連進來時不鎖</span></span></label>
       <div class="row say"><label>現在看一次</label><button class="sound-btn" id="svTry" type="button">看一次</button></div></div></div>
     <div class="group"><h3>樣子</h3><div class="svpick">${["stage", "sun", "window", "column"].map(svBtn).join("")}</div></div>
     <div class="group"><h3>有貓的</h3><div class="svpick">${["plain", "box", "vinyl", "flow"].map(svBtn).join("")}</div></div>
@@ -10237,7 +10239,7 @@ function syncQuick() {
   $("cnCalGo").textContent = !s || !s.cals ? T("連上 Google 日曆") : ok ? T("管理") : T("去看看"); $("cnCalGo").classList.toggle("go-btn", !!(s && !ok));
 }
 // 找設定：用平常的說法也找得到
-const FIND_MORE = { svOn: "待機 螢幕保護程式 鎖定畫面 鎖屏 全螢幕 時鐘 貓 小貓 screensaver lock screen idle cat clock", svMin: "待機 螢幕保護程式 幾分鐘 screensaver idle", svIdle: "待機 時鐘 沒播歌 clock idle screensaver", svTry: "待機 預覽 試試看 preview screensaver", ln_claude: "claude code ai 等我 跑完 做完 session 工作階段 終端機 連動 電腦", ln_bt: "藍牙 耳機 電量 沒電 電池 airpods bluetooth headphone battery 連動 電腦", ln_dl: "下載 下載好 下載通知 下載完通知 download 連動 電腦", ln_toast: "通知 line outlook discord teams 訊息 信 notification 連動 電腦", ln_meet: "開會 會議 麥克風 鏡頭 視訊 zoom teams meet 勿擾 不要吵 安靜 打擾 連動 meeting mute", ln_focus: "專注 勿擾 不要吵 安靜 打擾 focus disturb 連動", ln_api: "接口 api 開放 http webhook python 程式 腳本 訓練 進度 金鑰 key 連動 自動化 autohotkey", ln_agenda: "claude 行程 待辦 agenda 連動 讀", sideInk: "黑色 白色 看不清楚 看不到字 顏色 字色 color", font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島 隱藏 hide", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 介面 language english", size: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", sideSize: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", weight: "粗體 細 bold", sideAvoid: "擋住 擋到 蓋住 遮住 點不到 讓開 滑鼠 cover block", sideZh: "直的 橫的 直式 橫式 直排 橫排 vertical horizontal", anim: "動畫 效果 換行 animation", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚 transparent opacity", blur: "霧 看不清楚",
+const FIND_MORE = { svLock: "待機 鎖定畫面 鎖屏 上鎖 鎖電腦 密碼 lock screen password", svOn: "待機 螢幕保護程式 鎖定畫面 鎖屏 全螢幕 時鐘 貓 小貓 screensaver lock screen idle cat clock", svMin: "待機 螢幕保護程式 幾分鐘 screensaver idle", svIdle: "待機 時鐘 沒播歌 clock idle screensaver", svTry: "待機 預覽 試試看 preview screensaver", ln_claude: "claude code ai 等我 跑完 做完 session 工作階段 終端機 連動 電腦", ln_bt: "藍牙 耳機 電量 沒電 電池 airpods bluetooth headphone battery 連動 電腦", ln_dl: "下載 下載好 下載通知 下載完通知 download 連動 電腦", ln_toast: "通知 line outlook discord teams 訊息 信 notification 連動 電腦", ln_meet: "開會 會議 麥克風 鏡頭 視訊 zoom teams meet 勿擾 不要吵 安靜 打擾 連動 meeting mute", ln_focus: "專注 勿擾 不要吵 安靜 打擾 focus disturb 連動", ln_api: "接口 api 開放 http webhook python 程式 腳本 訓練 進度 金鑰 key 連動 自動化 autohotkey", ln_agenda: "claude 行程 待辦 agenda 連動 讀", sideInk: "黑色 白色 看不清楚 看不到字 顏色 字色 color", font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島 隱藏 hide", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 介面 language english", size: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", sideSize: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", weight: "粗體 細 bold", sideAvoid: "擋住 擋到 蓋住 遮住 點不到 讓開 滑鼠 cover block", sideZh: "直的 橫的 直式 橫式 直排 橫排 vertical horizontal", anim: "動畫 效果 換行 animation", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚 transparent opacity", blur: "霧 看不清楚",
   panelTone: "行程顏色 捷徑顏色 日曆顏色 行程的顏色 預覽 面板 背景 底色 亮色 淺色 暗色 深色 淺色模式 深色模式 暗色模式 白色 黑色 太暗 太黑 theme light dark panel", calClear: "清空行程 清掉行程 刪掉全部行程 全部刪掉 清除 clear plans delete plans", lkReset: "重設 還原 捷徑", springDur: "展開太慢 展開太快 展開速度 動畫太慢 動畫太快 動畫速度 打開太慢 animation", sideEn: "英文歌詞", fontEn: "英文歌詞 英文字", fontJa: "日文歌詞 日文字", widthMode: "太長 太寬 太短 變窄 變短 變長 變寬 長度 寬 wide narrow width", radius: "圓 方", colorMode: "顏色 文字顏色", width: "長度 寬 太長 太寬 太短 變窄 變短 變長 變寬 wide narrow", height: "大小 高", posSel: "右邊 左邊 上方 下方 中間 換位置 島的位置 移動 搬 上面 下面 靠左 靠右 左 右 角落 position move", lyrOff: "太快 太慢 慢 快 延遲 對不上 同步 提早 歌詞慢 歌詞快 對拍 late early delay sync", toTrad: "簡體 繁體 翻譯", cover: "圖片 封面 專輯圖 專輯封面 artwork", eq: "跳動 音樂",
   xpStyle: "展開樣式 展開版型 展開 lyricify 雙欄 大封面 舞台 播放器 expand", xpHome: "", calHold: "通知 提醒 一直 停留 消失 自動收 太快不見 reminder", calHoldAll: "通知 提醒 一直 停留 消失 自動收 太快不見 確認 每一則 全部 沒看到 漏掉 掛機 reminder keep dismiss", calRemind: "關掉提醒 關提醒 不要提醒 turn off reminders 通知 提醒 跳出來 自己跳 一直跳 勿擾 安靜 不要吵 打擾 reminder notification", calEarly: "通知 提醒 10分鐘 十分鐘 reminder", calAuto: "通知 提醒 提前 提早幾天 幾天前 提早提醒 reminder", modCal: "行事曆 關掉 小圓 不要行程 不要日曆 schedule hide calendar turn off calendar", modLinks: "關掉 小圓", gcalBox: "moodle canvas outlook todoist icloud ics ical 訂閱 學校 作業 數位學習 平台 行事曆 google日曆 綁定 連動 連接 同步 google calendar 帳號 移除 拿掉 刪掉 連日曆 日曆 disconnect remove", cnSp: "spotify 綁定 連動 連接 登入 帳號 音樂", lkAdd: "連結 網址 網站 捷徑 加網站 書籤 bookmark", localFonts: "離線 沒網路 下載 字體下載 存到電腦", sideEdge: "離邊 靠邊 邊緣 往中間 往外 edge margin", sideTop: "離邊 離上面 往下 往上 margin", hzEdge: "離邊 靠邊 邊緣 margin", hzTop: "離邊 往下 往上 margin" };
 // 不是一個欄位、但常會找的
@@ -10389,8 +10391,8 @@ $("tGear").addEventListener("click", () => { setPinned(false, false); setOpen(fa
 // ---------- 待機畫面 ----------
 // 設定打開後，幾分鐘沒動電腦就蓋滿螢幕；動一下就收。畫面在 saver/，用到才載入。程式要有 full（連工作列一起蓋住）和 screen（有沒有在看影片、螢幕關了沒），舊版看不到這個設定
 const SV_OK = !!(window.pywebview?.api?.full && window.pywebview.api.screen && window.pywebview.api.away);
-var SV = { on: false, cover: false, off: false, try: store.get("saverTry", 0), bad: 0, lrc: null, ln: 0, tk: null, at: 0, from: null, born: 0, test: false };   // on：要蓋著；cover：視窗真的放大了；off：螢幕關著
-const svCfg = () => { const v = store.get("saver", {}); return { on: false, style: "stage", coat: "", min: 3, idle: true, ...(v && typeof v === "object" ? v : {}) }; }, svWait = ms => new Promise(r => setTimeout(r, ms));
+var SV = { on: false, cover: false, off: false, try: store.get("saverTry", 0), bad: 0, lrc: null, ln: 0, tk: null, at: 0, from: null, born: 0, mode: "", ready: false, guard: false, locking: false };   // on：要蓋著；cover：視窗真的放大了；off：螢幕關著；mode：try 看一次、away 按了離開；ready：碰了會收；guard：收之前先鎖住電腦
+const svCfg = () => { const v = store.get("saver", {}); return { on: false, style: "stage", coat: "", min: 3, idle: true, lock: false, ...(v && typeof v === "object" ? v : {}) }; }, svWait = ms => new Promise(r => setTimeout(r, ms));
 let svP = null;
 const svLoad = () => svP ||= new Promise((res, rej) => { const L = ["kit", "mochi", "pixel", "roll", "simple", "elegant", "saver"]; let n = 0; L.forEach(f => { const el = document.createElement("script"); el.async = false; el.src = `saver/${f}.js`; el.onload = () => { if (++n === L.length) typeof Saver === "undefined" ? rej(Error("saver")) : res(); }; el.onerror = () => { svP = null; rej(Error("saver/" + f)); }; document.head.append(el); }); });
 // 現在播到哪。key 一樣就是同一個畫面，變了（換歌、歌詞找到了、調了時間）才重新準備
@@ -10402,54 +10404,60 @@ function svSong() {
 }
 function svNext() { const e = nextUp(); Kit.info.en = UI_LANG === "en"; Kit.info.next = e ? { when: nextWhen(e), name: e.title } : null; }
 async function svTick() {
-  const c = svCfg(), ask = store.get("saverTry", 0);
-  if (ask !== SV.try) { SV.try = ask; if (Date.now() - ask < 15000) { svShow(true); return; } }   // 設定裡按了「看一次」
+  const c = svCfg(), ask = store.get("saverTry", 0), b = $("tAway"), say = T(c.lock && pywebview.api.lock ? "離開：馬上出現待機畫面，碰了要輸入密碼" : "離開：馬上出現待機畫面");
+  if (b.hidden === c.on) b.hidden = !c.on; if (b.title !== say) { b.title = say; b.setAttribute("aria-label", say); }
+  if (ask !== SV.try) { SV.try = ask; if (Date.now() - ask < 15000) { svShow("try"); return; } }   // 設定裡按了「看一次」
   if (SV.on || SV.cover || !c.on || SV.bad > 2 || idleSec < c.min * 60 || (idle && !c.idle) || appHidden || quiet() || PC.quiet || (drag && drag.moved)) return;
   const s = await appCall("screen"), a = await appCall("away");
-  if (s && !s.need && !s.off && a >= c.min * 60 && !SV.on) svShow(false);
+  if (s && !s.need && !s.off && a >= c.min * 60 && !SV.on) svShow("");
 }
-async function svShow(test) {
+async function svShow(mode) {
   if (SV.on || SV.cover) return;
-  Object.assign(SV, { on: true, off: false, test, from: null, born: performance.now() });
-  const root = document.documentElement, c = svCfg();
+  const root = document.documentElement, c = svCfg(), lock = c.lock && !!pywebview.api.lock && mode !== "try";
+  Object.assign(SV, { on: true, off: false, mode, from: null, ready: false, guard: lock && mode === "away", born: performance.now() });
   try {
     await svLoad(); if (!SV.on) return;
     closePanels(); svNext();
     root.classList.add("saving"); await svWait(240);   // 島先淡出，視窗放大時才不會看到它跳一下
-    SV.cover = true; await appCall("full", true); await svWait(120); appRegion();
+    SV.cover = true; await appCall("full", true, SV.guard); await svWait(120); appRegion();
     const ok = SV.on && await Promise.race([Saver.show({ style: c.style, coat: c.coat, get: svSong, rest: () => SV.off, fail: e => { SV.bad++; console.error(e); svHide(); } }).then(() => 1), svWait(5000)]);
     if (!ok || !SV.on) { await svHide(1); return; }
   } catch (e) { SV.bad++; console.error(e); await svHide(1); return; }
   for (let n = 0; SV.on; n++) {
     await svWait(200); if (!SV.on) return;
-    // 鍵盤打字這頁收不到，問程式多久沒動。「看一次」剛按的那一下不算
-    if (performance.now() - SV.born > (test ? 2500 : 900) && await appCall("away") < .3) { svHide(); return; }
+    const up = performance.now() - SV.born, still = await appCall("away"); if (!SV.on) return;
+    if (lock && !SV.guard && up > 5000) { SV.guard = true; appCall("full", true, true); }   // 剛出現就動的是還坐在電腦前的人，不用輸入密碼
+    // 按了「離開」：手還在滑鼠上，等他放開（停 1 秒）才開始算，最多等 6 秒
+    if (!SV.ready) { if (mode === "away" ? still >= 1 || up > 6000 : up > (mode ? 2500 : 900)) { SV.ready = true; SV.from = null; } }
+    else if (still < .3) { svHide(); return; }   // 鍵盤打字這頁收不到，問程式多久沒動
     if (n % 5) continue;
-    const s = await appCall("screen"), d = svCfg(); SV.off = !!(s && s.off);
-    if (!test && ((s && s.need) || PC.quiet || !d.on || (idle && !d.idle))) { svHide(); return; }
+    const s = await appCall("screen"), d = svCfg(); if (!SV.on) return; SV.off = !!(s && s.off);
+    if (s && s.locked && !SV.locking) { svHide(0, 1); return; }   // 已經用別的方法鎖住了：不用再鎖一次
+    if (!mode && !SV.guard && ((s && s.need) || PC.quiet || !d.on || (idle && !d.idle))) { svHide(); return; }   // 要輸入密碼的就一直蓋著，不要自己打開
     Saver.set(d.style, d.coat); if (n % 100 === 0) svNext();
   }
 }
 // 收起來：畫面先淡出，視窗再縮回去，最後島才出來
-async function svHide(force) {
-  if (!SV.on && !force) return;
-  SV.on = false;
+async function svHide(force, locked) {
+  if ((!SV.on && !force) || SV.locking) return;
+  if (SV.guard && !locked) { SV.locking = true; try { await appCall("lock"); } catch (e) { console.error(e); } SV.locking = false; }   // 鎖好了才打開，不會先看到桌面
+  SV.on = SV.guard = false;
   try { if (typeof Saver !== "undefined") await Saver.hide(); } catch (e) { console.error(e); }
   if (SV.on) return;
   SV.cover = false; appRegion(); await appCall("full", false); await svWait(80);
   document.documentElement.classList.remove("saving"); regKey = ""; appRegion(); wakeFrame();
 }
 if (APP) ["mousemove", "mousedown", "wheel", "keydown", "touchstart"].forEach(k => addEventListener(k, e => {
-  if (!SV.on) return;
-  if (performance.now() - SV.born < (SV.test ? 1500 : 300)) return;
+  if (!SV.on || (SV.mode ? !SV.ready : performance.now() - SV.born < 300)) return;
   if (k === "mousemove") { SV.from ||= [e.screenX, e.screenY]; if (Math.hypot(e.screenX - SV.from[0], e.screenY - SV.from[1]) < 8) return; }   // 視窗剛蓋上來，瀏覽器會自己送一個沒有移動的
   svHide();
 }, { capture: true, passive: true }));
+$("tAway").addEventListener("click", () => { closePanels(); setPinned(false, false); setOpen(false); svShow("away"); });
 // 設定那一頁：小圖用同一份程式畫
 let svBusy = 0;
 async function svDraw() {
   if (!APPSET) return;
-  const c = svCfg(); $("svOn").checked = c.on; $("svIdle").checked = c.idle; $("svMin").value = c.min; if (!$("svMin").value) $("svMin").value = 3;
+  const c = svCfg(); $("svOn").checked = c.on; $("svIdle").checked = c.idle; $("svLock").checked = c.lock; $("svMin").value = c.min; if (!$("svMin").value) $("svMin").value = 3;
   document.querySelectorAll("[data-sv]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sv === c.style)); document.querySelectorAll("[data-coat]").forEach(b => b.setAttribute("aria-pressed", b.dataset.coat === c.coat));
   const my = ++svBusy; try { await svLoad(); } catch { return; }
   Kit.info.en = UI_LANG === "en";
@@ -10457,10 +10465,10 @@ async function svDraw() {
 }
 if (APPSET) {
   const save = o => { store.set("saver", { ...svCfg(), ...o }); svDraw(); };
-  $("svOn").addEventListener("change", e => save({ on: e.target.checked })); $("svIdle").addEventListener("change", e => save({ idle: e.target.checked })); $("svMin").addEventListener("change", e => save({ min: +e.target.value }));
+  $("svOn").addEventListener("change", e => save({ on: e.target.checked })); $("svIdle").addEventListener("change", e => save({ idle: e.target.checked })); $("svLock").addEventListener("change", e => save({ lock: e.target.checked })); $("svMin").addEventListener("change", e => save({ min: +e.target.value }));
   $("svTry").addEventListener("click", () => store.set("saverTry", Date.now()));
   $("svPage").addEventListener("click", e => { const b = e.target.closest("[data-sv], [data-coat]"); if (b) save(b.dataset.sv ? { style: b.dataset.sv } : { coat: b.dataset.coat }); });
-  if (SV_OK) { $("svPage").hidden = false; document.querySelector('#setnav [data-p="saver"]').hidden = false; }
+  if (SV_OK) { $("svLockL").hidden = !pywebview.api.lock; $("svPage").hidden = false; document.querySelector('#setnav [data-p="saver"]').hidden = false; }
 }
 function appInit() {
   const go = () => {
@@ -10484,7 +10492,7 @@ function appInit() {
     const calm = () => idle && !laterN && idleSec > 300 && !pinned && !timers.length && (!noticeOn || noticeCur?.[1] === keepText) && noticeQ.every(q => q[1] === keepText) && (pcTop(PC.ask.filter(a => !pcKept(a)))?.k ?? "run") === "run" && !PC.full && !document.querySelector(".island.open, .panel.on, #calPeek.on");   // 右圓的卡片只有滑過去才算在看，留著等人按的不算
     setInterval(async () => {
       const h = (performance.now() - born) / 36e5;
-      if (h < 1 || !calm() || (SV.on && !SV.off)) return;
+      if (h < 1 || !calm() || (SV.on && (!SV.off || SV.guard))) return;
       const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }).catch(() => null);
       if (r?.ok && calm() && (h > 20 || Math.abs(Date.parse(r.headers.get("last-modified")) - Date.parse(document.lastModified)) > 2000)) location.replace("?app=1&v=" + Date.now());
     }, 6e5);

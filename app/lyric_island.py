@@ -156,6 +156,7 @@ class Api:
         self._bd = Backdrop()
         self._area = None                      # 視窗現在蓋住的範圍（某個螢幕扣掉工作列，實際像素）
         self._full = False                     # 待機畫面開著：連工作列一起蓋住
+        self._guard = False                    # 收起來之前要先鎖住電腦
         self._panel_lock = threading.Lock()
         self._seq = 0                          # 面板開關的順序編號，晚到的舊呼叫不理
         self._prev = None                      # 開面板前在用的視窗
@@ -299,16 +300,34 @@ class Api:
         # 下緣少 1 px：剛好蓋滿整個螢幕的話，Windows 會當成全螢幕程式而影響工作列
         self._win.place(left, top, right, bottom if self._full else bottom - 1)
 
-    def full(self, on):
-        """待機畫面：on＝連工作列一起蓋住，off＝回到平常的範圍。"""
+    def full(self, on, guard=False):
+        """待機畫面：on＝連工作列一起蓋住，off＝回到平常的範圍。guard：收起來之前要先鎖住電腦，網頁自己重新載入、當掉也一樣。"""
+        if not on:
+            self._locked_first()
+        self._guard = bool(on and guard)
         if bool(on) != self._full:
             self._full = bool(on)
             self._host.call(self._cover).result(3)
             self._refresh()
 
+    def lock(self):
+        """鎖住電腦，等真的鎖好才回來（最多 2 秒）。用遠端桌面連進來時不鎖，回 False。"""
+        self._guard = False
+        if not winutil.secured():
+            if not winutil.lock():
+                return False
+            end = time.monotonic() + 2
+            while time.monotonic() < end and not winutil.secured():
+                time.sleep(.05)
+        return True
+
+    def _locked_first(self):
+        if self._guard:
+            self.lock()
+
     def screen(self):
-        """待機畫面要不要出現、要不要畫。need：有程式要螢幕一直亮著（影片、視訊會議）；off：螢幕關了、鎖住了。"""
-        return {"need": winutil.display_needed(), "off": self._win.dark or winutil.locked()}
+        """待機畫面要不要出現、要不要畫。need：有程式要螢幕一直亮著（影片、視訊會議）；off：螢幕關了、鎖住了；locked：鎖住了。"""
+        return {"need": winutil.display_needed(), "off": self._win.dark or winutil.locked(), "locked": winutil.secured()}
 
     def hop(self):
         """放開拖曳時呼叫：游標在另一個螢幕就把視窗換過去，回傳游標在新視窗裡的位置（網頁像素）；同一個螢幕回 None。"""
@@ -850,6 +869,7 @@ def main():
         host.quit()
 
     def leave():
+        api._locked_first()
         # 更新、重開用：新的那個在等這個結束，5 秒內一定要走
         timer = threading.Timer(5, winutil.end)
         timer.daemon = True
@@ -861,6 +881,7 @@ def main():
 
     def browser_gone():
         # WebView2 整個當掉：手上的視窗都不能用了，自己重開一次。剛開就當掉的不重開，不然會一直循環
+        api._locked_first()
         if time.monotonic() - began < 60:
             log.error("webview2 died right after start")
             return

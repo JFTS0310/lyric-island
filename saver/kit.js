@@ -7,7 +7,8 @@ const Kit = (() => {
   const hsl = (h, s, l, a = 1) => `hsla(${h},${(s * 100).toFixed(1)}%,${(l * 100).toFixed(1)}%,${a})`;
   const beat = (t, bpm) => { const f = ((t * bpm / 60) % 1 + 1) % 1; return f < .12 ? ease(f / .12) : Math.pow(1 - (f - .12) / .88, 2.4); };
 
-  // 封面的兩個主色：照鮮豔程度加權找最多的色相，再找一個差得夠遠的。黑白封面就用夜晚的藍
+  // 封面的兩個主色：照鮮豔程度加權找最多的色相，再找一個差得夠遠的。黑白封面就用夜晚的藍。
+  // 畫面只用一個主色的深淺（h、s，h2 是靠很近的鄰居），第二個顏色（hz、s2）只淡淡地留在亮處：顏色一多、一鮮豔就像給小孩看的
   const palette = img => {
     const c = canvas(28, 28), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, 28, 28); const d = g.getImageData(0, 0, 28, 28).data, bin = Array.from({ length: 24 }, () => [0, 0, 0, 0]); let all = 0;
     for (let i = 0; i < d.length; i += 4) {
@@ -15,18 +16,19 @@ const Kit = (() => {
       const s = df / (1 - Math.abs(2 * l - 1) + .001), h = (mx === r ? (gg - b) / df + 6 : mx === gg ? (b - r) / df + 2 : (r - gg) / df + 4) % 6 * 60, w = s * (1 - Math.abs(l - .5) * 1.2); if (w <= 0) continue;
       const k = bin[Math.floor(h / 15) % 24], a = h / 180 * Math.PI; k[0] += w; k[1] += Math.cos(a) * w; k[2] += Math.sin(a) * w; k[3] += s * w; all += w;
     }
-    if (all < 12) return { h: 222, s: .3, h2: 32, hz: 32, s2: .45 };
+    if (all < 12) return { h: 222, s: .17, h2: 238, hz: 32, s2: .13 };
     const hue = k => (Math.atan2(k[2], k[1]) * 180 / Math.PI + 360) % 360, top = bin.map((k, i) => [k, i]).sort((a, b) => b[0][0] - a[0][0]), A = top[0][0], h = hue(A), B = top.find(([k]) => k[0] > all * .03 && Math.abs((hue(k) - h + 540) % 360 - 180) > 50);
     const h2 = B ? hue(B[0]) : (h + 40) % 360;
-    return { h, s: clamp(A[3] / A[0], .25, .8), h2, hz: h2 > 38 && h2 < 110 ? 36 : h2, s2: B ? clamp(B[0][3] / B[0][0], .4, .9) : .5 };
+    const warm = h > 20 && h < 78, main = warm ? Math.min(h, 34) : h;   // 黃色壓暗會變成髒髒的綠，往棕的靠
+    return { h: main, s: clamp(A[3] / A[0] * .48, .12, .34), h2: warm ? main - 14 : main + clamp((h2 - h + 540) % 360 - 180, -22, 22), hz: h2 > 28 && h2 < 110 ? 28 : h2, s2: B ? clamp(B[0][3] / B[0][0] * .32, .1, .24) : .15 };
   };
 
   const cover = f => { const c = canvas(640, 640); f(c.getContext("2d")); return c; };
   const songs = [
     { title: "末班車開往海邊", artist: "晚安電台", bpm: 84, dur: 62, seed: 11, lines: [[3.6, "末班車經過沒有人的站"], [8.2, "你把整個夏天摺進口袋"], [12.8, "窗外的海一直沒有睡"], [17.2, "它把路燈一盞一盞背起來"], [22.4, "如果你也聽見了"], [26.2, "就在原地等我一下"], [30.6, "我帶著風 和一點點鹽"], [35.2, "從很遠的地方回家"], [40.2, "月亮停在屋頂上"], [44.4, "像一張還沒播完的唱片"], [49.2, "我們不說話 就坐著聽"], [55.5, ""]],
-      art: () => cover(g => { const s = g.createLinearGradient(0, 0, 0, 640); s.addColorStop(0, "#123a56"); s.addColorStop(.58, "#2f8394"); s.addColorStop(.581, "#0f4a5e"); s.addColorStop(1, "#08283a"); g.fillStyle = s; g.fillRect(0, 0, 640, 640); g.fillStyle = "#ff9d57"; g.beginPath(); g.arc(400, 372, 118, Math.PI, 0); g.fill(); for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(255,157,87,${.75 - i * .07})`; g.fillRect(400 - 105 + i * 9 + (i % 2) * 14, 386 + i * 24, 210 - i * 18, 9); } g.fillStyle = "#f3ead8"; g.fillRect(64, 318, 176, 50); g.fillStyle = "#123a56"; for (let i = 0; i < 5; i++) g.fillRect(76 + i * 32, 328, 22, 18); g.fillStyle = "#f3ead8"; g.fillRect(0, 370, 640, 3); }) },
+      art: () => cover(g => { const s = g.createLinearGradient(0, 0, 0, 640); s.addColorStop(0, "#1d2c39"); s.addColorStop(.58, "#667c87"); s.addColorStop(.581, "#22333f"); s.addColorStop(1, "#131d26"); g.fillStyle = s; g.fillRect(0, 0, 640, 640); g.fillStyle = "#dcb591"; g.beginPath(); g.arc(400, 372, 118, Math.PI, 0); g.fill(); for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(220,181,145,${.75 - i * .07})`; g.fillRect(400 - 105 + i * 9 + (i % 2) * 14, 386 + i * 24, 210 - i * 18, 9); } g.fillStyle = "#e7e0d4"; g.fillRect(64, 318, 176, 50); g.fillStyle = "#1d2c39"; for (let i = 0; i < 5; i++) g.fillRect(76 + i * 32, 328, 22, 18); g.fillStyle = "#e7e0d4"; g.fillRect(0, 370, 640, 3); }) },
     { title: "Static and Rain", artist: "The Low Tides", bpm: 72, dur: 54, seed: 29, lines: [[3.4, "Turn the dial until the static sounds like rain"], [9.2, "There's a kitchen light still burning down the lane"], [15, "And nobody's calling"], [18.6, "So let it play again"], [23.4, "We were counting all the windows going dark"], [29, "Till the only one left open was the stars"], [35, "Stay a little longer"], [39.2, "There's nowhere we have to be"], [44.6, "Just the hum of the night and me"], [50, ""]],
-      art: () => cover(g => { g.fillStyle = "#4a2f6b"; g.fillRect(0, 0, 640, 640); const r = rng(4); for (let i = 0; i < 150; i++) { g.strokeStyle = `rgba(214,190,255,${.12 + r() * .4})`; g.lineWidth = 2 + r() * 3; const x = r() * 700, y = r() * 640; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 16, y + 46 + r() * 40); g.stroke(); } g.fillStyle = "#2a1745"; g.fillRect(150, 270, 340, 230); g.fillStyle = "#f7d774"; g.fillRect(186, 306, 150, 76); g.beginPath(); g.arc(420, 384, 46, 0, TAU); g.fill(); g.fillStyle = "#4a2f6b"; g.beginPath(); g.arc(420, 384, 12, 0, TAU); g.fill(); g.strokeStyle = "#2a1745"; g.lineWidth = 9; g.beginPath(); g.moveTo(440, 270); g.lineTo(540, 120); g.stroke(); }) },
+      art: () => cover(g => { g.fillStyle = "#3b3742"; g.fillRect(0, 0, 640, 640); const r = rng(4); for (let i = 0; i < 150; i++) { g.strokeStyle = `rgba(208,203,218,${.12 + r() * .4})`; g.lineWidth = 2 + r() * 3; const x = r() * 700, y = r() * 640; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 16, y + 46 + r() * 40); g.stroke(); } g.fillStyle = "#201e26"; g.fillRect(150, 270, 340, 230); g.fillStyle = "#d0bb92"; g.fillRect(186, 306, 150, 76); g.beginPath(); g.arc(420, 384, 46, 0, TAU); g.fill(); g.fillStyle = "#3b3742"; g.beginPath(); g.arc(420, 384, 12, 0, TAU); g.fill(); g.strokeStyle = "#201e26"; g.lineWidth = 9; g.beginPath(); g.moveTo(440, 270); g.lineTo(540, 120); g.stroke(); }) },
   ];
   // 島的歌詞是 [幾秒, 文字, 每個字幾秒]，"♪" 是沒有人唱。off：使用者調的歌詞時間。沒有逐句時間的歌 none＝1，畫面改放歌名或時鐘；wait＝還在找
   const song = o => {
