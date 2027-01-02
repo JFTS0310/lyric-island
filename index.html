@@ -525,7 +525,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   [data-anim="side"] .compact .text-col { display: none; }
   [data-anim="side"] .compact .sm { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 8px; line-height: var(--lh-name); white-space: nowrap;
     font-family: "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", sans-serif; }
-  .sm b { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; color: var(--hi); }
+  .sm b { flex: none; max-width: max(70%, 100% - 9px - var(--sa, 30%)); overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; color: var(--hi); }
   .sm span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 500; color: var(--fg); }
   [data-anim="side"] .x-lyric { display: none; }
   /* 兩側是空的時候，島上歌手後面說明原因 */
@@ -1144,7 +1144,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
     margin-left: var(--cm, 0px);
   }
   /* 住在島上的小貓（saver/pet.js 畫）：底邊往上 8px 是島的下緣，跟小圓一樣照 --iw、--ih 走。島裡的字往右讓 50px（PET.w）*/
-  .pet { --iw: inherit; position: absolute; z-index: 2; width: 62px; height: 58px; pointer-events: none;
+  .pet { --iw: inherit; position: absolute; z-index: 2; width: 80px; height: 58px; pointer-events: none;
     left: calc(var(--ax, 50%) + var(--txn, -.5) * var(--iw, 280px)); top: calc(var(--ay, 12px) + (var(--tyn, 0) + 1) * var(--ih, 38px) - 50px);
     transition: left var(--dW, .5s) var(--eW, ease), top var(--dH, .5s) var(--eH, ease), opacity var(--d2) ease .2s, transform var(--d3) var(--e-pop) .2s; }
   .pet[hidden] { display: none; } .desk.dragging .pet { transition: none; } .island.pet-in > .layer.compact { left: 50px; }
@@ -1527,7 +1527,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   .sat em.due { background: #ffad42; color: var(--onWarn); }
   html.app .island.app-hide * { animation-play-state: paused !important; }
   /* 待機畫面蓋滿螢幕時：島和小圓先藏起來，只有重要的提醒、正在說話的小圓會浮在上面 */
-  #saver { position: fixed; inset: 0; z-index: 4; overflow: hidden; opacity: 0; transition: opacity .36s ease; } html.saving, html.saving * { cursor: none !important; }
+  #saver { position: fixed; inset: 0; z-index: 4; overflow: hidden; opacity: 0; transition: opacity .3s ease; } .sv-stop { position: absolute; left: 50%; bottom: 3.2vh; translate: -50% 0; padding: .45em 1.1em .5em; border-radius: 99px; background: rgba(18,19,24,.62); color: #fff; font-size: max(14px, 1.7vh); letter-spacing: .08em; opacity: 0; transition: opacity .35s ease; } .sv-stop::before { content: ""; display: inline-block; width: .22em; height: .72em; margin-right: .75em; border: solid currentColor; border-width: 0 .2em; } html.saving, html.saving * { cursor: none !important; }
   html.saving .island, html.saving .sat { transition: opacity .22s ease !important; }
   html.saving .island:not(.notice), html.saving .island.ntord, html.saving .sat:not(.cap), html.saving .sidebox, html.saving .panel, html.saving .peek { opacity: 0 !important; pointer-events: none !important; }
   html.app .island, html.app .sat, html.app .panel, html.app .peek { backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -2406,7 +2406,7 @@ const EN = {
   "下載 Windows 版": "Download for Windows", "免費，不用登入，也不用 Premium。要有 Windows 10 或 11 和 Spotify 電腦版（網頁版不行）": "Free, no login or Premium. Needs Windows 10 or 11 and the Spotify desktop app.",
   "有新功能": "New feature", "提醒說完就換": "after this reminder", "換好了": "Updated", "{x}，按這裡看怎麼用": "{x}. Click to see how", "{x}，按這裡換": "{x}. Click to switch", "按這裡換": "Click to switch", "換上": "Switch", "按這裡看怎麼用": "Click to see how", "換不了": "Couldn't switch", "連不到網站，等一下再按右鍵重新載入": "Can't reach the site. Right-click the island later and choose Reload",
   "複製要貼的話": "Copy the prompt", "自己寫程式": "Write your own", "照平常用 Claude Code 就好，不用再設定。它在等你按允許或回答時，島右邊的小圓變橘色，點一下跳到那個視窗；跑超過 2 分鐘的，做完會說一聲；額度用完會寫幾點恢復。": "Just use Claude Code as usual. When it needs you, the bubble on the right of the island turns orange. Click it to jump to that window. Work that runs over 2 minutes says when it's done, and if you hit your usage limit it shows when it resets.", "接上耳機時，島右邊會說還剩多少，剩 20% 以下再說一次。平常想看，把滑鼠停在島右邊的捷徑小圓。有些裝置不會回報電量，就不會列出來。": "Connect your headphones and the island says how much is left, then again at 20%. To check any time, hover the shortcuts bubble on the right. Devices that don't report a level aren't listed.", "照平常下載就好。存好時島右邊會說一聲，點那則就打開資料夾。存到別的資料夾的不會說。": "Just download as usual. The island says when a file is ready. Click it to open the folder. Files saved elsewhere aren't mentioned.", "在下面勾選程式，之後它跳通知，島右邊也會說。沒看到要的程式，等它跳過一次通知就會列出來。": "Tick apps below, and their notifications also show on the island. If an app is missing, it appears here after its next notification.", "不用做什麼。用 Teams、Meet、Zoom 開會時，提醒先收著，開完一次說。不是開會卻被算進去，就按這一列的「這個不算」。": "Nothing to do. Reminders wait while you're in Teams, Meet or Zoom, then come together afterwards. If something isn't a meeting, press \"Not a meeting\" on this row.", "按 Win＋N 打開通知中心，開「專注」或「勿擾」，島就先不提醒，關掉後一次說。": "Press Win+N and turn on Focus or Do not disturb. The island holds reminders until you turn it off.", "最快的方法：把一段話貼給 Claude Code，它會列選項問你要接什麼，也會看你在做什麼，幫你想幾個。選好它就接。自己會寫程式的，看下面的範例。": "The quickest way: paste a prompt into Claude Code. It asks what to connect, and suggests a few things based on what you do. Pick, and it sets them up. If you write code, see the examples below.", "Claude 不會自己去看，要先告訴它行程放在哪。把一段話貼給 Claude Code，它就會說你這週有什麼事。": "Claude won't look by itself, so tell it where your plans are. Paste a prompt into Claude Code and it tells you what's on this week.",
-  "小貓": "Cat", "讓小貓住在島上": "Keep a cat on the island", "從島的左端探出頭。滑鼠移到島上、島展開時牠先縮下去，收起來再出來": "It peeks out at the left end. When the island opens it ducks down, and comes back when the island closes", "花色": "Coat", "牠會做什麼": "What it does", "按了就在島上做 5 秒給你看": "Click one to see it on the island for 5 seconds", "平常：看看四周": "Usually: looks around", "放歌：跟著拍": "Music: taps along", "期限快到：嚇到": "Deadline near: startled", "打勾：歡呼": "Done: cheers", "半夜、沒人用：睡覺": "Late night or away: sleeps",
+  "小貓": "Cat", "讓小貓住在島上": "Keep a cat on the island", "從島的左端探出頭。滑鼠移到島上、島展開時牠先縮下去，收起來再出來": "It peeks out at the left end. When the island opens it ducks down, and comes back when the island closes", "花色": "Coat", "牠會做什麼": "What it does", "按了就在島上做 5 秒給你看": "Click one to see it on the island for 5 seconds", "平常：看看四周": "Usually: looks around", "放歌：跟著拍": "Music: taps along", "期限快到：嚇到": "Deadline near: startled", "已暫停": "Paused", "打勾、Claude 做完：歡呼": "Done, or Claude finished: cheers", "Claude 在等你：招手": "Claude needs you: waves", "計時：安靜陪你": "Timer running: keeps you company", "接上耳機：戴起來": "Headphones: puts them on", "拖著島走：抓緊": "Dragging the island: holds on", "凌晨還在用：打哈欠": "Up past 1 AM: yawns", "沒人用電腦：睡覺": "Nobody around: sleeps", "滑鼠靠近時牠會看過來。Claude 和耳機要先在「連動」那一頁打開，牠才知道": "It looks at the mouse when it comes near. Turn on Claude and headphones under Integrations so the cat knows about them",
   "待機畫面": "Idle screen", "歌詞的字體": "Lyrics font", "要比 Windows 自動關螢幕的時間短，不然螢幕先關就看不到": "Keep this shorter than the time Windows takes to turn off the screen, or you won't see it", "像素字": "Pixel", "沒人用電腦時蓋滿螢幕": "Fill the screen when nobody is using the computer", "放歌時是封面和歌詞。動一下滑鼠就收，看影片、開會、玩遊戲時不會出現。要離開的話，按島右下角的月亮馬上出現": "Cover and lyrics while music plays. Move the mouse to close it. It stays away during videos, meetings and games. When you leave, press the moon at the bottom right of the island to show it right away", "碰了要輸入密碼": "Ask for the password afterwards", "碰到滑鼠或鍵盤就鎖住電腦。剛出現的 5 秒內不算，用遠端桌面連進來時不鎖": "Any touch locks the computer. The first 5 seconds don't count, and it never locks over Remote Desktop", "離開：馬上出現待機畫面": "Leave: show the idle screen now", "離開：馬上出現待機畫面，碰了要輸入密碼": "Leave: show the idle screen now and ask for the password afterwards", "多久沒動才出現": "Show after", "1 分鐘": "1 minute", "3 分鐘": "3 minutes", "5 分鐘": "5 minutes", "10 分鐘": "10 minutes", "20 分鐘": "20 minutes", "沒放歌時也出現": "Show without music too", "時鐘、日期和下一個行程": "Clock, date and your next event", "現在看一次": "Try it now", "看一次": "Try", "樣子": "Style", "有貓的": "With a cat", "貓的花色": "Cat", "舞台": "Stage", "大封面和捲動的歌詞": "Large cover, scrolling lyrics", "日蝕": "Eclipse", "光走完一圈就是一首歌": "One lap of light is one song", "窗光": "Window light", "照現在的時間換成陽光或月光": "Sun or moon, by the time of day", "直書": "Vertical", "由上往下、由右往左": "Top to bottom, right to left", "漸層": "Gradient", "貓坐在封面上": "A cat on the cover", "紙箱": "Box", "貓從箱子裡探頭": "A cat in a box", "黑膠": "Vinyl", "唱完的歌詞刻進唱片": "Sung lines are cut into the record", "拍飛": "Swat", "唱完的歌詞被貓拍走": "The cat swats sung lines away", "照樣子": "Match style", "三花": "Calico", "黑貓": "Black", "橘貓": "Orange", "灰白": "Gray and white",
   "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Colors", "歌詞的樣子": "Look", "島": "Island", "小圓": "Bubbles", "連動": "Integrations", "島上會說": "Shown on the island", "先不提醒": "Hold reminders", "給別的程式": "For other programs", "藍牙耳機和電量": "Bluetooth headphones", "下載完成": "Finished downloads", "別的程式的通知": "App notifications", "開會時先不提醒": "During meetings", "Windows 專注模式": "Windows focus", "開放接口": "Local API", "讓電腦上的 Claude 看我打的行程": "Let Claude on this PC read my plans", "重要的照樣會跳，其他的結束後一次說": "Important ones still show. The rest come together afterwards", "只有這台電腦連得到，要有金鑰。不能執行指令、不能開檔案": "Reachable only from this PC, with a key. It can't run commands or open files.", "怎麼用": "How to use it", "範例、island.py、試一則、換金鑰": "Examples, island.py, a test, new key", "複製範例": "Copy an example", "貼上去跑，島的右邊會說「跑完了」": "Paste and run it: the island says it's done", "Python 小檔": "Python helper", "放在自己的程式旁邊，一行就能用": "Put it next to your script and use one line", "存 island.py": "Save island.py", "送一則試試看": "Send a test", "送出": "Send", "金鑰": "Key", "等於密碼，外流了才要換": "Like a password. Change it only if it leaked.", "換一把金鑰": "New key", "舊的會不能用，再按一次": "Old key stops working. Press again", "完整說明": "Full guide", "打開網頁": "Open page", "去打開": "Turn on", "這個不算": "Not a meeting", "不算開會": "not a meeting", "改回來": "Undo", "存好了": "Saved", "送出了": "Sent", "結束後會說": "Held for later", "多了「連動」，按這裡看看": "Integrations are here. Click to see", "沒有成功": "Didn't work", "在等你的一直亮著，做完了說一聲": "Stays lit while Claude needs you, tells you when it's done", "接上、快沒電時說一次，滑過捷徑小圓也看得到電量": "Says when they connect or run low. Hover the shortcuts bubble for levels", "藍牙": "Bluetooth", "看藍牙裝置的電量": "Check Bluetooth battery", "「連動」打開「藍牙耳機和電量」，滑過島右邊的捷徑小圓": "Turn on Bluetooth headphones in Integrations, then hover the shortcuts bubble on the right", "下載好說一次，點了打開資料夾": "Says when a file is ready. Click to show it", "選幾個程式，Windows 的通知也放到島上": "Pick apps whose Windows notifications show here too", "有程式用麥克風、鏡頭時先收著，結束再說": "Quiet while an app uses the mic or camera", "專注、勿擾打開時先收著。一直開著的勿擾不算": "Quiet once focus or Do not disturb turns on (not if it's always on)", "讓這台電腦上的程式送通知、進度、問題到島上": "Programs on this PC can send notices, progress and questions", "在島上打的行程、待辦，這台電腦上的 Claude 也讀得到": "Claude on this PC can read plans and to-dos typed on the island", "這台沒有裝 Claude Code": "Claude Code isn't on this PC", "Claude Code 太舊，更新後就能用": "Update Claude Code to use this", "這台沒有藍牙，或藍牙關著": "No Bluetooth, or it's off", "找不到「下載」資料夾": "Can't find the Downloads folder", "這版 Windows 不支援": "Not supported on this Windows version", "Windows 還沒開放讀通知": "Windows hasn't allowed reading notifications", "找不到可以用的埠": "No free port", "讀不到，關掉再打開試試": "Can't read it. Try off and on", "{n} 個": "{n} open", "{n} 個在跑": "{n} running", "現在沒有開著的": "None open now", "現在沒接耳機": "None connected now", "看「{x}」資料夾": "Watching the {x} folder", "還沒選程式": "No apps picked yet", "{x} 在用鏡頭": "{x} is using the camera", "{x} 在用麥克風": "{x} is using the mic", "現在沒在開會": "Not in a meeting", "現在開著": "On now", "勿擾一直開著，不算": "Do not disturb is always on (ignored)", "現在沒開": "Off now", "埠 {n}": "Port {n}", "最近：{x}，{t}": "last: {x}, {t}", "別的程式": "another program", "{t}前": "{t} ago", "{n} 件行程、{m} 件待辦": "{n} plan(s), {m} to-do(s)", "還沒看到通知。有程式跳過一次通知，就會列在這裡": "No notifications yet. An app shows up here after its first one", "更多": "More", "兩側歌詞離邊": "Side lyrics", "開機和顯示": "Startup and display", "備份和版本": "Backup and version",
   "存到電腦": "Save fonts", "跳出距離、歪斜、彈性": "Jump, tilt, bounce", "展開的彈性和時間": "Bounce and speed", "濃度、模糊、圓角": "Tint, blur, corners", "島上的功能在哪裡": "Where things are on the island", "加行程、計時、整首歌詞、音量、右鍵": "Events, timers, full lyrics, volume, right-click",
@@ -3219,7 +3219,7 @@ if (APPSET) {
   // 小貓：跟待機畫面同一個條件才打開
   const ptp = mk("", `<div class="group"><div class="card"><label class="check"><input type="checkbox" id="ptOn"><span class="tx"><span class="nm">讓小貓住在島上</span><span class="note">從島的左端探出頭。滑鼠移到島上、島展開時牠先縮下去，收起來再出來</span></span></label></div></div>
     <div class="group"><h3>花色</h3><div class="ptpick">${Object.keys(SV_COAT).filter(k => k).map(k => `<button type="button" data-pcoat="${k}"><canvas></canvas>${SV_COAT[k]}</button>`).join("")}</div></div>
-    <div class="group"><h3>牠會做什麼<small>按了就在島上做 5 秒給你看</small></h3><div class="svcoat">${[["look", "平常：看看四周"], ["beat", "放歌：跟著拍"], ["scared", "期限快到：嚇到"], ["yay", "打勾：歡呼"], ["sleep", "半夜、沒人用：睡覺"]].map(([k, n]) => `<button class="sound-btn" type="button" data-pact="${k}">${n}</button>`).join("")}</div></div>`);
+    <div class="group"><h3>牠會做什麼<small>按了就在島上做 5 秒給你看</small></h3><div class="svcoat">${[["look", "平常：看看四周"], ["beat", "放歌：跟著拍"], ["scared", "期限快到：嚇到"], ["yay", "打勾、Claude 做完：歡呼"], ["call", "Claude 在等你：招手"], ["focus", "計時：安靜陪你"], ["phones", "接上耳機：戴起來"], ["hold", "拖著島走：抓緊"], ["yawn", "凌晨還在用：打哈欠"], ["sleep", "沒人用電腦：睡覺"]].map(([k, n]) => `<button class="sound-btn" type="button" data-pact="${k}">${n}</button>`).join("")}</div><p class="note ft">滑鼠靠近時牠會看過來。Claude 和耳機要先在「連動」那一頁打開，牠才知道</p></div>`);
   ptp.id = "petPage"; ptp.hidden = true; svp.after(ptp); put("pet", ptp);
 }
 const NOW_LYR = { loading: "找歌詞中…", word: "找到了，有逐字時間", line: "找到了", inst: "純音樂", none: "歌詞網站（LRCLIB）沒有這首", offline: "連不到歌詞網站，稍後會再找" };
@@ -4021,7 +4021,7 @@ function natW(text, px) {
 const maxOpenW = () => Math.min((APPSET ? desk.clientWidth : window.innerWidth) * .9, 640);
 const maxPillW = () => Math.min(maxOpenW(), Math.max(180, window.innerWidth - 16 - ($("satCal").hidden && $("satLinks").hidden ? 0 : 92)));
 // 展開時跳重要提醒：島長高一點，歌詞、進度條、播放鍵往下推，不會被提醒蓋住
-var PET = { on: false, w: 0, mood: "", t0: 0, yay: -1e9, glad: 0, act: null, raw: null, tm: 0 };   // 住在島上的小貓；w：島要多寬（見 petSync）。fit 會用到，所以放前面
+var PET = { on: false, w: 0, mood: "", t0: 0, yay: -1e9, glad: 0, held: -1e9, call: 0, ears: "", look: null, cur: null, curAt: 0, act: null, raw: null, tm: 0 };   // 住在島上的小貓；w：島要多寬（見 petSync）。fit 會用到，所以放前面
 function ntRoom(ow) {
   let up = 0;
   if (noticeOn && noticeImp && island.classList.contains("open")) {
@@ -4535,7 +4535,7 @@ function fitSide() {
   let w = Math.ceil(meas.getBoundingClientRect().width);
   const nt = $("smArtist").dataset.note;
   meas.style.font = `500 13px ${F}`; meas.textContent = $("smArtist").textContent + (nt ? " · " + nt : "");
-  w += 8 + Math.ceil(meas.getBoundingClientRect().width);
+  const sa = Math.ceil(meas.getBoundingClientRect().width); w += 8 + sa; island.style.setProperty("--sa", sa + "px");   // 歌手很短時，剩下的都給歌名，不要切掉歌名又空一塊
   const h = S.height > 36 ? S.height : 38, cv = Math.min(64, Math.max(24, h * .62));
   w = Math.min(maxPillW() - PET.w, Math.max(150, w + 28 + (S.cover ? cv + 10 : 0) + (S.eq ? 28 : 0) + 6 + Math.max(0, (h - cv) * .375 - 14)));
   lyHide();
@@ -8175,6 +8175,7 @@ function pcGot(r) {
   const dead = c => c.id === "satLinks" && (!PC.on.length || (c.k === "wait" && !pcOf("wait").length));
   CAP.q = CAP.q.filter(c => !dead(c)); if (CAP.c && dead(CAP.c)) capOff();
   const k = pcList(99) + JSON.stringify([PC.on, PC.ask, PC.ask[0] && pcAgo(now - PC.ask[0].at)]); if (k !== PC.key) { PC.key = k; pcDraw(); }   // 沒變就不重畫（最多 10 秒回來一次，「幾分」跟著變）
+  if (say.some(s => s.what === "head")) petHead(say);
   if (PC.quiet) PC.hold.push(...say);
   say.filter(s => s.what === "tab" || (!PC.quiet && (s.what !== "wait" || pcOf("wait").length))).forEach(pcSay);   // 找不到分頁是剛剛按了「打開」才有的，開會中也馬上說
   if (calm) pcCalm();
@@ -8312,7 +8313,7 @@ const PC_SAY = {
 };
 const pcLow = s => s.what === "low" || (s.what === "head" && s.pct != null && s.pct <= 20);   // 接上時就快沒電的，程式不會再另外說一次
 function pcSay(s) {
-  newsYield();
+  newsYield(); if (s.what === "done") PET.glad = performance.now();
   const [ic, one, many, sec] = PC_SAY[s.what] || PC_SAY.note, x = PC.items.find(y => y.id === s.id), all = pcAll;
   if (s.what === "wait") { if (x) { PC.said.add(pcKey(x)); PC.bump = true; } return; }   // 接著由 pcStayTick 放上去
   const say = pct => T(s.what === "head" && pct == null ? "{x} 已連線" : one, { p: pct, t: s.till && pcTill(s.till), x: `<b>${esc(s.title)}</b>` }) + (s.what === "note" && s.text ? `<small>${esc(s.text)}</small>` : ""), h = say(s.pct);
@@ -8815,7 +8816,7 @@ window.addEventListener("pointermove", e => {
   if (!drag || e.pointerId !== drag.id) return;
   if (!drag.moved) {
     if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
-    drag.moved = true; tipDone("drag"); setPinned(false, false); closePanels(); capOff();
+    drag.moved = true; petTick(); tipDone("drag"); setPinned(false, false); closePanels(); capOff();
     if (drag.app) {
       // 舊版程式：島在一個小視窗裡，拖曳是整個視窗跟著游標走
       const b = island.getBoundingClientRect(), cx = (b.left + b.right) / 2;
@@ -10420,12 +10421,13 @@ function svSong() {
   const s = spTrack, now = performance.now(); if (idle || !s) return null;
   if (SV.tk !== s) { SV.tk = s; SV.at = now; } if (SV.lrc !== LRC) { SV.lrc = LRC; SV.ln++; }
   const real = (s.lyrics === "word" || s.lyrics === "line") && LRC.length > 1, off = lyrOffset + songOff(), wait = !real && s.lyrics !== "none" && s.lyrics !== "inst" && s.lyrics !== "offline" && now - SV.at < 6000;   // 找太久就先當作沒有，找到再換
-  return { key: [s.id, real ? SV.ln + "," + off : wait, Math.round(DUR), (s.art || "").length].join("|"), t: playing ? t + Math.max(0, now - last) / 1000 : t, make: () => ({ title: s.name, artist: s.artist, dur: DUR, art: s.art, off, wait, lrc: real ? LRC : [] }) };
+  return { id: s.id, paused: !playing, key: [s.id, real ? SV.ln + "," + off : wait, Math.round(DUR), (s.art || "").length].join("|"), t: playing ? t + Math.max(0, now - last) / 1000 : t, make: () => ({ title: s.name, artist: s.artist, dur: DUR, art: s.art, off, wait, lrc: real ? LRC : [] }) };
 }
 function svNext() { const e = nextUp(); Kit.info.en = UI_LANG === "en"; Kit.info.next = e ? { when: nextWhen(e), name: e.title } : null; }
 async function svTick() {
   const c = svCfg(), ask = store.get("saverTry", 0), b = $("tAway"), say = T(c.lock && pywebview.api.lock ? "離開：馬上出現待機畫面，碰了要輸入密碼" : "離開：馬上出現待機畫面");
   if (b.hidden === c.on) b.hidden = !c.on; if (b.title !== say) { b.title = say; b.setAttribute("aria-label", say); }
+  if (c.on && !SV.pre && performance.now() > 15000) { SV.pre = 1; svLoad().then(() => Saver.fonts(Saver.faceOf(c.style, c.face), "")).catch(() => { SV.pre = 0; }); }   // 先載好，要出現時才不用等
   if (ask !== SV.try) { SV.try = ask; if (Date.now() - ask < 15000) { svShow("try"); return; } }   // 設定裡按了「看一次」
   if (SV.on || SV.cover || !c.on || SV.bad > 2 || idleSec < c.min * 60 || (idle && !c.idle) || appHidden || quiet() || PC.quiet || (drag && drag.moved)) return;
   const s = await appCall("screen"), a = await appCall("away");
@@ -10437,10 +10439,11 @@ async function svShow(mode) {
   Object.assign(SV, { on: true, off: false, mode, from: null, ready: false, guard: lock && mode === "away", born: performance.now() });
   try {
     await svLoad(); if (!SV.on) return;
-    closePanels(); svNext();
+    closePanels(); svNext(); const opt = { style: c.style, coat: c.coat, face: c.face, get: svSong, rest: () => SV.off, stop: T("已暫停"), fail: e => { SV.bad++; console.error(e); svHide(); } };
+    await Saver.warm(opt); if (!SV.on) return;   // 準備好了島才淡出，中間不會空著
     root.classList.add("saving"); await svWait(240);   // 島先淡出，視窗放大時才不會看到它跳一下
     SV.cover = true; await appCall("full", true, SV.guard); await svWait(120); appRegion();
-    const ok = SV.on && await Promise.race([Saver.show({ style: c.style, coat: c.coat, face: c.face, get: svSong, rest: () => SV.off, fail: e => { SV.bad++; console.error(e); svHide(); } }).then(() => 1), svWait(5000)]);
+    const ok = SV.on && await Promise.race([Saver.show(opt).then(() => 1), svWait(5000)]);
     if (!ok || !SV.on) { await svHide(1); return; }
   } catch (e) { SV.bad++; console.error(e); await svHide(1); return; }
   for (let n = 0; SV.on; n++) {
@@ -10491,7 +10494,7 @@ if (APPSET) {
   if (SV_OK) { $("svLockL").hidden = !pywebview.api.lock; $("svPage").hidden = false; document.querySelector('#setnav [data-p="saver"]').hidden = false; }
 }
 // ---------- 住在島上的小貓 ----------
-// 島的左端探出一隻貓（saver/pet.js），島寬 50px、字往右讓。看島現在在做什麼換心情：要緊的提醒嚇到、打勾歡呼、放歌拍手、半夜和沒人用電腦時睡覺
+// 島的左端探出一隻貓（saver/pet.js），島寬 50px、字往右讓。看島現在在做什麼換心情，越上面的越優先（petMood）
 const petCfg = () => { const v = store.get("pet", {}); return { on: false, coat: "calico", ...(v && typeof v === "object" ? v : {}) }; }, PET_MIN = matchMedia("(prefers-reduced-motion: reduce)");
 async function petSync() {
   const raw = localStorage.getItem("lyricIsland.pet") || "", a = store.get("petTry", null);
@@ -10504,25 +10507,61 @@ async function petSync() {
   petTick();
 }
 function petMood() {
-  const now = performance.now(), h = new Date().getHours();
-  if (PET.glad) { if (now - PET.glad < 6e4) PET.yay = now; PET.glad = 0; }   // 島展開著打勾的，收起來才歡呼
-  if (PET.act) { if (now < PET.act.end) return PET.act.mood; PET.act = null; }
+  const now = performance.now(), h = new Date().getHours(), late = h > 0 && h < 6;
+  if (drag?.moved) { PET.held = now; return "hold"; }
+  if (PET.act) { if (now < PET.act.end) return PET.act.mood === "phones" ? "beat" : PET.act.mood; PET.act = null; }
+  if (now - PET.held < 1500) return "phew";
+  if (PET.glad) { if (now - PET.glad < 6e4) PET.yay = now; PET.glad = 0; }   // 打勾、Claude 做完。島展開著的，收起來才歡呼
   if (now - PET.yay < 2600) return "yay";
+  if (noticeOn && isTm(valOf(noticeMarks)[0]?.[0])) return now - noticeAt < 5000 ? "ring" : "read";   // 計時到了
   if (noticeOn) return noticeImp && !island.classList.contains("ntord") ? now - noticeAt < 6000 ? "scared" : "worry" : "read";
+  // Claude 在等你：先招手 4 秒，之後每 20 秒再招一下，中間做平常的事
+  if (pcStayL().length && !PC.quiet && !quiet()) { PET.call ||= now; const k = now - PET.call; if (k < 4000 || k % 20000 < 2400) return "call"; } else PET.call = 0;
+  const tm = tmLive()[0]; if (tm) return tm.end - Date.now() < 6e4 ? "read" : "focus";
+  if (late && idleSec < 120 && Date.now() % 45000 < 2600) return "yawn";
   if (playing && !idle) return "beat";
-  return h < 6 || idleSec > 300 ? "sleep" : "look";
+  return idleSec > (late ? 120 : 300) ? "sleep" : late ? "tired" : "look";
+}
+// 拖島的速度，分五級：-2～2。停住不動就是 0
+function petDrag() {
+  const r = drag?.tr, a = r?.[0], b = r?.at(-1), v = a && b[0] > a[0] && performance.now() - b[0] < 90 ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
+  return Math.sign(v) * (Math.abs(v) > .9 ? 2 : Math.abs(v) > .15 ? 1 : 0);
+}
+// 滑鼠在 420px 內、剛動過：眼睛和頭朝那邊。回傳近不近
+function petSee(p) {
+  const b = $("pet").getBoundingClientRect(), now = performance.now(), q = v => v > .38 ? 1 : v < -.38 ? -1 : 0; if (!p) return false;
+  if (!PET.cur || Math.hypot(p[0] - PET.cur[0], p[1] - PET.cur[1]) > 2) { PET.cur = p; PET.curAt = now; }
+  const x = p[0] - b.left - 31, y = p[1] - b.top - 36, d = Math.hypot(x, y), near = d < 420, l = near && d > 12 && now - PET.curAt < 2500 ? [q(x / d), q(y / d)] : null;
+  if (String(l) !== String(PET.look)) { PET.look = l; petTick(); }
+  return near;
+}
+// 戴不戴耳機：程式接上耳機時會說名稱，記下來；還沒說過的看名稱像不像
+const PET_HEAD = /head(phone|set)|ear(phone|bud)|buds|pods\b|耳機|耳麥|\bW[HF]-|momentum|quietcomfort|beats|soundcore|jabra|arctis/i;
+function petHead(say) { const l = store.get("petEars", []), old = Array.isArray(l) ? l : []; store.set("petEars", [...new Set([...say.filter(s => s.what === "head").map(s => s.title), ...old])].slice(0, 8)); petEars(); }
+async function petEars() {
+  if (!PET.on || !PC.on.includes("bt")) { PET.ears = ""; return; }
+  const s = await appCall("link_state").catch(() => null), l = s?.bt?.list || [], k = store.get("petEars", []), h = l.filter(x => x.on && (k.includes(x.name) || PET_HEAD.test(x.name)));
+  PET.ears = !h.length ? "" : h.some(x => x.pct && x.pct <= 20) ? "low" : "on";
 }
 function petTick() {
   clearTimeout(PET.tm); if (!PET.on) return;
   const cl = island.classList, hid = cl.contains("open") || cl.contains("app-hide") || SV.on || document.hidden; let ms = 300;
   if (!hid) {
     const m = petMood(), now = performance.now() / 1000, n = (o, k, d) => parseFloat(o.style.getPropertyValue(k)) || d; if (m !== PET.mood) { PET.mood = m; PET.t0 = now; }
-    try { ms = Pet.draw($("pet"), m === "scared" && PET_MIN.matches ? "worry" : m, PET_MIN.matches ? 0 : now - PET.t0, { coat: PET.coat, dpr: devicePixelRatio || 1, h: n(desk, "--ih", 38), r: n(island, "--closedR", 19), ink: m === "sleep" ? getComputedStyle(island).color : "" }); } catch (e) { console.error(e); ms = 5000; }
+    try { ms = Pet.draw($("pet"), m === "scared" && PET_MIN.matches ? "worry" : m, PET_MIN.matches ? 0 : now - PET.t0, { coat: PET.coat, w: 80, see: PET.look, v: m === "hold" && drag ? petDrag() : undefined, side: $("satLinks").getBoundingClientRect().left < island.getBoundingClientRect().left ? -1 : 1, ears: PET.act?.mood === "phones" ? "on" : PET.ears, dpr: devicePixelRatio || 1, h: n(desk, "--ih", 38), r: n(island, "--closedR", 19), ink: m === "sleep" ? getComputedStyle(island).color : "" }); } catch (e) { console.error(e); ms = 5000; }
     if (PET_MIN.matches) ms = 500;
   }
   PET.tm = setTimeout(petTick, ms);
 }
-if (SV_OK) { petSync(); setInterval(petSync, 1000); }
+if (SV_OK) {
+  petSync(); setInterval(petSync, 1000);
+  if (APPSET) addEventListener("pointermove", e => { if (PET.on) petSee([e.clientX, e.clientY]); });
+  else {
+    setInterval(petEars, 2e4); setTimeout(petEars, 6000);
+    // 滑鼠大多不在島上，網頁看不到，問程式：遠的時候一秒兩次，靠近了才問快一點
+    (async () => { for (;;) { let ms = 1000; if (PET.on && !PET_MIN.matches && idleSec < 60 && /look|beat|tired/.test(PET.mood) && !SV.on && !island.matches(".open, .app-hide")) ms = petSee(await appCall("cursor").catch(() => null)) ? 120 : 500; else if (PET.look) PET.look = null; await svWait(ms); } })();
+  }
+}
 // 設定那一頁
 async function petDraw() {
   const c = petCfg(); $("ptOn").checked = c.on; document.querySelectorAll("[data-pcoat]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pcoat === c.coat));

@@ -73,8 +73,8 @@ const Mochi = (() => {
 
   const tiny = (c, out, p, o, C, at, dot, S, f) => {
     const k = o.look || [0, 0], [x0, y0] = at(0, 0), lx = Math.round(k[0] * 1.3) * f, ly = Math.round(k[1]), cx = Math.round(OX + f * x0 * S) + lx, cy = Math.round(OY + Math.round(p.y * S) + y0 * S) + ly, e = o.eye ?? 1, tl = Math.round(f * p.h[2] * 5), ec = C.eye;
-    [-1, 1].forEach(s => { const X = cx + (s < 0 ? -5 : 4), Y = cy + s * tl; dot(X + (s < 0 ? -1 : 0), Y + 3, C.blush, 2, 1); if (e > .15) { if (C.sleepy) { dot(X + (s < 0 ? -1 : 0), Y + 1, ec, 2, 1); } else dot(X, Y, ec, 1, 2); } else if (e < 0) { dot(X - 1, Y + 1, ec); dot(X, Y, ec); dot(X + 1, Y + 1, ec); } else dot(X - 1, Y + 1, ec, 3, 1); });
-    dot(cx - 1, cy + 2, C.nose, 2, 1); if (o.open) dot(cx - 1, cy + 3, C.ink, 2, 2); return out;
+    [-1, 1].forEach(s => { const X = cx + (s < 0 ? -5 : 4), Y = cy + s * tl; dot(X + (s < 0 ? -1 : 0), Y + 3, C.blush, 2, 1); if (e > .15) { if (C.sleepy || o.half) { dot(X + (s < 0 ? -1 : 0), Y + 1, ec, 2, 1); } else dot(X, Y, ec, 1, 2); } else if (e < 0) { dot(X - 1, Y + 1, ec); dot(X, Y, ec); dot(X + 1, Y + 1, ec); } else dot(X - 1, Y + 1, ec, 3, 1); });
+    dot(cx - 1, cy + 2, C.nose, 2, 1); if (o.open === 2) { dot(cx - 2, cy + 3, C.ink, 4, 4); dot(cx - 1, cy + 5, C.nose, 2, 1); } else if (o.open) dot(cx - 1, cy + 3, C.ink, 2, 2); return out;
   };
   const pixel = (p, o = {}) => {
     const { L, C } = layers(p, o), S = o.s || 1, f = o.flip ? -1 : 1, pal = [...new Set(Object.values(C).filter(v => typeof v === "string" && v[0] === "#"))], rgb = pal.map(hex), out = document.createElement("canvas"), cell = new Array(W * H).fill(null), ink = C.ink; out.width = W; out.height = H;
