@@ -1,4 +1,5 @@
 """toastwatch.py：只說選了的程式、打開之前的不說、清掉了跟著拿掉。通知中心換成假的，不碰真的通知。"""
+import threading
 import time
 import unittest
 from unittest import mock
@@ -49,11 +50,21 @@ class ToastTest(unittest.TestCase):
         real = toastwatch.wait
         self.enterContext(mock.patch.object(toastwatch, "wait", lambda things, sec: real(things, .01)))
 
+    def go(self, t):
+        before = set(threading.enumerate())
+        t.start()
+        mine = set(threading.enumerate()) - before
+
+        def end():   # 等它真的停：慢一步的話會去讀下一項測試的假通知中心，次數就多一次
+            t.stop()
+            for th in mine:
+                th.join(3)
+        self.addCleanup(end)
+
     def run_it(self, *picked):
         hub = Hub(*picked)
         t = toastwatch.Toasts(hub)
-        t.start()
-        self.addCleanup(t.stop)
+        self.go(t)
         self.until(lambda: Fake.reads)
         time.sleep(.03)
         return hub, t
@@ -117,8 +128,7 @@ class ToastTest(unittest.TestCase):
     def test_denied(self):
         self.enterContext(mock.patch.object(toastwatch, "Center", side_effect=Off("denied")))
         t = toastwatch.Toasts(Hub("chat"))
-        t.start()
-        self.addCleanup(t.stop)
+        self.go(t)
         self.until(lambda: t.status()["why"])
         self.assertEqual({k: v for k, v in t.status().items() if k != "apps"}, {"on": True, "ok": False, "why": "denied"})
 
