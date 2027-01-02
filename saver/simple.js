@@ -1,7 +1,7 @@
 // 有貓的四種：漸層（像島展開：封面＋捲動歌詞，貓坐在封面上）、紙箱（同一個版面，封面印在箱子上，貓從箱子裡探頭）、黑膠、拍飛
 // 貓和歌詞是像素（一格＝畫面高的 1/180），底色是平滑的漸層，顏色從封面來
 const Simple = (() => {
-  const { TAU, clamp, lerp, ease, out, rng, canvas, hsl, beat } = Kit, { glyph, width, wrap, text, path, cat, zzz, box, PAW, hitMarks } = Pixel.kit; let cache = {}; const memo = (k, f) => cache[k] || (cache[k] = f()), reset = () => cache = {};
+  const { TAU, clamp, lerp, ease, out, rng, canvas, hsl, beat } = Kit, { glyph, width, wrap, say, wide, soft, fill, cat, zzz, box, PAW, hitMarks } = Pixel.kit; let cache = {}; const memo = (k, f) => cache[k] || (cache[k] = f()), reset = () => cache = {};
   const grain = c => memo("grain", () => { const n = canvas(256, 256), q = n.getContext("2d"), d = q.createImageData(256, 256), r = rng(5); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = r() * 255; d.data[i + 3] = 10; } q.putImageData(d, 0, 0); return c.createPattern(n, "repeat"); });
   const fillGrad = (c, W, H, ang, stops) => { const a = ang * Math.PI / 180, l = (Math.abs(W * Math.sin(a)) + Math.abs(H * Math.cos(a))) / 2, g = c.createLinearGradient(W / 2 - Math.sin(a) * l, H / 2 - Math.cos(a) * l, W / 2 + Math.sin(a) * l, H / 2 + Math.cos(a) * l); stops.forEach(([p, k]) => g.addColorStop(p, k)); c.fillStyle = g; c.fillRect(0, 0, W, H); c.fillStyle = grain(c); c.fillRect(0, 0, W, H); };   // 一點點雜訊，漸層才不會一條一條
   const RR = 88, RX = 82, RY = 50;   // 黑膠：半徑、中心離右邊、離下面幾格
@@ -18,7 +18,7 @@ const Simple = (() => {
   };
 
   // 把一個字貼在 (x, y)（字的中心），放大 k 倍、轉 a；單位是格
-  const put = (c, px, ch, x, y, k, a, col) => { c.save(); c.translate(x * px, y * px); c.rotate(a); c.scale(k * px, k * px); c.translate(-glyph(ch).w / 2, 4.5); c.fillStyle = col; c.fill(path(ch)); c.restore(); };
+  const put = (c, px, ch, x, y, k, a, col) => { c.save(); c.translate(x * px, y * px); c.rotate(a); c.scale(k * px, k * px); c.translate(-glyph(ch).w / 2, 4.5); c.fillStyle = col; fill(c, ch); c.restore(); };
   const back = x => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
 
   // 黑膠：正在唱的句子沿著唱片外緣排；唱完縮小，刻進溝裡跟著轉。整首歌的字排成一條由外往內的螺旋
@@ -48,10 +48,10 @@ const Simple = (() => {
     const E0 = () => ({ W, H, w, h, px, y0, t, now, song, p, D, b, ink, id, cx, X0 });
     if (song && S.ring) ring(c, E0()); if (song && S.big) pop(c, E0());
     // 像島展開那樣：前後好幾句一起捲，唱到哪亮到哪
-    const roll = q => Roll.draw(c, { song, t, type: Roll.pix(px, Math.round(px * q.k) / px), id, ink, rgba: a => q.rgb.replace("$", a.toFixed(3)), a: ease(clamp(t / 1)) * ease(clamp((D - t) / 1)), ...q });
+    const roll = q => Roll.draw(c, { song, t, type: soft() ? Roll.font(Kit.font(600), 13.2 * px, 1.34) : Roll.pix(px, Math.round(px * q.k) / px), id, ink, rgba: a => q.rgb.replace("$", a.toFixed(3)), a: ease(clamp(t / 1)) * ease(clamp((D - t) / 1)), ...q });
     const AX = S.mid ? 27 : 24, AY = S.mid ? 66 : 62, AS = S.mid ? 60 : 66, LR = S.rgb ? S.rgb(p) : "rgba(255,255,255,$)"; if (song && S.card) {
       const cv2 = memo("cov" + song.title, () => { const q = canvas(36, 36), z = q.getContext("2d"); z.imageSmoothingQuality = "high"; z.drawImage(song.art, 0, 0, 36, 36); return q; }), u = ease(clamp(t / .9)) * ease(clamp((D - t) / .8)); const R = (m, x, y, v, z) => { c.fillStyle = m; c.fillRect(x * px, y * px, v * px, z * px); }; c.globalAlpha = .2 * u; R("#000", AX + 3, AY + 4, AS + (S.mid ? 3 : 0), AS + (S.mid ? 3 : 0)); c.globalAlpha = u; if (S.mid) { R("#2a1b1d", AX - 5, AY - 2, AS + 10, AS + 7); R("#b28d64", AX - 3, AY, AS + 6, AS + 3); R("#8f6e4c", AX - 3, AY, AS + 6, 2); } else R("#1b1a22", AX - 2, AY - 2, AS + 4, AS + 4); c.imageSmoothingEnabled = false; c.drawImage(cv2, AX * px, (AY + (S.mid ? 2 : 0)) * px, AS * px, (AS - (S.mid ? 2 : 0)) * px); c.imageSmoothingEnabled = true; c.globalAlpha = 1;
-      const X = 116 * px; Roll.dots(c, song, t, X + px * 2, 60 * px, px * 1.5, a => LR.replace("$", a.toFixed(3)), 1); if (song.none) { const s = Kit.clock(d), K = 5, a = ease(clamp(t / 1)) * ease(clamp((D - t) / 1)), e = Kit.next(), hp = px / 2, W2 = q => width(q) * hp, room = W - X - 14 * px; c.globalAlpha = a; text(c, s, X - K * px, 84 * px, ink, K * px); c.globalAlpha = .74 * a; text(c, Kit.day(d), X, 112 * px, ink, hp); if (e) { c.globalAlpha = .56 * a; text(c, Kit.clip(e, W2, room), X, 124 * px, ink, hp); } c.globalAlpha = 1; } else roll({ x: X, y: 72 * px, w: W - X - 12 * px, k: 1.34, rgb: LR, glow: S.mid ? "rgba(255,255,255,$)" : "rgba(255,244,214,$)", dim: S.mid ? .28 : .34, top: 2 * px, bottom: h * px, fade: 44 * px, gap: 11 * px, near: .78, far: .62, float: .07, square: 1 });
+      const X = 116 * px; Roll.dots(c, song, t, X + px * 2, 60 * px, px * 1.5, a => LR.replace("$", a.toFixed(3)), 1); if (song.none) { const s = Kit.clock(d), K = 5, a = ease(clamp(t / 1)) * ease(clamp((D - t) / 1)), e = Kit.next(), hp = px / 2, W2 = q => width(q) * hp, room = W - X - 14 * px; c.globalAlpha = a; say(c, s, X - (soft() ? 1 : K) * px, 84 * px, ink, K * px * (soft() ? .7 : 1), 200); c.globalAlpha = .74 * a; say(c, Kit.day(d), X, 112 * px, ink, hp); if (e) { c.globalAlpha = .56 * a; say(c, Kit.clip(e, W2, room), X, 124 * px, ink, hp); } c.globalAlpha = 1; } else roll({ x: X, y: 72 * px, w: W - X - 12 * px, k: 1.34, rgb: LR, glow: S.mid ? "rgba(255,255,255,$)" : "rgba(255,244,214,$)", dim: S.mid ? .28 : .34, top: 2 * px, bottom: h * px, fade: 44 * px, gap: 11 * px, near: .78, far: .62, float: .07, square: 1 });
     }
 
     // 貓
@@ -71,9 +71,9 @@ const Simple = (() => {
     }
 
     // 線＝進度；下面一排小字
-    const hp = px / 2, y = Math.round(y0 * px), small = (s, x, yy, a, right) => { c.globalAlpha = a; text(c, s, right ? x - width(s) * hp : x, yy, ink, hp); c.globalAlpha = 1; };
+    const hp = px / 2, y = Math.round(y0 * px), small = (s, x, yy, a, right) => { c.globalAlpha = a; say(c, s, right ? x - width(s) * hp : x, yy, ink, hp); c.globalAlpha = 1; };
     if (!S.big && !(song && S.card)) { c.fillStyle = ink; c.globalAlpha = .28; const full = S.ring && song ? (w - RX - Math.sqrt(RR * RR - (y0 - h + RY) ** 2) - 3) * px : W; c.fillRect(0, y, full, px); if (song) { c.globalAlpha = 1; c.fillRect(0, y, full * clamp(t / D), px); } c.globalAlpha = 1; }
-    if (!song) { const s = Kit.clock(d), K = S.big ? 6 : 5, yy = S.mid ? 66 : S.big ? 92 : 98; text(g, s, S.mid ? Math.round((w - width(s) * K) / 2) : X0 - K, yy, ink, K); }
+    if (!song) { const s = Kit.clock(d), K = S.big ? 6 : 5, yy = S.mid ? 66 : S.big ? 92 : 98; if (soft()) { const k = K * .8 * px; say(c, s, S.mid ? (W - wide(s, 200) * k) / 2 : (X0 - 1.5) * px, yy * px, ink, k, 200); } else say(g, s, S.mid ? Math.round((w - width(s) * K) / 2) : X0 - K, yy, ink, K); }
     c.imageSmoothingEnabled = false; c.drawImage(cv, 0, 0, w * px, h * px); c.imageSmoothingEnabled = true;
     const by = S.big ? 18 * px : y + 17 * px, e = Kit.next(), xl = X0 * px, xr = W - X0 * px, W2 = q => width(q) * hp, half = (S.ring && song ? W - (RX + RR + 8) * px : W * .52) - xl; if (song && S.card) { const a = ease(clamp(t / 1)) * ease(clamp((D - t) / .8)), yy = (AY + AS + 16) * px, bw = (AS + (S.mid ? 6 : 0)) * px, X = (AX - (S.mid ? 3 : 0)) * px, T = Kit.clock(d); small(Kit.clip(song.title, W2, bw), X, yy, .98 * a); small(Kit.clip(song.artist, W2, song.none ? bw : bw - W2(T) - 6 * px), X, yy + 11 * px, .66 * a); if (!song.none) small(T, X + bw, yy + 11 * px, .66 * a, 1); c.fillStyle = ink; c.globalAlpha = .28 * a; c.fillRect(X, yy + 17 * px, bw, px); c.globalAlpha = a; c.fillRect(X, yy + 17 * px, bw * clamp(t / D), px); c.globalAlpha = 1; } else if (song && song.none) small(Kit.clip(song.artist, W2, half), xl, by, .75); else if (song) { const s = Kit.clip(song.title, W2, half * .7), q = W2(s) + 10 * hp; small(s, xl, by, .95); small(Kit.clip(song.artist, W2, half - q), xl + q, by, .6); } else if (e) small(Kit.clip(e, W2, half), xl, by, .7); song && S.card ? 0 : song && S.ring ? small(Kit.clock(d), xl, 18 * px, .6) : small(song ? Kit.clock(d) : Kit.day(d), xr, by, song ? .6 : .7, 1);
   }

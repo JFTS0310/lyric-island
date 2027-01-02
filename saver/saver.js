@@ -8,46 +8,47 @@ const Saver = (() => {
 
   /* ---------- 字型、封面 ---------- */
   const here = document.currentScript.src.replace(/[^/]*$/, "");
-  const sheet = new Promise(res => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;400;500;600&display=swap"; l.onload = l.onerror = () => res(); document.head.append(l); });
+  const sheets = {}, sheet = k => sheets[k] ||= new Promise(res => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?family=${Kit.FACES[k].css}&display=swap`; l.onload = () => res(); l.onerror = () => { delete sheets[k]; l.remove(); res(); }; document.head.append(l); });   // 沒有網路：下次再要一次
+  const DEF = { stage: "serif", sun: "serif", window: "serif", column: "serif", plain: "pixel", box: "pixel", vinyl: "pixel", flow: "pixel" }, faceOf = (style, face) => Kit.FACES[face] ? face : DEF[style] || "serif";   // 沒有指定字體時用的
   const pixel = new FontFace("Cubic 11", `url("${here}Cubic_11.woff2")`); document.fonts.add(pixel);
   // 畫布不會等字型：先要好這首歌用到的字，晚到的話重畫一次
-  const fonts = async (style, words) => {
-    if (CATS[style]) { if (pixel.status !== "loaded") { await pixel.load().catch(() => 0); Pixel.reset(); clear(); } return; }
-    await sheet; const text = [...new Set(words + "0123456789: …" + Kit.day(new Date()) + "零十時分")].sort().join("");
-    await Promise.all([200, 400, 500, 600].map(w => document.fonts.load(`${w} 40px "Noto Serif TC"`, w === 200 ? "0123456789:" : text))).catch(() => 0);
+  const fonts = async (face, words) => {
+    if (Kit.FACES[face].pixel) { if (pixel.status !== "loaded") { await pixel.load().catch(() => 0); Pixel.reset(); clear(); } return; }
+    await sheet(face); const text = [...new Set(words + "0123456789: …" + Kit.day(new Date()) + "零十時分")].sort().join("");
+    const { wt, fam } = Kit.FACES[face]; await Promise.all([...new Set([200, 400, 500, 600].map(w => wt[w]))].map(w => document.fonts.load(`${w} 40px ${fam}`, text))).catch(() => 0);
   };
   const blank = title => { let h = 0; for (const ch of title) h = (h * 31 + ch.codePointAt(0)) % 360; const c = canvas(480, 480), g = c.getContext("2d"), q = g.createLinearGradient(0, 0, 480, 480); q.addColorStop(0, `hsl(${h} 42% 46%)`); q.addColorStop(1, `hsl(${(h + 50) % 360} 46% 24%)`); g.fillStyle = q; g.fillRect(0, 0, 480, 480); g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.ellipse(205, 322, 46, 36, -.35, 0, 7); g.fill(); g.fillRect(236, 140, 14, 184); g.beginPath(); g.moveTo(250, 140); g.quadraticCurveTo(262, 196, 322, 214); g.quadraticCurveTo(296, 176, 250, 168); g.fill(); return c; };   // 沒有封面
   const picture = url => new Promise(res => { if (!url) return res(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => { const s = Math.min(i.naturalWidth, i.naturalHeight), c = canvas(640, 640), g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(i, (i.naturalWidth - s) / 2, (i.naturalHeight - s) / 2, s, s, 0, 0, 640, 640); res(c); }; i.onerror = () => res(null); i.src = url; });
-  const ready = async (style, m) => {
-    const words = m ? m.title + m.artist + (m.lrc || []).map(l => l[1]).join("") : "", f = fonts(style, words + Kit.next()), art = m && (await Promise.race([picture(m.art), wait(1500)]) || blank(m.title));
+  const ready = async (face, m) => {
+    const words = m ? m.title + m.artist + (m.lrc || []).map(l => l[1]).join("") : "", f = fonts(face, words + Kit.next()), art = m && (await Promise.race([picture(m.art), wait(1500)]) || blank(m.title));
     let late = true; await Promise.race([f.then(() => { late = false; }), wait(1600)]); if (late) f.then(clear);
     return m ? Kit.song({ ...m, art }) : null;
   };
 
   /* ---------- 蓋滿螢幕的那一張 ---------- */
-  let o = null, box, cv, c, raf = 0, turn = 0, want, has, cur, old = null, since = 0, last = 0, first = null, scale = 1, gaps = [], prev = 0;
+  let o = null, box, cv, c, raf = 0, turn = 0, want, has, cur, old = null, since = 0, last = 0, first = null, scale = 1, gaps = [], prev = 0, live = "serif";
   const size = () => { const m = Math.round(innerHeight * .016); cv._m = m; cv.width = Math.round((innerWidth + m * 2) * devicePixelRatio * scale); cv.height = Math.round((innerHeight + m * 2) * devicePixelRatio * scale); cv.style.cssText = `position:absolute;left:${-m}px;top:${-m}px;width:${innerWidth + m * 2}px;height:${innerHeight + m * 2}px;display:block;will-change:transform`; clear(); old = null; };
   const frame = now => {
     if (!o) return; raf = requestAnimationFrame(frame); if (o.rest && o.rest()) { prev = 0; return; }   // 螢幕關著：不用畫
     try {
       const s = o.get(), k = s ? s.key : "-";
-      if (k !== want) { want = k; const my = ++turn, st = o.style; ready(st, s && s.make()).then(v => { if (my !== turn || !o) return; if (cur !== undefined && cv.width) { old = canvas(cv.width, cv.height); old.getContext("2d").drawImage(cv, 0, 0); } clear(); cur = v; has = k; since = performance.now(); }).catch(e => o && o.fail(e)); }
+      if (k !== want) { want = k; const my = ++turn, st = faceOf(o.style, o.face); ready(st, s && s.make()).then(v => { if (my !== turn || !o) return; if (cur !== undefined && cv.width) { old = canvas(cv.width, cv.height); old.getContext("2d").drawImage(cv, 0, 0); } live = st; clear(); cur = v; has = k; since = performance.now(); }).catch(e => o && o.fail(e)); }
       if (cur === undefined || has !== want) { prev = 0; return; }   // 下一首還在準備：停在最後一格，通常不到 0.2 秒
       if (now - last < (cur ? 15 : 31)) return; last = now;   // 沒放歌時動得很慢，一秒 30 格就夠
       if (prev && cur) { gaps.push(now - prev); if (gaps.length === 90) { const g = gaps.sort((a, b) => a - b)[45]; gaps = []; if (g > 42 && scale > .5) { scale *= .75; size(); } } } prev = now;   // 這台畫不動：畫小一點再放大
       const m = cv._m, x = Math.round(Math.sin(now / 97e3) * m), y = Math.round(Math.sin(now / 71e3) * m), tr = `translate(${x}px,${y}px)`; if (cv._t !== tr) cv.style.transform = cv._t = tr;   // 整張慢慢漂，OLED 才不會烙印
-      paint(c, cv.width, cv.height, cur ? clamp(s.t, 0, cur.dur - .01) : now / 1000, now / 1000, cur, o);
+      Kit.type.use(live); paint(c, cv.width, cv.height, cur ? clamp(s.t, 0, cur.dur - .01) : now / 1000, now / 1000, cur, o);
       if (old) { const q = ease(clamp((performance.now() - since) / 700)); if (q < 1) { c.globalAlpha = 1 - q; c.drawImage(old, 0, 0, cv.width, cv.height); c.globalAlpha = 1; } else old = null; }
       if (first) { first(); first = null; box.style.opacity = 1; }
     } catch (e) { const f = o.fail; gaps = []; f(e); }
   };
   // opt：style、coat、get()＝{ key, t, make() } 或 null（沒放歌）、rest()＝不用畫、fail(錯誤)。第一格畫好才回來
   const show = opt => { o = opt; want = has = cur = undefined; old = null; last = prev = 0; gaps = []; box = document.createElement("div"); box.id = "saver"; box.setAttribute("aria-hidden", "true"); cv = document.createElement("canvas"); box.append(cv); document.body.append(box); c = cv.getContext("2d", { alpha: false }); size(); addEventListener("resize", size); return new Promise(r => { first = r; raf = requestAnimationFrame(frame); }); };
-  const set = (style, coat) => { if (!o || (o.style === style && o.coat === coat)) return; o.style = style; o.coat = coat; want = undefined; };
+  const set = (style, coat, face) => { if (!o || (o.style === style && o.coat === coat && o.face === face)) return; Object.assign(o, { style, coat, face }); want = undefined; };
   const hide = async () => { if (!o) return; o = null; turn++; cancelAnimationFrame(raf); removeEventListener("resize", size); const b = box; b.style.opacity = 0; await wait(360); b.remove(); cv.width = cv.height = 1; cur = old = null; clear(); };
 
   // 設定裡的小圖：同一份程式畫一格假歌
   const SHOT = { stage: 20.4, sun: 20.4, window: 20.4, column: 20.4, plain: 20.4, box: 18.8, vinyl: 20.4, flow: 19.6 };
-  const thumb = async (el, style, coat) => { const s = Kit.demo(Kit.info.en), t = SHOT[style]; await fonts(style, s.title + s.artist + s.lines.map(l => l.x).join("")); clear(); paint(el.getContext("2d"), el.width, el.height, t, t, s, { style, coat, date: new Date(2027, 0, 2, 10, 18) }); clear(); };
-  return { show, hide, set, thumb, STYLES: Object.keys(STYLES), CATS };
+  const thumb = async (el, style, coat, face) => { const s = Kit.demo(Kit.info.en), t = SHOT[style], fc = faceOf(style, face); await fonts(fc, s.title + s.artist + s.lines.map(l => l.x).join("")); Kit.type.use(fc); clear(); paint(el.getContext("2d"), el.width, el.height, t, t, s, { style, coat, date: new Date(2027, 0, 2, 10, 18) }); clear(); };
+  return { show, hide, set, thumb, faceOf, fonts, STYLES: Object.keys(STYLES), CATS };
 })();

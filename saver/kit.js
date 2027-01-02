@@ -51,18 +51,28 @@ const Kit = (() => {
       for (const k of toks) {
         const w = W(k); if (!k.trim()) { if (x) x += w; continue; }
         if (x && x + w > width) { rows.push({ w: 0, c: [] }); x = 0; }
-        const r = rows.at(-1); [...k].forEach((ch, n, a) => r.c.push({ ch, x: x + W(a.slice(0, n).join("")), w: W(ch) })); x += w; r.w = x;
+        const r = rows.at(-1); [...k].forEach((ch, n, a) => r.c.push({ ch, x: x + W(a.slice(0, n + 1).join("")) - W(ch), w: W(ch) })); x += w; r.w = x;
       }
       best = { px, h: (rows.length - 1) * px * lh + px, wide: Math.max(...rows.map(r => r.w)), chars: rows.flatMap((r, i) => r.c.map(c => ({ ...c, y: i * px * lh }))) };
       if (rows.length <= maxLines) break;
     }
     return best;
   };
+  // 字體：八種樣子都能換。wt：畫面上要的粗細（200 時鐘、400 小字、500 內文、600 正在唱的）在這套字裡用哪一個；css：跟 Google Fonts 要的；沒有 css 的是自己附的
+  const FACES = {
+    serif: { fam: '"Noto Serif TC"', css: "Noto+Serif+TC:wght@200;400;500;600", wt: { 200: 200, 400: 400, 500: 500, 600: 600 } },
+    ming: { fam: '"Cactus Classical Serif"', css: "Cactus+Classical+Serif", wt: { 200: 400, 400: 400, 500: 400, 600: 400 } },
+    kai: { fam: '"LXGW WenKai TC"', css: "LXGW+WenKai+TC:wght@300;400;700", wt: { 200: 300, 400: 400, 500: 400, 600: 700 } },
+    sans: { fam: '"Noto Sans TC"', css: "Noto+Sans+TC:wght@200;400;500;700", wt: { 200: 200, 400: 400, 500: 500, 600: 700 } },
+    round: { fam: '"Chiron GoRound TC"', css: "Chiron+GoRound+TC:wght@200;400;500;600", wt: { 200: 200, 400: 400, 500: 500, 600: 600 } },
+    pixel: { fam: '"Cubic 11"', pixel: 1, wt: { 200: 400, 400: 400, 500: 400, 600: 400 } },
+  };
+  const type = { face: FACES.serif, key: "serif", use: k => { type.key = FACES[k] ? k : "serif"; type.face = FACES[type.key]; } }, font = w => s => `${type.face.wt[w]} ${s.toFixed(2)}px ${type.face.fam}, "Microsoft JhengHei", serif`;
   const clock = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   const day = d => info.en ? d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : `${d.getMonth() + 1} 月 ${d.getDate()} 日 星期${"日一二三四五六"[d.getDay()]}`;
   const next = () => info.next ? info.next.when + "　" + info.next.name : "";
   // 放不下就截掉，最後補「…」。W：量寬度的函式
   const clip = (s, W, w) => { if (W(s) <= w) return s; const a = [...s]; while (a.length > 1 && W(a.join("").trimEnd() + "…") > w) a.pop(); return a.join("").trimEnd() + "…"; };
   const blink = t => { const f = (t + Math.sin(Math.floor(t / 4.3) * 7.1) * .9) % 4.3; return f > 4 && f < 4.14 ? 0 : 1; };
-  return { TAU, clamp, lerp, ease, out, rng, canvas, hsl, beat, palette, song, demo, info, next, clip, layout, clock, day, blink };
+  return { FACES, type, font, TAU, clamp, lerp, ease, out, rng, canvas, hsl, beat, palette, song, demo, info, next, clip, layout, clock, day, blink };
 })();
