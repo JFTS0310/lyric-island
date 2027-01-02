@@ -44,7 +44,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   @property --eW { syntax: "*"; inherits: false; }
   @property --dH { syntax: "*"; inherits: false; }
   @property --eH { syntax: "*"; inherits: false; }
-  .island, .sat, .island > .layer, .island > .layer > *, .x-tools { --dW: inherit; --eW: inherit; --dH: inherit; --eH: inherit; }
+  .island, .sat, .pet, .island > .layer, .island > .layer > *, .x-tools { --dW: inherit; --eW: inherit; --dH: inherit; --eH: inherit; }
   @property --iw    { syntax: "*"; inherits: false; }   /* 島的寬度，每換一句就變；只有小圓要，它自己寫 --iw: inherit */
   @property --rl-k  { syntax: "*"; inherits: false; }
   @property --rl-y  { syntax: "*"; inherits: false; }
@@ -750,6 +750,8 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   .svpick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; } .svpick button { display: block; padding: 8px 8px 10px; text-align: left; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
   .svpick button:hover { border-color: #8a98ad; } .svpick button[aria-pressed="true"] { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); } .svpick button[aria-pressed="true"] b::after { content: "✓"; float: right; color: var(--acc); }
   .svpick canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 7px; background: var(--line); } .svpick b { display: block; margin: 8px 2px 0; font-size: 13.5px; } .svpick small { display: block; margin: 2px 2px 0; font-size: 12px; line-height: var(--lh-note); color: var(--muted); }
+  .ptpick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; } .ptpick button { padding: 14px 8px 10px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
+  .ptpick button:hover { border-color: #8a98ad; } .ptpick button[aria-pressed="true"] { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); } .ptpick canvas { display: block; width: 93px; height: 87px; margin: -8px auto 2px; }
   .svcoat { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; } html.appset.appset main .svcoat button[aria-pressed="true"] { background: var(--acc); color: var(--card); border-color: var(--acc); }
   .xpick { margin: 0 0 22px; } .xpick > p { margin: 8px 0 0; font-size: 12px; line-height: var(--lh-note); color: var(--muted); }
   .xp-in { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 560px; }
@@ -1141,6 +1143,13 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
     transition: left var(--dW, .5s) var(--eW, ease), top var(--dH, .5s) var(--eH, ease), opacity var(--so, var(--d2) ease .14s), transform var(--d2) var(--e-pop), width var(--dc, 0s) var(--e-out), margin-left var(--d3) var(--e-out);   /* 等島縮回來才出現 */
     margin-left: var(--cm, 0px);
   }
+  /* 住在島上的小貓（saver/pet.js 畫）：底邊往上 8px 是島的下緣，跟小圓一樣照 --iw、--ih 走。島裡的字往右讓 50px（PET.w）*/
+  .pet { --iw: inherit; position: absolute; z-index: 2; width: 62px; height: 58px; pointer-events: none;
+    left: calc(var(--ax, 50%) + var(--txn, -.5) * var(--iw, 280px)); top: calc(var(--ay, 12px) + (var(--tyn, 0) + 1) * var(--ih, 38px) - 50px);
+    transition: left var(--dW, .5s) var(--eW, ease), top var(--dH, .5s) var(--eH, ease), opacity var(--d2) ease .2s, transform var(--d3) var(--e-pop) .2s; }
+  .pet[hidden] { display: none; } .desk.dragging .pet { transition: none; } .island.pet-in > .layer.compact { left: 50px; }
+  .island.pet-in.ntbig > .layer.notel { left: 0; padding-left: 78px; }   /* 重要提醒的橘色要鋪滿整個島，只有字往右讓 */
+  .island.open ~ .pet, html.app .island.app-hide ~ .pet, html.saving .pet { opacity: 0; transform: translateY(14px); transition: opacity var(--d1) ease, transform var(--d1) ease; }   /* 島展開就先縮下去，收起來再探頭 */
   .desk.dragging .island { cursor: grabbing; }
   .desk.dragging .sat { transition: opacity var(--d2) ease, transform var(--d2) ease; }
   /* 島在下半部時：桌面拉高一點讓島有空間往上展開，換桌布的按鈕移到上面 */
@@ -1455,7 +1464,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   .card .gc-steps { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--bd); border-radius: 10px; background: var(--fld); font-size: 13px; } .gc-steps ol { margin: 8px 0; padding-left: 1.5em; line-height: 1.9; } .gc-steps p { margin: 0; } .gc-steps .note { margin: 4px 0 8px; } .gc-steps .btns { padding-bottom: 0; } html.appset.appset main .gc-steps .sound-btn { background-color: var(--card); }
   html.appset .upd { margin: 0 0 18px; padding: 8px 16px; border-color: var(--acc); border-radius: 12px; background: var(--card); } html.appset .upd span { flex: 1; } html.appset .upd a { border-radius: 8px; background: var(--sel); line-height: 20px; }
   /* 連動：一列一件事，左邊圖示、右邊開關，中間一顆小按鈕。打開、關著一樣高 */
-  html.appset .card .lnk { min-height: 50px; gap: 14px; justify-content: flex-start; } #linkPage .group:last-child { margin-bottom: 4px; } #linkPage h3 small { margin-left: 10px; font-size: 12px; font-weight: 400; } .lnk > svg { width: 20px; height: 20px; margin-right: -2px; } .lnk:not(.on) > svg { stroke: var(--muted); }
+  html.appset .card .lnk { min-height: 50px; gap: 14px; justify-content: flex-start; } #linkPage .group:last-child { margin-bottom: 4px; } :is(#linkPage, #petPage) h3 small { margin-left: 10px; font-size: 12px; font-weight: 400; } .lnk > svg { width: 20px; height: 20px; margin-right: -2px; } .lnk:not(.on) > svg { stroke: var(--muted); }
   .lnk .ln-s { margin: 1px 0 0; font-size: 12px; line-height: 18px; } .lnk .ln-s.st { display: flex; }
   html.appset.appset main :is(.lnk, .ln-it) .sound-btn { height: 26px; padding: 0 12px; font-size: 12px; line-height: 18px; }
   .ln-apps { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; padding: 0 0 10px 32px; } .ln-apps[hidden] { display: none; } .ln-apps > p { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 18px; color: var(--muted); }
@@ -1939,6 +1948,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   <button class="sat sat-r" id="satLinks" type="button" aria-label="捷徑選單" aria-expanded="false" aria-controls="pnLinks">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.6"/><rect x="14" y="4" width="6" height="6" rx="1.6"/><rect x="4" y="14" width="6" height="6" rx="1.6"/><rect x="14" y="14" width="6" height="6" rx="1.6"/></svg><svg class="pc-ico" viewBox="0 0 24 24" aria-hidden="true"></svg><span class="tm-ring" id="pcRing" aria-hidden="true"></span><em id="pcBadge"></em><span class="cap-t" data-dyn aria-live="polite"></span>
   </button>
+  <canvas class="pet" id="pet" aria-hidden="true" hidden></canvas>
   <div class="sidebox sb-l" id="sideL" aria-hidden="true"></div>
   <div class="sidebox sb-r" id="sideR" aria-hidden="true"></div>
   <p class="desk-hint">滑鼠移到島上會展開，按住可以拖到別的位置；按 ■ 停止可以看沒播歌的樣子</p>
@@ -1955,6 +1965,7 @@ else if (!new URLSearchParams(location.search).has("appset")) { document.documen
   <button type="button" data-p="lyr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg>歌詞</button>
   <button type="button" data-p="pos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="12" rx="2.500"/><path d="M9.500 8.500h5M9 20h6"/></svg>位置</button>
   <button type="button" data-p="saver" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="12" rx="2.500"/><path d="M9 20h6M14.800 12.700a3.700 3.700 0 1 1-4.500-5 3 3 0 0 0 4.500 5z"/></svg>待機畫面</button>
+  <button type="button" data-p="pet" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 19.500V6l4.300 3.200h6.400L19.500 6v13.500z"/><path d="M9.300 13.200v1M14.700 13.200v1M11 16.500h2"/></svg>小貓</button>
   <p>小圓</p>
   <button type="button" data-p="cal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>行程</button>
   <button type="button" data-p="links"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.600"/><rect x="14" y="4" width="6" height="6" rx="1.600"/><rect x="4" y="14" width="6" height="6" rx="1.600"/><rect x="14" y="14" width="6" height="6" rx="1.600"/></svg>捷徑</button>
@@ -2395,6 +2406,7 @@ const EN = {
   "下載 Windows 版": "Download for Windows", "免費，不用登入，也不用 Premium。要有 Windows 10 或 11 和 Spotify 電腦版（網頁版不行）": "Free, no login or Premium. Needs Windows 10 or 11 and the Spotify desktop app.",
   "有新功能": "New feature", "提醒說完就換": "after this reminder", "換好了": "Updated", "{x}，按這裡看怎麼用": "{x}. Click to see how", "{x}，按這裡換": "{x}. Click to switch", "按這裡換": "Click to switch", "換上": "Switch", "按這裡看怎麼用": "Click to see how", "換不了": "Couldn't switch", "連不到網站，等一下再按右鍵重新載入": "Can't reach the site. Right-click the island later and choose Reload",
   "複製要貼的話": "Copy the prompt", "自己寫程式": "Write your own", "照平常用 Claude Code 就好，不用再設定。它在等你按允許或回答時，島右邊的小圓變橘色，點一下跳到那個視窗；跑超過 2 分鐘的，做完會說一聲；額度用完會寫幾點恢復。": "Just use Claude Code as usual. When it needs you, the bubble on the right of the island turns orange. Click it to jump to that window. Work that runs over 2 minutes says when it's done, and if you hit your usage limit it shows when it resets.", "接上耳機時，島右邊會說還剩多少，剩 20% 以下再說一次。平常想看，把滑鼠停在島右邊的捷徑小圓。有些裝置不會回報電量，就不會列出來。": "Connect your headphones and the island says how much is left, then again at 20%. To check any time, hover the shortcuts bubble on the right. Devices that don't report a level aren't listed.", "照平常下載就好。存好時島右邊會說一聲，點那則就打開資料夾。存到別的資料夾的不會說。": "Just download as usual. The island says when a file is ready. Click it to open the folder. Files saved elsewhere aren't mentioned.", "在下面勾選程式，之後它跳通知，島右邊也會說。沒看到要的程式，等它跳過一次通知就會列出來。": "Tick apps below, and their notifications also show on the island. If an app is missing, it appears here after its next notification.", "不用做什麼。用 Teams、Meet、Zoom 開會時，提醒先收著，開完一次說。不是開會卻被算進去，就按這一列的「這個不算」。": "Nothing to do. Reminders wait while you're in Teams, Meet or Zoom, then come together afterwards. If something isn't a meeting, press \"Not a meeting\" on this row.", "按 Win＋N 打開通知中心，開「專注」或「勿擾」，島就先不提醒，關掉後一次說。": "Press Win+N and turn on Focus or Do not disturb. The island holds reminders until you turn it off.", "最快的方法：把一段話貼給 Claude Code，它會列選項問你要接什麼，也會看你在做什麼，幫你想幾個。選好它就接。自己會寫程式的，看下面的範例。": "The quickest way: paste a prompt into Claude Code. It asks what to connect, and suggests a few things based on what you do. Pick, and it sets them up. If you write code, see the examples below.", "Claude 不會自己去看，要先告訴它行程放在哪。把一段話貼給 Claude Code，它就會說你這週有什麼事。": "Claude won't look by itself, so tell it where your plans are. Paste a prompt into Claude Code and it tells you what's on this week.",
+  "小貓": "Cat", "讓小貓住在島上": "Keep a cat on the island", "從島的左端探出頭。滑鼠移到島上、島展開時牠先縮下去，收起來再出來": "It peeks out at the left end. When the island opens it ducks down, and comes back when the island closes", "花色": "Coat", "牠會做什麼": "What it does", "按了就在島上做 5 秒給你看": "Click one to see it on the island for 5 seconds", "平常：看看四周": "Usually: looks around", "放歌：跟著拍": "Music: taps along", "期限快到：嚇到": "Deadline near: startled", "打勾：歡呼": "Done: cheers", "半夜、沒人用：睡覺": "Late night or away: sleeps",
   "待機畫面": "Idle screen", "歌詞的字體": "Lyrics font", "要比 Windows 自動關螢幕的時間短，不然螢幕先關就看不到": "Keep this shorter than the time Windows takes to turn off the screen, or you won't see it", "像素字": "Pixel", "沒人用電腦時蓋滿螢幕": "Fill the screen when nobody is using the computer", "放歌時是封面和歌詞。動一下滑鼠就收，看影片、開會、玩遊戲時不會出現。要離開的話，按島右下角的月亮馬上出現": "Cover and lyrics while music plays. Move the mouse to close it. It stays away during videos, meetings and games. When you leave, press the moon at the bottom right of the island to show it right away", "碰了要輸入密碼": "Ask for the password afterwards", "碰到滑鼠或鍵盤就鎖住電腦。剛出現的 5 秒內不算，用遠端桌面連進來時不鎖": "Any touch locks the computer. The first 5 seconds don't count, and it never locks over Remote Desktop", "離開：馬上出現待機畫面": "Leave: show the idle screen now", "離開：馬上出現待機畫面，碰了要輸入密碼": "Leave: show the idle screen now and ask for the password afterwards", "多久沒動才出現": "Show after", "1 分鐘": "1 minute", "3 分鐘": "3 minutes", "5 分鐘": "5 minutes", "10 分鐘": "10 minutes", "20 分鐘": "20 minutes", "沒放歌時也出現": "Show without music too", "時鐘、日期和下一個行程": "Clock, date and your next event", "現在看一次": "Try it now", "看一次": "Try", "樣子": "Style", "有貓的": "With a cat", "貓的花色": "Cat", "舞台": "Stage", "大封面和捲動的歌詞": "Large cover, scrolling lyrics", "日蝕": "Eclipse", "光走完一圈就是一首歌": "One lap of light is one song", "窗光": "Window light", "照現在的時間換成陽光或月光": "Sun or moon, by the time of day", "直書": "Vertical", "由上往下、由右往左": "Top to bottom, right to left", "漸層": "Gradient", "貓坐在封面上": "A cat on the cover", "紙箱": "Box", "貓從箱子裡探頭": "A cat in a box", "黑膠": "Vinyl", "唱完的歌詞刻進唱片": "Sung lines are cut into the record", "拍飛": "Swat", "唱完的歌詞被貓拍走": "The cat swats sung lines away", "照樣子": "Match style", "三花": "Calico", "黑貓": "Black", "橘貓": "Orange", "灰白": "Gray and white",
   "跳到": "Jump to", "樣式": "Styles", "字體、動畫": "Text & motion", "顏色、背景": "Colors", "歌詞的樣子": "Look", "島": "Island", "小圓": "Bubbles", "連動": "Integrations", "島上會說": "Shown on the island", "先不提醒": "Hold reminders", "給別的程式": "For other programs", "藍牙耳機和電量": "Bluetooth headphones", "下載完成": "Finished downloads", "別的程式的通知": "App notifications", "開會時先不提醒": "During meetings", "Windows 專注模式": "Windows focus", "開放接口": "Local API", "讓電腦上的 Claude 看我打的行程": "Let Claude on this PC read my plans", "重要的照樣會跳，其他的結束後一次說": "Important ones still show. The rest come together afterwards", "只有這台電腦連得到，要有金鑰。不能執行指令、不能開檔案": "Reachable only from this PC, with a key. It can't run commands or open files.", "怎麼用": "How to use it", "範例、island.py、試一則、換金鑰": "Examples, island.py, a test, new key", "複製範例": "Copy an example", "貼上去跑，島的右邊會說「跑完了」": "Paste and run it: the island says it's done", "Python 小檔": "Python helper", "放在自己的程式旁邊，一行就能用": "Put it next to your script and use one line", "存 island.py": "Save island.py", "送一則試試看": "Send a test", "送出": "Send", "金鑰": "Key", "等於密碼，外流了才要換": "Like a password. Change it only if it leaked.", "換一把金鑰": "New key", "舊的會不能用，再按一次": "Old key stops working. Press again", "完整說明": "Full guide", "打開網頁": "Open page", "去打開": "Turn on", "這個不算": "Not a meeting", "不算開會": "not a meeting", "改回來": "Undo", "存好了": "Saved", "送出了": "Sent", "結束後會說": "Held for later", "多了「連動」，按這裡看看": "Integrations are here. Click to see", "沒有成功": "Didn't work", "在等你的一直亮著，做完了說一聲": "Stays lit while Claude needs you, tells you when it's done", "接上、快沒電時說一次，滑過捷徑小圓也看得到電量": "Says when they connect or run low. Hover the shortcuts bubble for levels", "藍牙": "Bluetooth", "看藍牙裝置的電量": "Check Bluetooth battery", "「連動」打開「藍牙耳機和電量」，滑過島右邊的捷徑小圓": "Turn on Bluetooth headphones in Integrations, then hover the shortcuts bubble on the right", "下載好說一次，點了打開資料夾": "Says when a file is ready. Click to show it", "選幾個程式，Windows 的通知也放到島上": "Pick apps whose Windows notifications show here too", "有程式用麥克風、鏡頭時先收著，結束再說": "Quiet while an app uses the mic or camera", "專注、勿擾打開時先收著。一直開著的勿擾不算": "Quiet once focus or Do not disturb turns on (not if it's always on)", "讓這台電腦上的程式送通知、進度、問題到島上": "Programs on this PC can send notices, progress and questions", "在島上打的行程、待辦，這台電腦上的 Claude 也讀得到": "Claude on this PC can read plans and to-dos typed on the island", "這台沒有裝 Claude Code": "Claude Code isn't on this PC", "Claude Code 太舊，更新後就能用": "Update Claude Code to use this", "這台沒有藍牙，或藍牙關著": "No Bluetooth, or it's off", "找不到「下載」資料夾": "Can't find the Downloads folder", "這版 Windows 不支援": "Not supported on this Windows version", "Windows 還沒開放讀通知": "Windows hasn't allowed reading notifications", "找不到可以用的埠": "No free port", "讀不到，關掉再打開試試": "Can't read it. Try off and on", "{n} 個": "{n} open", "{n} 個在跑": "{n} running", "現在沒有開著的": "None open now", "現在沒接耳機": "None connected now", "看「{x}」資料夾": "Watching the {x} folder", "還沒選程式": "No apps picked yet", "{x} 在用鏡頭": "{x} is using the camera", "{x} 在用麥克風": "{x} is using the mic", "現在沒在開會": "Not in a meeting", "現在開著": "On now", "勿擾一直開著，不算": "Do not disturb is always on (ignored)", "現在沒開": "Off now", "埠 {n}": "Port {n}", "最近：{x}，{t}": "last: {x}, {t}", "別的程式": "another program", "{t}前": "{t} ago", "{n} 件行程、{m} 件待辦": "{n} plan(s), {m} to-do(s)", "還沒看到通知。有程式跳過一次通知，就會列在這裡": "No notifications yet. An app shows up here after its first one", "更多": "More", "兩側歌詞離邊": "Side lyrics", "開機和顯示": "Startup and display", "備份和版本": "Backup and version",
   "存到電腦": "Save fonts", "跳出距離、歪斜、彈性": "Jump, tilt, bounce", "展開的彈性和時間": "Bounce and speed", "濃度、模糊、圓角": "Tint, blur, corners", "島上的功能在哪裡": "Where things are on the island", "加行程、計時、整首歌詞、音量、右鍵": "Events, timers, full lyrics, volume, right-click",
@@ -3204,6 +3216,11 @@ if (APPSET) {
     <div class="group"><h3>有貓的</h3><div class="svpick">${["plain", "box", "vinyl", "flow"].map(svBtn).join("")}</div></div>
     <div class="group" id="svCoatG"><h3>貓的花色</h3><div class="svcoat">${Object.keys(SV_COAT).map(k => `<button class="sound-btn" type="button" data-coat="${k}">${SV_COAT[k]}</button>`).join("")}</div></div>`);
   svp.id = "svPage"; svp.hidden = true; edge.after(svp); put("saver", svp);
+  // 小貓：跟待機畫面同一個條件才打開
+  const ptp = mk("", `<div class="group"><div class="card"><label class="check"><input type="checkbox" id="ptOn"><span class="tx"><span class="nm">讓小貓住在島上</span><span class="note">從島的左端探出頭。滑鼠移到島上、島展開時牠先縮下去，收起來再出來</span></span></label></div></div>
+    <div class="group"><h3>花色</h3><div class="ptpick">${Object.keys(SV_COAT).filter(k => k).map(k => `<button type="button" data-pcoat="${k}"><canvas></canvas>${SV_COAT[k]}</button>`).join("")}</div></div>
+    <div class="group"><h3>牠會做什麼<small>按了就在島上做 5 秒給你看</small></h3><div class="svcoat">${[["look", "平常：看看四周"], ["beat", "放歌：跟著拍"], ["scared", "期限快到：嚇到"], ["yay", "打勾：歡呼"], ["sleep", "半夜、沒人用：睡覺"]].map(([k, n]) => `<button class="sound-btn" type="button" data-pact="${k}">${n}</button>`).join("")}</div></div>`);
+  ptp.id = "petPage"; ptp.hidden = true; svp.after(ptp); put("pet", ptp);
 }
 const NOW_LYR = { loading: "找歌詞中…", word: "找到了，有逐字時間", line: "找到了", inst: "純音樂", none: "歌詞網站（LRCLIB）沒有這首", offline: "連不到歌詞網站，稍後會再找" };
 function renderNow() {
@@ -3227,7 +3244,7 @@ function showPage(p) {
   document.documentElement.classList.toggle("nopv", ["pos", "links", "cal", "link", "app", "saver"].includes(p)); applyPos(); drawWall(); fit();
   scrollTo({ top: 0, behavior: "instant" });
   if (p === "home") syncQuick();
-  if (p === "saver") svDraw();
+  if (p === "saver") svDraw(); if (p === "pet") petDraw();
   linkTick();
 }
 const setPad = () => document.documentElement.classList.contains("nopv") ? 16 : desk.offsetHeight + 36;   // 預覽和它外圈蓋住的高度，捲過去時要讓開
@@ -4004,6 +4021,7 @@ function natW(text, px) {
 const maxOpenW = () => Math.min((APPSET ? desk.clientWidth : window.innerWidth) * .9, 640);
 const maxPillW = () => Math.min(maxOpenW(), Math.max(180, window.innerWidth - 16 - ($("satCal").hidden && $("satLinks").hidden ? 0 : 92)));
 // 展開時跳重要提醒：島長高一點，歌詞、進度條、播放鍵往下推，不會被提醒蓋住
+var PET = { on: false, w: 0, mood: "", t0: 0, yay: -1e9, glad: 0, act: null, raw: null, tm: 0 };   // 住在島上的小貓；w：島要多寬（見 petSync）。fit 會用到，所以放前面
 function ntRoom(ow) {
   let up = 0;
   if (noticeOn && noticeImp && island.classList.contains("open")) {
@@ -4065,7 +4083,7 @@ function fit() {
   let h = S.height > 36 ? Math.max(S.height, need + 6) : S.showNext && !roll ? need + 16 : Math.max(38, lh + 14 + (pk ? lh * 1.8 : 0));
   // 封面跟著島高放大（跟 CSS 的 .compact .cover 同一條規則）
   const cv = Math.min(64, Math.max(24, h * .62));
-  const maxW = maxOpenW(), maxC = maxPillW();
+  const maxW = maxOpenW(), maxC = maxPillW() - PET.w;
   const fixed = S.widthMode === "fixed";
   const chrome0 = 28 + (S.eq ? 28 : 0) + 6 + (S.anim === "type" ? S.size * .75 : 0);
   const chrome = chrome0 + (S.cover ? cv + 10 : 0) + Math.max(0, (h - cv) * .375 - 14);
@@ -4084,11 +4102,11 @@ function fit() {
   island.style.setProperty("--openW", ow + "px");
   island.style.setProperty("--openH", oh + "px");
   island.style.setProperty("--closedR", h / 2 + "px");
-  desk.style.setProperty("--iw", Math.min(w, maxC) + "px");
+  desk.style.setProperty("--iw", Math.min(w, maxC) + PET.w + "px");
   desk.style.setProperty("--ih", h + "px");
   const w0 = Math.min(fixed ? S.width : w, maxC);   // 收合時最後會長到的寬度
   if (open) { w = ow; h = oh; }
-  const wNew = Math.min(w, open ? maxW : maxC);
+  const wNew = open ? Math.min(w, maxW) : Math.min(w, maxC) + PET.w;
   if (springNow === "line" && wNew < parseFloat(island.style.width)) { desk.style.setProperty("--dW", springs.lineIn.w.d); desk.style.setProperty("--eW", springs.lineIn.w.e); }
   island.style.width = wNew + "px";
   island.style.height = h + "px";
@@ -4115,9 +4133,9 @@ function fit() {
     const px = S.size * (xl ? 1.35 : 1), base = rl.clientWidth;
     if (!base) return;
     // 用島最後會長到的寬度算：島還在彈開時比較窄，用當下的寬度字會先縮小一陣子再放大回來
-    const target = xl ? Math.min(ow, maxW) : w0, avail = base + (xl === open ? target - island.offsetWidth : 0);
+    const target = xl ? Math.min(ow, maxW) : w0 + PET.w, avail = base + (xl === open ? target - island.offsetWidth : 0);
     // 前後句照「輪到它唱時」的寬度先縮好，換句時字才不會突然變大變小
-    const availN = xl || fixed ? avail : avail + maxC - target, floor = Math.max(.6, Math.min(1, 11 / px));
+    const availN = xl || fixed ? avail : avail + maxC - w0, floor = Math.max(.6, Math.min(1, 11 / px));
     for (let j = Math.max(0, cur - 4); j <= cur + 4 && j < box._rls.length; j++) {
       const o = box._rls[j], a = j === cur ? avail : availN, nat = natW(LRC[j][1], px);
       let fs = Math.min(1, Math.max(floor, (a - 2) / nat));
@@ -4519,13 +4537,13 @@ function fitSide() {
   meas.style.font = `500 13px ${F}`; meas.textContent = $("smArtist").textContent + (nt ? " · " + nt : "");
   w += 8 + Math.ceil(meas.getBoundingClientRect().width);
   const h = S.height > 36 ? S.height : 38, cv = Math.min(64, Math.max(24, h * .62));
-  w = Math.min(maxPillW(), Math.max(150, w + 28 + (S.cover ? cv + 10 : 0) + (S.eq ? 28 : 0) + 6 + Math.max(0, (h - cv) * .375 - 14)));
+  w = Math.min(maxPillW() - PET.w, Math.max(150, w + 28 + (S.cover ? cv + 10 : 0) + (S.eq ? 28 : 0) + 6 + Math.max(0, (h - cv) * .375 - 14)));
   lyHide();
   const ow = Math.min(maxW, Math.max(400, w + 60)), oh = 142 + nextH() + ntRoom(ow);
   island.style.setProperty("--openW", ow + "px"); island.style.setProperty("--openH", oh + "px");
   island.style.setProperty("--closedR", h / 2 + "px");
-  desk.style.setProperty("--iw", w + "px"); desk.style.setProperty("--ih", h + "px");
-  island.style.width = (open ? ow : w) + "px"; island.style.height = (open ? oh : h) + "px";
+  desk.style.setProperty("--iw", w + PET.w + "px"); desk.style.setProperty("--ih", h + "px");
+  island.style.width = (open ? ow : w + PET.w) + "px"; island.style.height = (open ? oh : h) + "px";
   sideClear();
 }
 // 兩側歌詞周圍多留多少（px）：平常貼著字；字跳出去、往下掉的那一秒多放大，不然會被視窗邊緣切掉。
@@ -5434,8 +5452,8 @@ function rowNotice() {
 }
 // 沒播歌、或提醒蓋過收合的島時，島的大小照這些內容算
 function fitAlt() {
-  const open = island.classList.contains("open"), maxW = maxOpenW(), maxC = maxPillW();
-  const ntc = noticeOn && !open, wel = island.classList.contains("welcome");
+  const open = island.classList.contains("open"), maxW = maxOpenW(), maxC = maxPillW() - PET.w;
+  const pw = PET.w, ntc = noticeOn && !open, wel = island.classList.contains("welcome");
   meas.style.font = `${ntc || wel ? 600 : 500} 14px "Inter", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei"`;
   let w, rows = 0, colH = 0;
   if (wel) {
@@ -5445,8 +5463,8 @@ function fitAlt() {
     w = Math.max(a, Math.ceil(meas.getBoundingClientRect().width)) + 16 + 18 + 10 + 20 + 4;
     w = Math.min(w, maxC);
     island.style.setProperty("--closedR", "30px");
-    desk.style.setProperty("--iw", w + "px"); desk.style.setProperty("--ih", "60px");
-    island.style.width = w + "px"; island.style.height = "60px";
+    desk.style.setProperty("--iw", w + pw + "px"); desk.style.setProperty("--ih", "60px");
+    island.style.width = w + pw + "px"; island.style.height = "60px";
     return;
   }
   const big = ntc && island.classList.contains("ntbig"), lines = big ? $("ntText").textContent.split("\n") : [];
@@ -5481,7 +5499,7 @@ function fitAlt() {
   w = Math.min(Math.max(w, 150), maxC);
   const h = big ? 22 + 27 * rows + 26 + colH : ntc ? 42 : 38;
   island.style.setProperty("--closedR", Math.min(h / 2, 30) + "px");
-  desk.style.setProperty("--iw", w + "px");
+  desk.style.setProperty("--iw", w + pw + "px");
   desk.style.setProperty("--ih", h + "px");
   let ow = w, oh = h;
   if (idle) {
@@ -5497,7 +5515,7 @@ function fitAlt() {
     island.style.setProperty("--openW", ow + "px");
     island.style.setProperty("--openH", oh + "px");
   }
-  island.style.width = (open && idle ? ow : w) + "px";
+  island.style.width = (open && idle ? ow : w + pw) + "px";
   island.style.height = (open && idle ? oh : h) + "px";
 }
 
@@ -5566,6 +5584,7 @@ const gDoneKey = e => `${e.k}|${e.d0}`;
 function setDone(id, on) {
   const ev = allEvents().find(x => x.id === id);
   if (!ev) return;
+  if (on && !ev.done) PET.glad = performance.now();
   if (!ev.g) { ev.done = on; saveEvents(); return; }
   const old = ymd(new Date(Date.now() - 60 * 864e5));
   gDone = loadGDone();
@@ -8740,7 +8759,7 @@ function presetOf(p) {
 // 換位置：先記下舊的位置，換好後用 translate 從舊位置滑過去（FLIP），錨點換邊也不會跳
 function movePos(np) {
   capOff();
-  const els = [island, $("satCal"), $("satLinks")], before = els.map(el => el.getBoundingClientRect());
+  const els = [island, $("satCal"), $("satLinks"), $("pet")], before = els.map(el => el.getBoundingClientRect());
   desk.classList.add("dragging");
   POS = np; store.set(POS_KEY, POS); applyPos();
   if (APP) appKick(700);
@@ -8787,7 +8806,7 @@ island.addEventListener("click", e => {
   const b = e.target.closest("button");
   if (justDragged || (b && performance.now() - openedAt < 300)) { e.stopPropagation(); e.preventDefault(); }
 }, true);
-const dragEls = [island, $("satCal"), $("satLinks"), $("halo")];
+const dragEls = [island, $("satCal"), $("satLinks"), $("pet"), $("halo")];
 island.addEventListener("pointerdown", e => {
   if (e.button !== 0 || e.target.closest("a, input, select, textarea, .seek, #lrAll")) return;
   drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, app: APP && !APP_FULL };
@@ -10240,7 +10259,7 @@ function syncQuick() {
   $("cnCalGo").textContent = !s || !s.cals ? T("連上 Google 日曆") : ok ? T("管理") : T("去看看"); $("cnCalGo").classList.toggle("go-btn", !!(s && !ok));
 }
 // 找設定：用平常的說法也找得到
-const FIND_MORE = { svLock: "待機 鎖定畫面 鎖屏 上鎖 鎖電腦 密碼 lock screen password", svOn: "待機 螢幕保護程式 鎖定畫面 鎖屏 全螢幕 時鐘 貓 小貓 screensaver lock screen idle cat clock", svMin: "待機 螢幕保護程式 幾分鐘 screensaver idle", svIdle: "待機 時鐘 沒播歌 clock idle screensaver", svTry: "待機 預覽 試試看 preview screensaver", ln_claude: "claude code ai 等我 跑完 做完 session 工作階段 終端機 連動 電腦", ln_bt: "藍牙 耳機 電量 沒電 電池 airpods bluetooth headphone battery 連動 電腦", ln_dl: "下載 下載好 下載通知 下載完通知 download 連動 電腦", ln_toast: "通知 line outlook discord teams 訊息 信 notification 連動 電腦", ln_meet: "開會 會議 麥克風 鏡頭 視訊 zoom teams meet 勿擾 不要吵 安靜 打擾 連動 meeting mute", ln_focus: "專注 勿擾 不要吵 安靜 打擾 focus disturb 連動", ln_api: "接口 api 開放 http webhook python 程式 腳本 訓練 進度 金鑰 key 連動 自動化 autohotkey", ln_agenda: "claude 行程 待辦 agenda 連動 讀", sideInk: "黑色 白色 看不清楚 看不到字 顏色 字色 color", font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島 隱藏 hide", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 介面 language english", size: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", sideSize: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", weight: "粗體 細 bold", sideAvoid: "擋住 擋到 蓋住 遮住 點不到 讓開 滑鼠 cover block", sideZh: "直的 橫的 直式 橫式 直排 橫排 vertical horizontal", anim: "動畫 效果 換行 animation", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚 transparent opacity", blur: "霧 看不清楚",
+const FIND_MORE = { ptOn: "桌寵 寵物 小貓 貓 貓咪 像素 pet cat desktop pet mascot", svLock: "待機 鎖定畫面 鎖屏 上鎖 鎖電腦 密碼 lock screen password", svOn: "待機 螢幕保護程式 鎖定畫面 鎖屏 全螢幕 時鐘 貓 小貓 screensaver lock screen idle cat clock", svMin: "待機 螢幕保護程式 幾分鐘 screensaver idle", svIdle: "待機 時鐘 沒播歌 clock idle screensaver", svTry: "待機 預覽 試試看 preview screensaver", ln_claude: "claude code ai 等我 跑完 做完 session 工作階段 終端機 連動 電腦", ln_bt: "藍牙 耳機 電量 沒電 電池 airpods bluetooth headphone battery 連動 電腦", ln_dl: "下載 下載好 下載通知 下載完通知 download 連動 電腦", ln_toast: "通知 line outlook discord teams 訊息 信 notification 連動 電腦", ln_meet: "開會 會議 麥克風 鏡頭 視訊 zoom teams meet 勿擾 不要吵 安靜 打擾 連動 meeting mute", ln_focus: "專注 勿擾 不要吵 安靜 打擾 focus disturb 連動", ln_api: "接口 api 開放 http webhook python 程式 腳本 訓練 進度 金鑰 key 連動 自動化 autohotkey", ln_agenda: "claude 行程 待辦 agenda 連動 讀", sideInk: "黑色 白色 看不清楚 看不到字 顏色 字色 color", font: "字型 換字體 font", autostart: "自動開 自動打開 開機 startup", hideIdle: "不見 消失 藏起來 看不到島 隱藏 hide", glass: "截圖 錄影 錄影拍不到 拍不到 透明 玻璃 screenshot", langRow: "語言 英文 中文 介面 language english", size: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", sideSize: "變大 變小 字大 字小 調大 調小 字級 大小 放大 縮小 文字 太小 太大 看不清楚 size bigger smaller", weight: "粗體 細 bold", sideAvoid: "擋住 擋到 蓋住 遮住 點不到 讓開 滑鼠 cover block", sideZh: "直的 橫的 直式 橫式 直排 橫排 vertical horizontal", anim: "動畫 效果 換行 animation", material: "透明 玻璃 底色 背景", alpha: "透明度 太透明 看不清楚 transparent opacity", blur: "霧 看不清楚",
   panelTone: "行程顏色 捷徑顏色 日曆顏色 行程的顏色 預覽 面板 背景 底色 亮色 淺色 暗色 深色 淺色模式 深色模式 暗色模式 白色 黑色 太暗 太黑 theme light dark panel", calClear: "清空行程 清掉行程 刪掉全部行程 全部刪掉 清除 clear plans delete plans", lkReset: "重設 還原 捷徑", springDur: "展開太慢 展開太快 展開速度 動畫太慢 動畫太快 動畫速度 打開太慢 animation", sideEn: "英文歌詞", fontEn: "英文歌詞 英文字", fontJa: "日文歌詞 日文字", widthMode: "太長 太寬 太短 變窄 變短 變長 變寬 長度 寬 wide narrow width", radius: "圓 方", colorMode: "顏色 文字顏色", width: "長度 寬 太長 太寬 太短 變窄 變短 變長 變寬 wide narrow", height: "大小 高", posSel: "右邊 左邊 上方 下方 中間 換位置 島的位置 移動 搬 上面 下面 靠左 靠右 左 右 角落 position move", lyrOff: "太快 太慢 慢 快 延遲 對不上 同步 提早 歌詞慢 歌詞快 對拍 late early delay sync", toTrad: "簡體 繁體 翻譯", cover: "圖片 封面 專輯圖 專輯封面 artwork", eq: "跳動 音樂",
   xpStyle: "展開樣式 展開版型 展開 lyricify 雙欄 大封面 舞台 播放器 expand", xpHome: "", calHold: "通知 提醒 一直 停留 消失 自動收 太快不見 reminder", calHoldAll: "通知 提醒 一直 停留 消失 自動收 太快不見 確認 每一則 全部 沒看到 漏掉 掛機 reminder keep dismiss", calRemind: "關掉提醒 關提醒 不要提醒 turn off reminders 通知 提醒 跳出來 自己跳 一直跳 勿擾 安靜 不要吵 打擾 reminder notification", calEarly: "通知 提醒 10分鐘 十分鐘 reminder", calAuto: "通知 提醒 提前 提早幾天 幾天前 提早提醒 reminder", modCal: "行事曆 關掉 小圓 不要行程 不要日曆 schedule hide calendar turn off calendar", modLinks: "關掉 小圓", gcalBox: "moodle canvas outlook todoist icloud ics ical 訂閱 學校 作業 數位學習 平台 行事曆 google日曆 綁定 連動 連接 同步 google calendar 帳號 移除 拿掉 刪掉 連日曆 日曆 disconnect remove", cnSp: "spotify 綁定 連動 連接 登入 帳號 音樂", lkAdd: "連結 網址 網站 捷徑 加網站 書籤 bookmark", localFonts: "離線 沒網路 下載 字體下載 存到電腦", sideEdge: "離邊 靠邊 邊緣 往中間 往外 edge margin", sideTop: "離邊 離上面 往下 往上 margin", hzEdge: "離邊 靠邊 邊緣 margin", hzTop: "離邊 往下 往上 margin" };
 // 不是一個欄位、但常會找的
@@ -10394,8 +10413,8 @@ $("tGear").addEventListener("click", () => { setPinned(false, false); setOpen(fa
 const SV_OK = !!(window.pywebview?.api?.full && window.pywebview.api.screen && window.pywebview.api.away);
 var SV = { on: false, cover: false, off: false, try: store.get("saverTry", 0), bad: 0, lrc: null, ln: 0, tk: null, at: 0, from: null, born: 0, mode: "", ready: false, guard: false, locking: false };   // on：要蓋著；cover：視窗真的放大了；off：螢幕關著；mode：try 看一次、away 按了離開；ready：碰了會收；guard：收之前先鎖住電腦
 const svCfg = () => { const v = store.get("saver", {}); return { on: false, style: "stage", coat: "", face: "", min: 10, idle: true, lock: false, ...(v && typeof v === "object" ? v : {}) }; }, svWait = ms => new Promise(r => setTimeout(r, ms));
-let svP = null;
-const svLoad = () => svP ||= new Promise((res, rej) => { const L = ["kit", "mochi", "pixel", "roll", "simple", "elegant", "saver"]; let n = 0; L.forEach(f => { const el = document.createElement("script"); el.async = false; el.src = `saver/${f}.js`; el.onload = () => { if (++n === L.length) typeof Saver === "undefined" ? rej(Error("saver")) : res(); }; el.onerror = () => { svP = null; rej(Error("saver/" + f)); }; document.head.append(el); }); });
+const svJs = {}, svFile = f => svJs[f] ||= new Promise((res, rej) => { const el = document.createElement("script"); el.src = `saver/${f}.js`; el.onload = res; el.onerror = () => { delete svJs[f]; el.remove(); rej(Error("saver/" + f)); }; document.head.append(el); });
+const svLoad = async (L = ["kit", "mochi", "pixel", "roll", "simple", "elegant", "saver"]) => { for (const f of L) await svFile(f); };   // 照順序，後面的用得到前面的
 // 現在播到哪。key 一樣就是同一個畫面，變了（換歌、歌詞找到了、調了時間）才重新準備
 function svSong() {
   const s = spTrack, now = performance.now(); if (idle || !s) return null;
@@ -10470,6 +10489,51 @@ if (APPSET) {
   $("svTry").addEventListener("click", () => store.set("saverTry", Date.now()));
   $("svPage").addEventListener("click", e => { const b = e.target.closest("[data-sv], [data-coat], [data-face]"), d = b && b.dataset; if (b) save(d.sv ? { style: d.sv } : "face" in d ? { face: d.face } : { coat: d.coat }); });
   if (SV_OK) { $("svLockL").hidden = !pywebview.api.lock; $("svPage").hidden = false; document.querySelector('#setnav [data-p="saver"]').hidden = false; }
+}
+// ---------- 住在島上的小貓 ----------
+// 島的左端探出一隻貓（saver/pet.js），島寬 50px、字往右讓。看島現在在做什麼換心情：要緊的提醒嚇到、打勾歡呼、放歌拍手、半夜和沒人用電腦時睡覺
+const petCfg = () => { const v = store.get("pet", {}); return { on: false, coat: "calico", ...(v && typeof v === "object" ? v : {}) }; }, PET_MIN = matchMedia("(prefers-reduced-motion: reduce)");
+async function petSync() {
+  const raw = localStorage.getItem("lyricIsland.pet") || "", a = store.get("petTry", null);
+  if (a && a.t !== PET.seen) { if (PET.seen !== undefined && Date.now() - a.t < 8000) PET.act = { mood: a.mood, end: performance.now() + 5000 }; PET.seen = a.t; } else if (PET.seen === undefined) PET.seen = 0;
+  if (raw === PET.raw) return;
+  const c = petCfg();
+  if (c.on) try { await svLoad(["kit", "mochi", "pixel", "pet"]); } catch { return; }   // 載不到：下一秒再試
+  PET.raw = raw; PET.coat = c.coat; const was = PET.on; PET.on = c.on; if (was === c.on) { petTick(); return; }
+  PET.w = c.on ? 50 : 0; $("pet").hidden = !c.on; island.classList.toggle("pet-in", c.on); useSpring("open"); fit(); if (APP) appKick(700);
+  petTick();
+}
+function petMood() {
+  const now = performance.now(), h = new Date().getHours();
+  if (PET.glad) { if (now - PET.glad < 6e4) PET.yay = now; PET.glad = 0; }   // 島展開著打勾的，收起來才歡呼
+  if (PET.act) { if (now < PET.act.end) return PET.act.mood; PET.act = null; }
+  if (now - PET.yay < 2600) return "yay";
+  if (noticeOn) return noticeImp && !island.classList.contains("ntord") ? now - noticeAt < 6000 ? "scared" : "worry" : "read";
+  if (playing && !idle) return "beat";
+  return h < 6 || idleSec > 300 ? "sleep" : "look";
+}
+function petTick() {
+  clearTimeout(PET.tm); if (!PET.on) return;
+  const cl = island.classList, hid = cl.contains("open") || cl.contains("app-hide") || SV.on || document.hidden; let ms = 300;
+  if (!hid) {
+    const m = petMood(), now = performance.now() / 1000, n = (o, k, d) => parseFloat(o.style.getPropertyValue(k)) || d; if (m !== PET.mood) { PET.mood = m; PET.t0 = now; }
+    try { ms = Pet.draw($("pet"), m === "scared" && PET_MIN.matches ? "worry" : m, PET_MIN.matches ? 0 : now - PET.t0, { coat: PET.coat, dpr: devicePixelRatio || 1, h: n(desk, "--ih", 38), r: n(island, "--closedR", 19), ink: m === "sleep" ? getComputedStyle(island).color : "" }); } catch (e) { console.error(e); ms = 5000; }
+    if (PET_MIN.matches) ms = 500;
+  }
+  PET.tm = setTimeout(petTick, ms);
+}
+if (SV_OK) { petSync(); setInterval(petSync, 1000); }
+// 設定那一頁
+async function petDraw() {
+  const c = petCfg(); $("ptOn").checked = c.on; document.querySelectorAll("[data-pcoat]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pcoat === c.coat));
+  try { await svLoad(["kit", "mochi", "pixel", "pet"]); } catch { return; }
+  document.querySelectorAll("[data-pcoat] canvas").forEach(cv => Pet.draw(cv, "look", 1, { coat: cv.parentNode.dataset.pcoat, dpr: 1.5 * (devicePixelRatio || 1), r: 0, force: 1 }));
+}
+if (APPSET && SV_OK) {
+  const save = o => { store.set("pet", { ...petCfg(), ...o }); petDraw(); petSync(); };
+  $("ptOn").addEventListener("change", e => save({ on: e.target.checked }));
+  $("petPage").addEventListener("click", e => { const b = e.target.closest("[data-pcoat], [data-pact]"); if (!b) return; if (b.dataset.pcoat) { save({ coat: b.dataset.pcoat }); return; } if (!petCfg().on) save({ on: true }); store.set("petTry", { mood: b.dataset.pact, t: Date.now() }); petSync(); });
+  $("petPage").hidden = false; document.querySelector('#setnav [data-p="pet"]').hidden = false;
 }
 function appInit() {
   const go = () => {
