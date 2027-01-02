@@ -45,6 +45,7 @@ user32.SetWindowPos.argtypes = [wt.HWND, wt.HWND] + [ctypes.c_int] * 4 + [wt.UIN
 WM_MOVE, WM_SIZE, WM_SETFOCUS, WM_CLOSE, WM_ERASEBKGND = 0x3, 0x5, 0x7, 0x10, 0x14
 WM_MOUSEACTIVATE, WM_DPICHANGED, WM_APP = 0x21, 0x2E0, 0x8000
 WM_SETTINGCHANGE, WM_DISPLAYCHANGE, SPI_SETWORKAREA = 0x1A, 0x7E, 0x2F
+WM_POWERBROADCAST, PBT_POWERSETTINGCHANGE = 0x218, 0x8013
 WS_POPUP, WS_OVERLAPPEDWINDOW = 0x80000000, 0xCF0000
 EX_TOPMOST, EX_TOOLWINDOW, EX_NOREDIRECTIONBITMAP, EX_NOACTIVATE = 0x8, 0x80, 0x200000, 0x8000000
 # 島藏起來或被全螢幕視窗蓋住時，瀏覽器會以為沒人在看而停住，之後就叫不回來，所以關掉這個判斷
@@ -190,13 +191,15 @@ class Window:
     def __init__(self, host, title, size=None, overlay=False, api=None, trusted="", on_external=None, on_closed=None, on_screen=None):
         self.host, self.overlay, self.size = host, overlay, size
         self._api, self._trusted, self._on_external, self._on_closed, self._on_screen = api, trusted, on_external, on_closed, on_screen
-        self.ctrl, self.focusable = None, False
+        self.ctrl, self.focusable, self.dark = None, False, False   # dark：螢幕關著
         ex = EX_TOPMOST | EX_TOOLWINDOW | EX_NOREDIRECTIONBITMAP | EX_NOACTIVATE if overlay else 0
         cw = -0x80000000   # 一般視窗的位置交給 Windows 決定
         pos = (0, 0, 10, 10) if overlay else (cw, 0, 1100, 800)
         self.hwnd = user32.CreateWindowExW(ex, "LyricIslandWindow", title, WS_POPUP if overlay else WS_OVERLAPPEDWINDOW, *pos,
                                            None, None, None, None)
         host._windows[self.hwnd] = self
+        if overlay:
+            winutil.watch_display(self.hwnd)
         self._resize()
         if not overlay:
             winutil.keep_inside(self.hwnd)
@@ -315,6 +318,9 @@ class Window:
         elif msg == WM_DISPLAYCHANGE or (msg == WM_SETTINGCHANGE and wp == SPI_SETWORKAREA):
             if self._on_screen:
                 self._on_screen()
+        elif msg == WM_POWERBROADCAST and wp == PBT_POWERSETTINGCHANGE and lp:
+            off = winutil.display_off(lp)
+            self.dark = self.dark if off is None else off
         elif msg == WM_SETTINGCHANGE and not self.overlay:   # 使用者在 Windows 換了深淺色
             winutil.paint_title(self.hwnd, *PAGE_BG)
         elif msg == WM_CLOSE:

@@ -8,6 +8,7 @@ on:
       - "app/**"
       - "index.html"
       - "materials.js"
+      - "saver/**"
       - "zh-conv.js"
       - "app-version.json"
       - "scripts/island.py"

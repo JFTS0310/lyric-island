@@ -155,6 +155,7 @@ class Api:
         self._side_moved, self._by_side = threading.Event(), False   # 滑鼠在兩側歌詞附近動了
         self._bd = Backdrop()
         self._area = None                      # 視窗現在蓋住的範圍（某個螢幕扣掉工作列，實際像素）
+        self._full = False                     # 待機畫面開著：連工作列一起蓋住
         self._panel_lock = threading.Lock()
         self._seq = 0                          # 面板開關的順序編號，晚到的舊呼叫不理
         self._prev = None                      # 開面板前在用的視窗
@@ -294,9 +295,20 @@ class Api:
     def _cover(self):
         """把視窗蓋在上次放島的那個螢幕（沒有就主螢幕）。在主執行緒跑。"""
         x, y = cfg.get("mon") or (0, 0)
-        left, top, right, bottom = self._area = winutil.work_area(x, y)
+        left, top, right, bottom = self._area = winutil.work_area(x, y, self._full)
         # 下緣少 1 px：剛好蓋滿整個螢幕的話，Windows 會當成全螢幕程式而影響工作列
-        self._win.place(left, top, right, bottom - 1)
+        self._win.place(left, top, right, bottom if self._full else bottom - 1)
+
+    def full(self, on):
+        """待機畫面：on＝連工作列一起蓋住，off＝回到平常的範圍。"""
+        if bool(on) != self._full:
+            self._full = bool(on)
+            self._host.call(self._cover).result(3)
+            self._refresh()
+
+    def screen(self):
+        """待機畫面要不要出現、要不要畫。need：有程式要螢幕一直亮著（影片、視訊會議）；off：螢幕關了、鎖住了。"""
+        return {"need": winutil.display_needed(), "off": self._win.dark or winutil.locked()}
 
     def hop(self):
         """放開拖曳時呼叫：游標在另一個螢幕就把視窗換過去，回傳游標在新視窗裡的位置（網頁像素）；同一個螢幕回 None。"""
@@ -635,7 +647,7 @@ def main():
         zoneinfo.ZoneInfo("Asia/Taipei")
         want = int(sys.argv[sys.argv.index("--check") + 1])
         sys.stdout = sys.stderr = None
-        winutil.end(0 if APP_VERSION >= want and all(os.path.exists(os.path.join(RES, f)) for f in ("index.html", "zh-conv.js", "materials.js")) else 3)
+        winutil.end(0 if APP_VERSION >= want and all(os.path.exists(os.path.join(RES, f)) for f in ("index.html", "zh-conv.js", "materials.js", "saver/saver.js")) else 3)
     inst = "LyricIsland.SingleInstance" + (DATA if os.environ.get("LYRIC_DATA") else "").replace("\\", "/")
     if "--uninstall" in sys.argv:   # Windows 的「設定 → 應用程式 → 解除安裝」
         winutil.end(0 if install.uninstall(DATA, tr, lambda: ask_to_leave(inst), "--quiet" in sys.argv) else 1)

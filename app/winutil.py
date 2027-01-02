@@ -3,6 +3,7 @@ import ctypes
 import ctypes.wintypes as wt
 import sys
 import time
+import uuid
 import winreg
 
 user32, gdi32, kernel32 = ctypes.windll.user32, ctypes.windll.gdi32, ctypes.windll.kernel32
@@ -42,12 +43,12 @@ user32.MonitorFromRect.restype = wt.HMONITOR
 user32.GetMonitorInfoW.argtypes = [wt.HMONITOR, ctypes.c_void_p]
 
 
-def work_area(x, y):
-    """(x, y) 那個螢幕（不在任何螢幕上就找最近的）扣掉工作列的範圍 (左, 上, 右, 下)。"""
+def work_area(x, y, full=False):
+    """(x, y) 那個螢幕（不在任何螢幕上就找最近的）扣掉工作列的範圍 (左, 上, 右, 下)。full：連工作列一起。"""
     m = user32.MonitorFromPoint(wt.POINT(int(x), int(y)), 2)
     mi = _MONITORINFO(ctypes.sizeof(_MONITORINFO))
     user32.GetMonitorInfoW(m, ctypes.byref(mi))
-    w = mi.rcWork
+    w = mi.rcMonitor if full else mi.rcWork
     return w.left, w.top, w.right, w.bottom
 
 
@@ -98,6 +99,44 @@ def presenting():
         return ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) == 0 and state.value in (2, 3, 4)
     except (AttributeError, OSError):
         return False
+
+
+def display_needed():
+    """有程式要螢幕一直亮著（播影片、視訊會議、簡報）。Windows 自己的螢幕保護程式也是看這個決定要不要出現。"""
+    flags = wt.ULONG(0)
+    try:
+        return ctypes.windll.powrprof.CallNtPowerInformation(16, None, 0, ctypes.byref(flags), 4) == 0 and bool(flags.value & 2)   # SystemExecutionState、ES_DISPLAY_REQUIRED
+    except (AttributeError, OSError):
+        return False
+
+
+def locked():
+    """鎖定畫面、換別人登入、遠端桌面斷線、Windows 的螢幕保護程式在跑：這時候畫什麼都沒有人看得到。"""
+    state = ctypes.c_int(0)
+    try:
+        return ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) == 0 and state.value == 1
+    except (AttributeError, OSError):
+        return False
+
+
+def watch_display(hwnd):
+    """螢幕關掉、打開時，這個視窗會收到 WM_POWERBROADCAST（見 display_off）。"""
+    guid = (ctypes.c_ubyte * 16).from_buffer_copy(DISPLAY_STATE)
+    user32.RegisterPowerSettingNotification.argtypes = [wt.HANDLE, ctypes.c_void_p, wt.DWORD]
+    user32.RegisterPowerSettingNotification.restype = wt.HANDLE
+    user32.RegisterPowerSettingNotification(hwnd, guid, 0)
+
+
+DISPLAY_STATE = uuid.UUID("2b84c20e-ad23-4ddf-93db-05ffbd7efca5").bytes_le   # GUID_SESSION_DISPLAY_STATUS：這個登入的人看的螢幕
+
+
+def display_off(lp):
+    """WM_POWERBROADCAST 帶來的內容：螢幕關了嗎。不是在說螢幕就回 None。用遠端桌面連進來時，這台自己的螢幕關著也沒關係。"""
+    if ctypes.string_at(lp, 16) != DISPLAY_STATE:
+        return None
+    if user32.GetSystemMetrics(0x1000):   # SM_REMOTESESSION
+        return False
+    return ctypes.string_at(lp + 20, 1) == b"\0"   # 0 關、1 開、2 變暗
 
 
 def mouse_down():

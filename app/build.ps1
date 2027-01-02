@@ -19,6 +19,7 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed --name LyricIslan
   --add-data "..\index.html;." `
   --add-data "..\zh-conv.js;." `
   --add-data "..\materials.js;." `
+  --add-data "..\saver;saver" `
   --add-data "..\app-version.json;." `
   --add-data "..\scripts\island.py;scripts" `
   --add-data "icon.ico;." `
